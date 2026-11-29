@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { followTitleBar, TITLE_BAR_ATTRIBUTE, type TitleBarOverlay } from './titleBar';
+import { followTitleBar, TITLE_BAR_ATTRIBUTE, windowControlsOverlay, type TitleBarOverlay } from './titleBar';
 
 /** A stand-in for navigator.windowControlsOverlay: the window's buttons over the page, or not (in full screen). */
 class FakeOverlay extends EventTarget implements TitleBarOverlay {
@@ -57,5 +57,18 @@ describe('followTitleBar', () => {
     stop();
     overlay.change(false);
     expect(root.attributes.has(TITLE_BAR_ATTRIBUTE)).toBe(true);
+  });
+});
+
+describe('windowControlsOverlay', () => {
+  it('is the page’s own overlay where there is one, and nothing where there is none, as here', () => {
+    expect(windowControlsOverlay()).toBeUndefined();
+    const overlay = new FakeOverlay(true);
+    Object.defineProperty(navigator, 'windowControlsOverlay', { value: overlay, configurable: true });
+    try {
+      expect(windowControlsOverlay()).toBe(overlay);
+    } finally {
+      Reflect.deleteProperty(navigator, 'windowControlsOverlay');
+    }
   });
 });
