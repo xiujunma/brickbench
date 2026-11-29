@@ -16,7 +16,9 @@
     "e2e-desktop",
     "vite.config.ts",
     "playwright.config.ts",
-    "playwright.desktop.config.ts"
+    "playwright.desktop.config.ts",
+    "e2e-site",
+    "playwright.site.config.ts"
   ],
   "exclude": []
 }

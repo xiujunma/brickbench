@@ -1,0 +1,175 @@
+import { button, codeBlock, downloadButton, picture, sectionNav, type SiteContext } from '../lib/components';
+import { readme } from '../lib/config';
+import { html, type Html } from '../lib/html';
+import type { Page } from '../lib/layout';
+
+const HOW: readonly (readonly [string, string])[] = [
+  ['Ask in your own words', '“Build a small red house with a door and two windows.” “Make the roof dark grey.” “Put a fence round it.”'],
+  ['It builds while you watch', 'Bricks appear, change colour and move as the agent works. It hears back about any brick that didn’t fit, and why.'],
+  ['It checks its work', 'The agent looks at pictures of the model from any side, or from where you are looking, and fixes what is off.'],
+  ['One undo takes it back', 'Whatever the agent did for one request is a single step to undo.'],
+];
+
+const AGENTS: readonly (readonly [string, string, Html])[] = [
+  ['Claude Code', 'Built in, and the default, with your own Claude login', html`Claude Code installed on your computer`],
+  ['Codex', 'Agent Client Protocol', html`<code>npm install -g @agentclientprotocol/codex-acp</code>`],
+  ['Gemini CLI', 'Agent Client Protocol', html`<code>npm install -g @google/gemini-cli</code>`],
+  ['OpenCode', 'Agent Client Protocol', html`<code>npm install -g @opencode/cli</code>`],
+  ['Grok Build', 'Agent Client Protocol', html`<code>npm install -g @xai-official/grok</code>`],
+  ['Mistral Vibe', 'Agent Client Protocol', html`<code>uv tool install --python 3.14 mistral-vibe</code>`],
+  ['GPT, Grok or OpenRouter', 'Your API key', html`<code>BRICKBENCH_AGENT_PROVIDER</code> set to <code>openai</code>, <code>xai</code> or <code>openrouter</code>`],
+  ['Ollama or LM Studio', 'A model on your own computer', html`<code>BRICKBENCH_AGENT_PROVIDER</code> set to <code>ollama</code> or <code>lmstudio</code>, and a model`],
+];
+
+const TOOLS: readonly (readonly [string, string])[] = [
+  ['get_model', 'The model’s parts, colours and bricks, with their ids and places'],
+  ['find_parts', 'Searches parts as the search box does, by words or part pattern'],
+  ['list_colors', 'The colours, by name and LDraw code'],
+  ['list_owned_parts', 'The parts of your sets, and how many of each are left'],
+  ['place_bricks', 'Places up to 2,000 parts at once, and says which wouldn’t fit and why'],
+  ['paint_bricks, move_bricks, remove_bricks', 'Change bricks named by id or reached by a region'],
+  ['look', 'A picture of the model from any side, or from your view'],
+  ['set_model_name, undo, clear_model', 'Rename, undo, or start afresh (only when you ask)'],
+];
+
+const MAC_COMMAND =
+  'claude mcp add brickbench -e ELECTRON_RUN_AS_NODE=1 -- /Applications/BrickBench.app/Contents/MacOS/BrickBench "$HOME/Library/Application Support/BrickBench/agent/mcp.cjs"';
+
+function body(context: SiteContext): Html {
+  return html`
+<section class="page-hero page-hero-media">
+  <div class="wrap feature-grid">
+    <div class="feature-text">
+      <h1 class="display">Build with an AI agent.</h1>
+      <p class="lede">In BrickBench’s desktop app, a coding agent or a language model builds in your model while you watch. Ask for a house, a fence or a new colour for the roof, and it places, paints and moves the bricks itself.</p>
+      <div class="actions">${button('#setup', 'Set up an agent', 'primary')}${downloadButton(context)}</div>
+    </div>
+    <figure class="shot">
+      ${picture(context, {
+        sources: [
+          [960, 'media/agent-panel-960.webp'],
+          [1440, 'media/agent-panel-1440.webp'],
+        ],
+        width: 1440,
+        height: 900,
+        alt: 'The Agent panel beside the model: the user asked Claude Code to make the selected roof bricks dark blue, and it reports what it did.',
+        sizes: '(min-width: 960px) 54vw, 100vw',
+        className: 'window',
+        eager: true,
+      })}
+    </figure>
+  </div>
+</section>
+${sectionNav('On this page', [
+  ['how', 'How it works'],
+  ['agents', 'Agents'],
+  ['requests', 'Requests'],
+  ['tools', 'Tools'],
+  ['setup', 'Set-up'],
+  ['privacy', 'Privacy'],
+])}
+
+<section class="feature" id="how" aria-labelledby="how-heading">
+  <div class="wrap">
+    <div class="section-head"><h2 id="how-heading">Ask, watch, undo.</h2></div>
+    <ol class="steps">
+      ${HOW.map(([title, text], index) => html`<li class="step"><span class="step-number" aria-hidden="true">${index + 1}</span><h3>${title}</h3><p>${text}</p></li>`)}
+    </ol>
+  </div>
+</section>
+
+<section class="feature" id="agents" aria-labelledby="agents-heading">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="agents-heading">Use the agent you already have.</h2>
+      <p class="lede">The Agent list in the panel offers the agents it finds on your computer, and says how to install the others. Each runs under your own account with it.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th scope="col">Agent</th><th scope="col">How it connects</th><th scope="col">What it needs</th></tr></thead>
+        <tbody>
+          ${AGENTS.map(([name, how, needs]) => html`<tr><th scope="row">${name}</th><td data-label="Connects by">${how}</td><td data-label="Needs">${needs}</td></tr>`)}
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">Other models are chosen by opening the app from a terminal with <code>BRICKBENCH_AGENT_PROVIDER</code> set. <a href="${readme('building-with-an-ai-agent')}">All the settings</a></p>
+  </div>
+</section>
+
+<section class="feature band-sheet" id="requests" aria-labelledby="requests-heading">
+  <div class="wrap open-grid">
+    <div>
+      <h2 id="requests-heading">What goes with a request.</h2>
+      <p class="lede">Under the message box you choose what goes with your words, and Chat settings hold the rest. The chat notes what went with each request.</p>
+    </div>
+    <dl class="terms">
+      <div><dt>Selected bricks</dt><dd>On unless you untick it, so “paint these blue” means the bricks you selected: up to 200 of them, with their parts, colours and places.</dd></div>
+      <div><dt>My view</dt><dd>Which way you are looking at the model, so “the wall on the left” means your left.</dd></div>
+      <div><dt>Your instructions</dt><dd>A standing note that goes with every request, such as “build in pastel colours” or “make walls two bricks thick”.</dd></div>
+      <div><dt>A limit on changes</dt><dd>24 changes a request unless you set another number, from 1 to 200. At the limit the agent stops and says what is left.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="feature" id="tools" aria-labelledby="tools-heading">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="tools-heading">The tools agents get.</h2>
+      <p class="lede">BrickBench offers an agent these tools, over the Model Context Protocol, and no shell or files of its own.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          ${TOOLS.map(([name, text]) => html`<tr><th scope="row"><code>${name}</code></th><td>${text}</td></tr>`)}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="feature" id="setup" aria-labelledby="setup-heading">
+  <div class="wrap">
+    <div class="section-head"><h2 id="setup-heading">Set up an agent.</h2></div>
+    <ol class="steps steps-three">
+      <li class="step"><span class="step-number" aria-hidden="true">1</span><h3>Get the desktop app</h3><p>The agent works only there. <a href="/download/">Download BrickBench</a></p></li>
+      <li class="step"><span class="step-number" aria-hidden="true">2</span><h3>Open the Agent panel</h3><p>Click <strong>Agent</strong> in the top bar. With Claude Code installed, the chat is ready; otherwise choose an agent from the list.</p></li>
+      <li class="step"><span class="step-number" aria-hidden="true">3</span><h3>Ask for something</h3><p>Start small, “build a red 4 × 4 tower”, and select bricks to say which ones you mean.</p></li>
+    </ol>
+    <div class="terminal">
+      <div>
+        <h3>From a terminal</h3>
+        <p>Claude Code and other agents in a terminal can build in the app too. In the Agent panel, open <strong>Agents in a terminal</strong> and tick <strong>Let agents in a terminal build here</strong>. The panel then shows the command for your computer; on a Mac it is:</p>
+      </div>
+      ${codeBlock('mac-command', MAC_COMMAND, 'The command that adds BrickBench to Claude Code on a Mac')}
+      <p class="fine">The app runs its own MCP server for this, so there is nothing else to install. Any MCP client can start the same command.</p>
+    </div>
+  </div>
+</section>
+
+<section class="feature band-night" id="privacy" aria-labelledby="privacy-heading">
+  <div class="wrap open-grid">
+    <div>
+      <h2 id="privacy-heading">Your login stays yours.</h2>
+      <p class="lede">An agent works with your account and your model, so BrickBench keeps it on a short lead.</p>
+    </div>
+    <ul class="ticks">
+      <li><strong>Only the desktop app talks to agents.</strong> Web pages, this site and the browser app included, never connect to anything on your computer.</li>
+      <li><strong>The bridge stays on your computer.</strong> It listens there only, refuses requests from web pages, and takes tool calls only with a token that is new each time the app opens.</li>
+      <li><strong>Only BrickBench’s tools.</strong> BrickBench offers agents no shell and no files, and refuses anything else they ask to do. (A coding agent that runs its own tools without asking still runs them, as it would in a terminal.)</li>
+      <li><strong>Where your words go.</strong> To whoever runs the agent: Anthropic for Claude Code, OpenAI or xAI under your API key, or no further than your computer with Ollama or LM Studio.</li>
+      <li><strong>Spending stops.</strong> A Claude Code request stops at $5 unless you set another limit, and a request to a model behind an API after 60 rounds of tool calls.</li>
+    </ul>
+  </div>
+</section>`;
+}
+
+export const agentsPage: Page = {
+  path: '/agents/',
+  file: 'agents/index.html',
+  title: 'Build with an AI agent in BrickBench',
+  description:
+    'In BrickBench’s desktop app, Claude Code, Codex, Gemini CLI or a model on your own computer builds in your model while you watch, through BrickBench’s MCP tools.',
+  nav: 'agents',
+  body,
+};

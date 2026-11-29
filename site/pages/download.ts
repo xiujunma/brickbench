@@ -1,0 +1,95 @@
+import { buildButton, button, codeBlock, downloadButton, icon, type SiteContext } from '../lib/components';
+import { readme, RELEASES_URL, REPO_URL, SIGNING_ISSUE_URL } from '../lib/config';
+import { html, type Html } from '../lib/html';
+import type { Page } from '../lib/layout';
+import { longDate, megabytes, type DownloadFile, type Downloads, type Platform } from '../lib/release';
+
+const PLATFORMS: readonly (readonly [Platform, string, string])[] = [
+  ['mac', 'macOS', 'A disk image (.dmg) for Macs with Apple silicon or an Intel processor'],
+  ['windows', 'Windows', 'An installer (.exe) for 64-bit Windows'],
+  ['linux', 'Linux', 'An AppImage for 64-bit Linux: make it executable and run it'],
+];
+
+const BUILD_STEPS = `git clone ${REPO_URL}.git
+cd brickbench
+bun install
+bun run ldraw
+bun run desktop:dist`;
+
+function installers(downloads: Downloads): Html {
+  const file = (download: DownloadFile): Html =>
+    html`<li><a class="file" href="${download.url}">${icon('download')}<span class="file-label">${download.label}</span><span class="file-meta">${download.name}, ${megabytes(download.bytes)}</span></a></li>`;
+  return html`<div class="platforms">${PLATFORMS.map(([platform, name, text]) => {
+    const files = downloads.files.filter((download) => download.platform === platform);
+    return html`<section class="platform" aria-labelledby="platform-${platform}"><h3 id="platform-${platform}">${name}</h3><p>${text}</p>${
+      files.length > 0 ? html`<ul class="files">${files.map(file)}</ul>` : html`<p class="fine">Not in this release.</p>`
+    }</section>`;
+  })}</div>`;
+}
+
+function withRelease(context: SiteContext, downloads: Downloads): Html {
+  const published = downloads.published ? html`, out ${longDate(downloads.published)}` : '';
+  return html`
+<section class="page-hero">
+  <div class="wrap">
+    <h1 class="display">Download BrickBench.</h1>
+    <p class="lede">The desktop app is the same BrickBench with the parts library inside, so it works offline. It opens LDraw and Studio files from your desktop, and it is where AI agents build.</p>
+    <div class="actions">${downloadButton(context, 'primary')}${buildButton(context, 'secondary')}</div>
+    <p class="fine">BrickBench ${downloads.version}${published}. <a href="${downloads.notesUrl}">Release notes</a></p>
+  </div>
+</section>
+<section class="feature" id="installers" aria-labelledby="installers-heading">
+  <div class="wrap">
+    <div class="section-head"><h2 id="installers-heading">Every installer.</h2><p class="lede">Each one is a direct download from the release on GitHub.</p></div>
+    ${installers(downloads)}
+  </div>
+</section>
+${fromSource()}`;
+}
+
+function beforeRelease(context: SiteContext): Html {
+  return html`
+<section class="page-hero">
+  <div class="wrap">
+    <h1 class="display">Download BrickBench.</h1>
+    <p class="lede">The desktop app is the same BrickBench with the parts library inside, so it works offline. It opens LDraw and Studio files from your desktop, and it is where AI agents build.</p>
+  </div>
+</section>
+<section class="feature" id="installers" aria-labelledby="installers-heading">
+  <div class="wrap">
+    <div class="notice">
+      <h2 id="installers-heading">The first release is on its way.</h2>
+      <p>Installers for macOS, Windows and Linux will be here with BrickBench’s first release, once they are signed so your computer opens them without a warning (<a href="${SIGNING_ISSUE_URL}">issue 13</a>). Until then, build in your browser, which is the same app, or build the desktop app from its source.</p>
+      <div class="actions">${buildButton(context)}${button(RELEASES_URL, 'Watch for releases on GitHub', 'secondary')}</div>
+    </div>
+    <div class="platforms">${PLATFORMS.map(
+      ([platform, name, text]) => html`<section class="platform" aria-labelledby="platform-${platform}"><h3 id="platform-${platform}">${name}</h3><p>${text}</p><p class="fine">With the first release</p></section>`,
+    )}</div>
+  </div>
+</section>
+${fromSource()}`;
+}
+
+function fromSource(): Html {
+  return html`
+<section class="feature band-sheet" id="source" aria-labelledby="source-heading">
+  <div class="wrap open-grid">
+    <div>
+      <h2 id="source-heading">Build it yourself.</h2>
+      <p class="lede">With <a href="https://bun.sh">Bun</a> 1.4 or later, these commands make an installer for the computer they run on: a disk image on a Mac, an installer on Windows, an AppImage on Linux.</p>
+      <p>The parts library downloads once and takes about five minutes to convert. The installer lands in <code>release/</code>: about 400 MB, most of it the parts library.</p>
+      <p><a class="text-link" href="${readme('desktop-app')}">More in the README</a></p>
+    </div>
+    ${codeBlock('build-commands', BUILD_STEPS, 'Commands that build the desktop app from its source')}
+  </div>
+</section>`;
+}
+
+export const downloadPage: Page = {
+  path: '/download/',
+  file: 'download/index.html',
+  title: 'Download BrickBench',
+  description: 'BrickBench’s desktop app for macOS, Windows and Linux: the same app as in the browser, with the parts library inside, LDraw and Studio files opened from your desktop, and AI agents.',
+  nav: 'download',
+  body: (context) => (context.downloads ? withRelease(context, context.downloads) : beforeRelease(context)),
+};

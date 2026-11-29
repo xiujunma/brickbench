@@ -290,11 +290,14 @@ The bridge listens on this computer only (127.0.0.1), answers only requests addr
 | `bun run desktop` | Build the web app and open it in the desktop app (Electron) |
 | `bun run desktop:dist` | Build everything and package the desktop app into `release/` |
 | `bun run e2e:desktop` | Build the desktop app and run its tests in Electron |
+| `bun run site` | Build the website, brickbench.app, into `dist-site/` ([The website](#the-website)) |
+| `bun run site:preview` | Build the website and serve it at `http://127.0.0.1:4321`, with its own headers |
+| `bun run e2e:site` | Build the website and run its browser tests |
 | `bun run typecheck` | Type-check the app, tests and tooling with `bun check` |
 
 The first time you run the browser tests, install a browser with `bunx playwright install chromium`. Unit tests share one process, so they must not depend on each other's state: `bun test --randomize` and `bun test --isolate` should pass too.
 
-Editors check types with the TypeScript in the dev dependencies: 6.0, the last release with the `tsserver` that editors' language servers run (TypeScript 7 has none), which agrees with `bun check`. `tsconfig.json` only lists the six configs, so an editor checks each file with the settings `bun run typecheck` uses for it.
+Editors check types with the TypeScript in the dev dependencies: 6.0, the last release with the `tsserver` that editors' language servers run (TypeScript 7 has none), which agrees with `bun check`. `tsconfig.json` only lists the seven configs, so an editor checks each file with the settings `bun run typecheck` uses for it.
 
 `bun scripts/colourNumbers.ts <colours.json> <LDConfig.ldr>` rewrites the table that matches Rebrickable's and BrickLink's colour numbers to LDraw's, from Rebrickable's colour list (as its API gives it) and LDraw's colour table. Run it when the catalogues add colours.
 
@@ -324,6 +327,8 @@ The runners have no GPU, so WebGL is drawn on the CPU: with `CI` set, Playwright
 
 To pick up a newer LDraw release in CI, bump `ldraw-download-v1` in the workflow.
 
+`.github/workflows/site.yml` checks the website when a push or pull request touches it: its unit tests, then `bun run e2e:site`, which builds it and runs its browser tests in headless Chromium (every page at 320 to 1440 pixels wide without sideways scrolling or console errors, the header, the video, the copy button and the missing page). It also runs when a release is published, so the download page picks up the new installers, and deploys the website once that is [set up](#the-website).
+
 ### Hosting
 
 BrickBench is a static site: `bun run build` writes it to `dist/`, about 350 MB in some 17,600 files, nearly all of them the parts library. Building in it needs no server of its own, and the parts are stored compressed, which the app undoes itself, so any static host serves it as it is. Only accounts and the gallery need the API, and without it the page leaves them out. Mind a host's limit on files: Cloudflare Pages takes 20,000 per site on its free plan (100,000 on paid ones), which leaves room for some 2,400 more parts, and the deploy job warns once a build passes 19,000 files. The build also writes `third-party-licences.txt`, the licences of the packages bundled into it, which About links to.
@@ -346,6 +351,21 @@ The deploy also uploads the API, from `functions/`. It answers only once the sit
 5. Add a rate limiting rule for `/api/` (Security › WAF; the free plan has one), say 100 requests a minute from one address. The API limits what each account and visitor may change, but not how often anyone reads, and a gallery search reads every published model.
 
 `public/_headers` sets the hosted site's response headers: a Content Security Policy, other security headers, and how long browsers keep files (the app's own for good, since their names change with every build; library files for a day). Its policy lets the page connect only to its own site: the agent works only in the desktop app, so the hosted page's Agent panel points there instead.
+
+### The website
+
+brickbench.app is a small static site of its own, apart from the app, as SolidCraft's site and app are: the website at `brickbench.app`, the app at `app.brickbench.app`. Its pages (home, features, AI agents, download, privacy and a missing-page page) are TypeScript in `site/pages/`, written to HTML by `bun run site` with no framework (`site/lib/build.ts`), with one stylesheet, a small script that every page works without, and its fonts, pictures and video under `site/media/`, all named by a hash of their contents. The pictures and the time-lapse were made with BrickBench itself, from the sample cottage. The numbers it quotes (parts, colours) are checked against the app's catalogue, palette and parts library by its tests.
+
+The download page lists the installers of the repository's latest GitHub release, looked up while the site is built; before the first release it says so, and how to build the desktop app from source. `BRICKBENCH_APP_URL` points the site at the app, `https://app.brickbench.app` unless set.
+
+To put it online, beside the app's own deployment above:
+
+1. In Cloudflare, create a second Pages project for direct upload, for the website.
+2. In the GitHub repository's settings, add the variable `CLOUDFLARE_SITE_PROJECT` set to its name (it uses the same `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets), and `BRICKBENCH_APP_URL` if the app lives somewhere other than `https://app.brickbench.app`.
+3. Run the Website workflow by hand, or push a change to `site/`.
+4. Add `brickbench.app` to the website's project under Custom domains, and `app.brickbench.app` to the app's project. Where the domain's DNS is on Cloudflare, it adds the records itself; elsewhere, add the records it shows at your DNS host. It sets up HTTPS for both.
+
+`site/static/_headers` gives the website a stricter policy than the app's: it loads nothing from anywhere else, runs only its own script, and sets no cookies.
 
 ## The LDraw parts library
 
@@ -409,7 +429,8 @@ electron/     the desktop app's main process and preload script, the agent bridg
               the MCP server for agents in a terminal (mcp.ts, which the app's executable runs as Node)
 server/       the accounts and gallery API, as Cloudflare runs it, and on SQLite here (local.ts)
 functions/    the Cloudflare Pages Function that runs the API
-e2e/          Playwright tests (e2e-desktop/: the desktop app's)
+site/         the website, brickbench.app: its pages, styles, media and the script that builds it
+e2e/          Playwright tests (e2e-desktop/: the desktop app's; e2e-site/: the website's)
 ```
 
 **Grid and units.** One world unit is one stud pitch (8 mm). Bricks snap to whole studs on X/Z and whole plates (3.2 mm) on Y. A brick is stored as its part, its colour and the corner of the box it fills, plus which of the 24 ways it faces (`src/core/orientation.ts`): upright, turned in quarter turns, or on a side or upside down. Upright bricks on whole or half studs and whole plates fill grid cells; the rest are placed to the LDraw unit and collide by their exact boxes, which the spatial index keeps in each cell they reach into.

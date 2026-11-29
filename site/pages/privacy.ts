@@ -1,0 +1,39 @@
+import { type SiteContext } from '../lib/components';
+import { ISSUES_URL } from '../lib/config';
+import { html, type Html } from '../lib/html';
+import type { Page } from '../lib/layout';
+
+function body(context: SiteContext): Html {
+  return html`
+<section class="page-hero">
+  <div class="wrap">
+    <h1 class="display">Privacy.</h1>
+    <p class="lede">What this website and the BrickBench app keep, and where your models go.</p>
+  </div>
+</section>
+<section class="prose">
+  <div class="wrap prose-wrap">
+    <h2 id="site">This website</h2>
+    <p>brickbench.app sets no cookies and runs no analytics or adverts. It loads nothing from other sites: its fonts, pictures and video are its own files. Cloudflare Pages serves it, and handles each request to deliver the pages.</p>
+
+    <h2 id="app">The app</h2>
+    <p>Your models, your favourite and recent parts, and your parts lists stay in your browser’s storage (in the desktop app, on your computer), unless you sign in and save a model online. Signing in is up to you, and never needed to build.</p>
+    <p>With an account, the app at <a href="${context.appUrl}">${new URL(context.appUrl).host}</a> keeps the models you save online, private to you until you put one in the gallery, the name and account number GitHub or Google gives it, and a cookie that keeps you signed in. It never sees your password or email address, and deleting your account deletes them all (except the account number of an account a moderator has stopped, which is kept so that it stays stopped). To limit sign-in attempts, it counts them for a while by a hash of your internet address, never the address itself.</p>
+    <p>BrickBench downloads only its own files, such as the parts you use, with no tracking or adverts. A share link carries the model after its <code>#</code>, which browsers never send to the site.</p>
+
+    <h2 id="agents">AI agents</h2>
+    <p>If you connect an AI agent in the desktop app, what you ask it and the model it works on go to whoever runs it: with Claude Code, to Anthropic under your own account; with GPT or Grok, to OpenAI or xAI under your API key. With a model you run yourself, through Ollama or LM Studio, they go only to where it runs, usually your own computer.</p>
+
+    <h2 id="questions">Questions</h2>
+    <p>Ask in the project’s <a href="${ISSUES_URL}">issues on GitHub</a>.</p>
+  </div>
+</section>`;
+}
+
+export const privacyPage: Page = {
+  path: '/privacy/',
+  file: 'privacy/index.html',
+  title: 'Privacy at BrickBench',
+  description: 'What brickbench.app and the BrickBench app keep: no cookies or analytics on the site, models in your own browser, and what goes to an AI agent you connect.',
+  body,
+};

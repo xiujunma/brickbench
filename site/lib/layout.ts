@@ -1,0 +1,130 @@
+/** The frame every page shares: the document head, the header and the footer. */
+import { brandMark, buildButton, icon, type SiteContext } from './components';
+import { ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL } from './config';
+import { html, raw, type Html } from './html';
+
+export type NavKey = 'features' | 'agents' | 'download';
+
+export interface Page {
+  /** The address, such as "/features/". */
+  readonly path: string;
+  /** The file it is written to, such as "features/index.html". */
+  readonly file: string;
+  /** The document title, also used when the page is shared. */
+  readonly title: string;
+  readonly description: string;
+  readonly nav?: NavKey;
+  /** Left out of the sitemap and of search engines, as the "not found" page is. */
+  readonly hidden?: boolean;
+  /** Structured data for search engines, if any. */
+  readonly structuredData?: (context: SiteContext) => Readonly<Record<string, unknown>>;
+  readonly body: (context: SiteContext) => Html;
+}
+
+export interface Shell {
+  readonly stylesheet: string;
+  readonly script: string;
+}
+
+const NAV: readonly (readonly [NavKey, string, string])[] = [
+  ['features', '/features/', 'Features'],
+  ['agents', '/agents/', 'AI agents'],
+  ['download', '/download/', 'Download'],
+];
+
+function header(page: Page, context: SiteContext): Html {
+  const links = NAV.map(
+    ([key, href, label]) => html`<li><a href="${href}"${page.nav === key ? html` aria-current="page"` : ''}>${label}</a></li>`,
+  );
+  return html`<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/"${page.path === '/' ? html` aria-current="page"` : ''}>${brandMark()}<span class="wordmark">Brick<em>Bench</em></span></a>
+    <nav class="site-nav" aria-label="Site">
+      <ul>${links}<li><a href="${REPO_URL}">${icon('github')}<span>GitHub</span></a></li></ul>
+    </nav>
+    <div class="header-action">${buildButton(context)}</div>
+  </div>
+</header>`;
+}
+
+function footer(context: SiteContext): Html {
+  const column = (title: string, links: readonly (readonly [string, string])[]): Html =>
+    html`<div class="footer-column"><h2>${title}</h2><ul>${links.map(([href, label]) => html`<li><a href="${href}">${label}</a></li>`)}</ul></div>`;
+  return html`<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <a class="brand" href="/">${brandMark()}<span class="wordmark">Brick<em>Bench</em></span></a>
+        <p>A workshop for brick models, in your browser and on your desktop. Free and open source, under the MIT licence.</p>
+      </div>
+      ${column('BrickBench', [
+        [context.appUrl, 'Build in your browser'],
+        ['/features/', 'Features'],
+        ['/agents/', 'AI agents'],
+        ['/download/', 'Download'],
+      ])}
+      ${column('Learn', [
+        [readme('getting-started'), 'Getting started'],
+        [readme('controls'), 'Mouse and keys'],
+        [PATTERNS_URL, 'Part patterns'],
+        [readme('building-with-an-ai-agent'), 'Agent set-up in detail'],
+      ])}
+      ${column('Project', [
+        [REPO_URL, 'Source on GitHub'],
+        [ISSUES_URL, 'Report a problem'],
+        [LICENCE_URL, 'MIT licence'],
+        ['/privacy/', 'Privacy'],
+      ])}
+    </div>
+    <p class="footer-legal">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this site. LDraw™ is a trademark of the Estate of James Jessiman; BrickBench’s library parts come from the LDraw Parts Library, made by its contributors and shared under CC BY 4.0.</p>
+  </div>
+</footer>`;
+}
+
+/** Writes JSON for a script element, so that no "</script>" in it can end the element early. */
+function jsonForScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+/** The whole HTML document for a page. */
+export function documentFor(page: Page, context: SiteContext, shell: Shell): string {
+  const canonical = `${SITE_URL}${page.path}`;
+  const structured = page.structuredData?.(context);
+  const document = html`<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${page.title}</title>
+<meta name="description" content="${page.description}">
+${page.hidden ? html`<meta name="robots" content="noindex">` : html`<link rel="canonical" href="${canonical}">`}
+<meta name="theme-color" content="#f1ede5">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BrickBench">
+<meta property="og:title" content="${page.title}">
+<meta property="og:description" content="${page.description}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${SITE_URL}/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BrickBench: a garden cottage built from bricks in the BrickBench editor">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="${context.asset('fonts/bricolage-grotesque.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${shell.stylesheet}">
+<script type="module" src="${shell.script}"></script>
+${structured ? html`<script type="application/ld+json">${raw(jsonForScript(structured))}</script>` : ''}
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the content</a>
+${header(page, context)}
+<main id="main">
+${page.body(context)}
+</main>
+${footer(context)}
+</body>
+</html>
+`;
+  return document.value;
+}

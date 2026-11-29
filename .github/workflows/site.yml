@@ -1,0 +1,104 @@
+name: Website
+
+# brickbench.app, built from site/ (`bun run site`): checked when a change touches it, and
+# deployed to its own Cloudflare Pages project once that is set up (README › The website).
+# A published release rebuilds it too, so the download page lists the new installers.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'e2e-site/**'
+      - 'playwright.site.config.ts'
+      - 'scripts/siteHeaders.ts'
+      - 'src/core/colors.ts'
+      - 'src/core/parts/catalog.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/site.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'e2e-site/**'
+      - 'playwright.site.config.ts'
+      - 'scripts/siteHeaders.ts'
+      - 'src/core/colors.ts'
+      - 'src/core/parts/catalog.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/site.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build and test the website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # a release's tag can be behind main; the website is always main's
+          ref: ${{ github.event_name == 'release' && 'main' || '' }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Unit tests
+        run: bun test site
+      - name: Restore Playwright's browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+      - name: Browser tests
+        run: bun run e2e:site
+      - name: Keep traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-traces
+          path: test-results/
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: check
+    # off until the website is set up: a CLOUDFLARE_SITE_PROJECT repository variable, and the
+    # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets the app's deploy uses too
+    if: vars.CLOUDFLARE_SITE_PROJECT != '' && (github.event_name == 'release' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      # CI is set, so a GitHub that can't be reached fails the build rather than dropping the installers
+      - name: Build the website, with the latest release's installers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BRICKBENCH_APP_URL: ${{ vars.BRICKBENCH_APP_URL }}
+        run: bun run site
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_SITE_PROJECT }}
+        run: npx --yes wrangler@4.157.0 pages deploy dist-site --project-name="$PROJECT" --branch=main --commit-hash="$(git rev-parse HEAD)"

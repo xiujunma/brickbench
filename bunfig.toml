@@ -1,7 +1,7 @@
 [test]
-# e2e/ and e2e-desktop/ hold the Playwright tests: `bun run e2e`, `bun run e2e:desktop`
-pathIgnorePatterns = ["e2e/**", "e2e-desktop/**", "node_modules/**", "dist/**", "public/**", ".desktop/**", "release/**"]
+# e2e/, e2e-desktop/ and e2e-site/ hold the Playwright tests: `bun run e2e`, `bun run e2e:desktop`, `bun run e2e:site`
+pathIgnorePatterns = ["e2e/**", "e2e-desktop/**", "e2e-site/**", "node_modules/**", "dist/**", "dist-site/**", "dist-site-test/**", "public/**", ".desktop/**", "release/**"]
 coverageSkipTestFiles = true
-# the unit-tested core; React panels and WebGL views are covered by the browser tests
-coveragePathIgnorePatterns = ["src/testing/**", "server/testing/**", "**/*.verify.ts", "src/ui/**", "src/app/**", "src/editor/**"]
+# the unit-tested core; React panels and WebGL views are covered by the browser tests, the website's script by its own (e2e-site)
+coveragePathIgnorePatterns = ["src/testing/**", "server/testing/**", "**/*.verify.ts", "src/ui/**", "src/app/**", "src/editor/**", "site/client/**"]
 coverageThreshold = { lines = 0.8, functions = 0.8 }

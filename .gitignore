@@ -1,5 +1,8 @@
 node_modules
 dist
+# the website, built by `bun run site` (and by its tests, into dist-site-test)
+/dist-site
+/dist-site-test
 coverage
 playwright-report
 test-results

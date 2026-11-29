@@ -1,0 +1,34 @@
+/**
+ * Where things are. The website is brickbench.app; the app runs at an address
+ * of its own (app.brickbench.app unless BRICKBENCH_APP_URL says otherwise when
+ * the site is built), as SolidCraft's site and app do.
+ */
+
+export const SITE_URL = 'https://brickbench.app';
+export const DEFAULT_APP_URL = 'https://app.brickbench.app';
+
+export const REPO = 'xiujunma/brickbench';
+export const REPO_URL = `https://github.com/${REPO}`;
+export const ISSUES_URL = `${REPO_URL}/issues`;
+export const NEW_ISSUE_URL = `${REPO_URL}/issues/new`;
+export const RELEASES_URL = `${REPO_URL}/releases`;
+export const LICENCE_URL = `${REPO_URL}/blob/main/LICENSE`;
+export const PATTERNS_URL = `${REPO_URL}/blob/main/docs/part-patterns.md`;
+/** Signed installers, which the first desktop release waits for. */
+export const SIGNING_ISSUE_URL = `${REPO_URL}/issues/13`;
+
+/** A heading of the README on GitHub, such as `getting-started`. */
+export function readme(anchor: string): string {
+  return `${REPO_URL}#${anchor}`;
+}
+
+/** The app's address from the build's environment, without a trailing slash. */
+export function appUrlFrom(env: Readonly<Record<string, string | undefined>>): string {
+  const given = env['BRICKBENCH_APP_URL']?.trim();
+  if (!given) return DEFAULT_APP_URL;
+  const url = new URL(given);
+  if (url.protocol !== 'https:' && url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {
+    throw new Error(`BRICKBENCH_APP_URL must be an https address, not ${given}`);
+  }
+  return url.href.replace(/\/+$/, '');
+}
