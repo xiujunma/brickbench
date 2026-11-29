@@ -1,4 +1,5 @@
 import { connectDesktop, desktopApi, savedNotice, type MenuCommand, type SavedPayload } from '../desktop/protocol';
+import { followTitleBar, windowControlsOverlay } from '../desktop/titleBar';
 import { getEngine } from '../editor/engineRegistry';
 import { isTypingTarget } from '../editor/keyboard';
 import { exportGlbFile, exportImage, exportLDrawFile, newModel, openGivenFile, openSample, saveModelFile } from '../state/commands';
@@ -52,9 +53,14 @@ function announceSaved(saved: SavedPayload): void {
   if (notice) editorStore.getState().toast(notice.message, notice.tone);
 }
 
-/** In the desktop app, takes commands from its menu, the files it is asked to open and where saves went; in a browser, does nothing. */
+/**
+ * In the desktop app, takes commands from its menu, the files it is asked to
+ * open and where saves went, and on a Mac makes the top bar the window's
+ * title bar; in a browser, does nothing.
+ */
 export function startDesktop(): void {
   const api = desktopApi();
   if (!api) return;
   connectDesktop(api, { run, openFile: (file) => void openGivenFile(file), saved: announceSaved });
+  followTitleBar(windowControlsOverlay(), document.documentElement);
 }

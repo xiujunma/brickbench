@@ -15,6 +15,7 @@ import { createAgentHost, MCP_SCRIPT, startDesktopBridge } from './agentHost';
 import { filesToOpen } from './launchFiles';
 import { menuTemplate } from './menu';
 import { resolveAppFile } from './webRoot';
+import { windowFrame } from './windowFrame';
 
 /** A Vite dev server to show instead of the built app: `BRICKBENCH_DEV_URL=http://localhost:5173`. */
 const DEV_URL = process.env['BRICKBENCH_DEV_URL'] ?? null;
@@ -107,6 +108,7 @@ function createWindow(): void {
     title: 'BrickBench',
     backgroundColor: '#f1ede5',
     show: false,
+    ...windowFrame(process.platform),
     webPreferences: { preload: join(app.getAppPath(), 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
   window = created;

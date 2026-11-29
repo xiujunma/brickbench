@@ -44,6 +44,36 @@ test('serves BrickBench and its parts library from the app, with no Node in the 
   expect(await page.evaluate(() => Object.keys((window as { brickbench?: object }).brickbench ?? {}).sort())).toEqual(['agent', 'onMenuCommand', 'onOpenFile', 'onSaved', 'ready']);
 });
 
+test('makes the top bar the title bar on a Mac, with room for the window’s buttons, and keeps the system’s elsewhere', async () => {
+  const topBar = page.locator('.topbar');
+  if (process.platform !== 'darwin') {
+    await expect(page.locator('html')).not.toHaveAttribute('data-title-bar');
+    await expect(topBar).toHaveCSS('padding-left', '14px');
+    return;
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-title-bar', '');
+  // the buttons end where the overlay's title bar area starts, and so does what the bar holds
+  const room = await page.evaluate(() => (navigator as Navigator & { windowControlsOverlay: { getTitlebarAreaRect(): DOMRect } }).windowControlsOverlay.getTitlebarAreaRect().x);
+  expect(room).toBeGreaterThan(60);
+  await expect(topBar).toHaveCSS('padding-left', `${room}px`);
+  expect((await page.locator('.brand').boundingBox())?.x).toBeGreaterThanOrEqual(room);
+  // dragging the bar moves the window, but its controls still take clicks
+  await expect(topBar).toHaveCSS('app-region', 'drag');
+  await expect(page.getByRole('button', { name: 'File' })).toHaveCSS('app-region', 'no-drag');
+  await expect(page.getByRole('textbox', { name: 'Model name' })).toHaveCSS('app-region', 'no-drag');
+
+  // zoomed in, the bar stays as tall on screen as the overlay (52, give or take the overlay's rounding to
+  // whole CSS pixels), so the buttons stay in the middle of it; without that it would be 65
+  const zoom = (factor: number) => app.evaluate(({ BrowserWindow }, by) => BrowserWindow.getAllWindows()[0]?.webContents.setZoomFactor(by), factor);
+  await zoom(1.25);
+  try {
+    await expect.poll(async () => Math.abs(((await topBar.boundingBox())?.height ?? 0) * 1.25 - 52)).toBeLessThanOrEqual(1);
+  } finally {
+    await zoom(1);
+  }
+  await expect.poll(async () => (await topBar.boundingBox())?.height).toBe(52);
+});
+
 // while the model is still empty, so the agent builds on a clear baseplate and leaves it so
 test('chats with Claude Code in the Agent panel, with no bridge to start by hand', async () => {
   await page.getByRole('button', { name: 'Agent', exact: true }).click();

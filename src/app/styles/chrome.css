@@ -9,6 +9,27 @@
   min-width: 0;
 }
 
+/*
+ * In the desktop app on a Mac, the top bar is the window's title bar (see
+ * src/desktop/titleBar.ts): the window's buttons sit in its left end, which
+ * the overlay's titlebar-area-x leaves for them, and dragging the bar moves
+ * the window, everywhere but on its controls. The bar keeps the overlay's
+ * height at any page zoom, so the buttons stay in the middle of it, and
+ * never gets too short for its 32px controls.
+ */
+:root[data-title-bar] {
+  --topbar-h: max(40px, env(titlebar-area-height, 52px));
+}
+
+:root[data-title-bar] .topbar {
+  padding-left: env(titlebar-area-x, 14px);
+  -webkit-app-region: drag;
+}
+
+:root[data-title-bar] .topbar :is(button, input, select, textarea, a, [popover]) {
+  -webkit-app-region: no-drag;
+}
+
 .brand {
   display: flex;
   align-items: center;
