@@ -181,7 +181,7 @@ BrickBench also runs as a desktop app, built with [Electron](https://www.electro
 - **A native menu** with File, Edit and View. The keys work as in the browser: ⌘Z undoes in the scene, and undoes your typing in a text box.
 - **Saving** asks where to save, as other desktop apps do, then says where the file went (and nothing if you cancel).
 - **Your work stays in the app:** autosave, favourites and your parts lists are kept in the app's own storage, apart from your browser's.
-- **The agent works here, and only here** (see [Building with an AI agent](#building-with-an-ai-agent)): the app runs the agent bridge itself while the Agent panel is connected, and uses Claude Code if it is installed. It finds Claude Code where its installers put it, since an app opened from the Finder or the Start menu has no terminal's PATH; on Windows, that is the native installer's `claude.exe`. Agents in a terminal build here too, once you let them in from the Agent panel. Opened from a terminal, the app takes the agent's settings, such as `BRICKBENCH_AGENT_PROVIDER`.
+- **The agent works here, and only here** (see [Building with an AI agent](#building-with-an-ai-agent)): the app runs the agent bridge itself once the Agent panel has connected (closing the panel leaves it running), and uses Claude Code if it is installed. It finds Claude Code where its installers put it, since an app opened from the Finder or the Start menu has no terminal's PATH; on Windows, that is the native installer's `claude.exe`. Agents in a terminal build here too, once you let them in from the Agent panel. Opened from a terminal, the app takes the agent's settings, such as `BRICKBENCH_AGENT_PROVIDER`.
 
 To run it from this repository, `bun run desktop` builds the web app and opens it in Electron (`bun scripts/desktop.ts start --skip-web` reuses the last build). To make an installer, `bun run desktop:dist` builds everything and writes it to `release/`: a `.dmg` on macOS, an installer on Windows and an AppImage on Linux. Build each on its own system; `bun scripts/desktop.ts dist --dir` makes just the app, unpacked, which is quicker to try. The installers aren't signed with a developer certificate yet (that needs an Apple Developer ID and a Windows code-signing certificate). The macOS app is signed ad hoc, so the first time you open a downloaded copy, macOS needs **right-click › Open**; Windows asks before running the installer.
 
@@ -193,7 +193,7 @@ An AI agent can build in BrickBench's [desktop app](#desktop-app): from the **Ag
 
 The agent works only in the desktop app. Web pages, the hosted site's or one served from this repository, never connect to agents on your computer, so your login and API keys stay out of reach of every web page; their Agent panel points to the desktop app instead.
 
-![The Agent panel: Claude Code making a house's roof dark grey and putting a white fence around its garden](docs/agent-panel.png)
+![The Agent panel: Claude Code putting a white picket fence round the sample cottage's garden, then painting the roof bricks the user selected dark blue](docs/agent-panel.png)
 
 1. Open the desktop app (from this repository, `bun run desktop`).
 2. Click **Agent** in the top bar. Ask for something: "build a small red house with a door and two windows", "make the roof dark grey", "put a fence around it".
@@ -243,7 +243,7 @@ Choose a model that handles tool calls well and can see pictures; small models o
 claude mcp add brickbench -e ELECTRON_RUN_AS_NODE=1 -- /Applications/BrickBench.app/Contents/MacOS/BrickBench "$HOME/Library/Application Support/BrickBench/agent/mcp.cjs"
 ```
 
-then ask Claude Code to build something in BrickBench. The app's own executable runs BrickBench's MCP server as plain Node, with no window, so there is nothing else to install; any MCP client can start the same command. The server finds the app through a file the app writes in its own folder, readable only by you, holding the bridge's address and a token: the token is new each time the app opens, and the file goes when you untick the box or close the app. While agents in a terminal are not let in, every call says how to let them in, so an agent can tell you. The app remembers the box, and once the Agent panel has connected, the app connects by itself whenever it opens (until you click Disconnect).
+then ask Claude Code to build something in BrickBench. If Claude Code says brickbench already exists, an entry left from an earlier setup, remove it with `claude mcp remove brickbench` and add it again. The app's own executable runs BrickBench's MCP server as plain Node, with no window, so there is nothing else to install; any MCP client can start the same command. The server finds the app through a file the app writes in its own folder, readable only by you, holding the bridge's address and a token: the token is new each time the app opens, and the file goes when you untick the box or close the app. While agents in a terminal are not let in, every call says how to let them in, so an agent can tell you. The app remembers the box, and once the Agent panel has connected, the app connects by itself whenever it opens (until you click Disconnect). The panel needn't stay open: agents in a terminal build whenever the app is open.
 
 **The tools agents get:**
 
