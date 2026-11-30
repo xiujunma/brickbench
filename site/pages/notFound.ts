@@ -13,7 +13,7 @@ function body(context: SiteContext): Html {
 </section>`;
 }
 
-/** Cloudflare Pages answers any address without a page with 404.html. */
+/** The host answers any address without a page with 404.html (Cloudflare Pages by itself, nginx with `error_page 404`). */
 export const notFoundPage: Page = {
   path: '/404.html',
   file: '404.html',

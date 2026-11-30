@@ -170,6 +170,16 @@ describe('the way into the app', () => {
   });
 });
 
+describe('the privacy page', () => {
+  it('says what the server logs, and leaves out accounts while the app’s host has none', async () => {
+    const page = await readFile(join(before, 'privacy/index.html'), 'utf8');
+    expect(page).toContain('logs each request');
+    expect(page).not.toContain('Cloudflare');
+    expect(page).toContain('The app has no accounts');
+    expect(page).not.toContain('With an account');
+  });
+});
+
 describe('the download page', () => {
   it('says what to do until the first release, and how to build the app yourself', async () => {
     const page = await readFile(join(before, 'download/index.html'), 'utf8');

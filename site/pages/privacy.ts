@@ -1,7 +1,16 @@
 import { type SiteContext } from '../lib/components';
-import { ISSUES_URL } from '../lib/config';
+import { APP_HAS_ACCOUNTS, ISSUES_URL } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
+
+/** Where the app keeps your models: in the browser, and online too where its host runs the accounts API. */
+function appStorage(context: SiteContext): Html {
+  if (!APP_HAS_ACCOUNTS) {
+    return html`<p>Your models, your favourite and recent parts, and your parts lists stay in your browser’s storage (in the desktop app, on your computer). The app has no accounts, so nothing you build leaves your computer unless you share it.</p>`;
+  }
+  return html`<p>Your models, your favourite and recent parts, and your parts lists stay in your browser’s storage (in the desktop app, on your computer), unless you sign in and save a model online. Signing in is up to you, and never needed to build.</p>
+    <p>With an account, the app at <a href="${context.appUrl}">${new URL(context.appUrl).host}</a> keeps the models you save online, private to you until you put one in the gallery, the name and account number GitHub or Google gives it, and a cookie that keeps you signed in. It never sees your password or email address, and deleting your account deletes them all (except the account number of an account a moderator has stopped, which is kept so that it stays stopped). To limit sign-in attempts, it counts them for a while by a hash of your internet address, never the address itself.</p>`;
+}
 
 function body(context: SiteContext): Html {
   return html`
@@ -14,12 +23,12 @@ function body(context: SiteContext): Html {
 <section class="prose">
   <div class="wrap prose-wrap">
     <h2 id="site">This website</h2>
-    <p>brickbench.app sets no cookies and runs no analytics or adverts. It loads nothing from other sites: its fonts, pictures and video are its own files. Cloudflare Pages serves it, and handles each request to deliver the pages.</p>
+    <p>brickbench.app sets no cookies and runs no analytics or adverts. It loads nothing from other sites: its fonts, pictures and video are its own files.</p>
+    <p>Like most web servers, the one that sends these pages logs each request: the internet address it came from, the time, the address asked for, the page that linked to it, and the browser’s name. The logs are deleted after a few months.</p>
 
     <h2 id="app">The app</h2>
-    <p>Your models, your favourite and recent parts, and your parts lists stay in your browser’s storage (in the desktop app, on your computer), unless you sign in and save a model online. Signing in is up to you, and never needed to build.</p>
-    <p>With an account, the app at <a href="${context.appUrl}">${new URL(context.appUrl).host}</a> keeps the models you save online, private to you until you put one in the gallery, the name and account number GitHub or Google gives it, and a cookie that keeps you signed in. It never sees your password or email address, and deleting your account deletes them all (except the account number of an account a moderator has stopped, which is kept so that it stays stopped). To limit sign-in attempts, it counts them for a while by a hash of your internet address, never the address itself.</p>
-    <p>BrickBench downloads only its own files, such as the parts you use, with no tracking or adverts. A share link carries the model after its <code>#</code>, which browsers never send to the site.</p>
+    ${appStorage(context)}
+    <p>BrickBench downloads only its own files, such as the parts you use, with no tracking or adverts; the server logs those requests as it does the website’s. A share link carries the model after its <code>#</code>, which browsers never send to the site.</p>
 
     <h2 id="agents">AI agents</h2>
     <p>If you connect an AI agent in the desktop app, what you ask it and the model it works on go to whoever runs it: with Claude Code, to Anthropic under your own account; with GPT or Grok, to OpenAI or xAI under your API key. With a model you run yourself, through Ollama or LM Studio, they go only to where it runs, usually your own computer.</p>
