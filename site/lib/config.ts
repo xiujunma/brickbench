@@ -14,8 +14,10 @@ export const NEW_ISSUE_URL = `${REPO_URL}/issues/new`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LICENCE_URL = `${REPO_URL}/blob/main/LICENSE`;
 export const PATTERNS_URL = `${REPO_URL}/blob/main/docs/part-patterns.md`;
-/** Signed installers, which the first desktop release waits for. */
+/** Signing the installers with developer certificates, so systems open them without asking. */
 export const SIGNING_ISSUE_URL = `${REPO_URL}/issues/13`;
+/** Whether the released installers are signed (#13). Until they are, the download page says how to open them the first time. */
+export const INSTALLERS_SIGNED = false;
 
 /** A heading of the README on GitHub, such as `getting-started`. */
 export function readme(anchor: string): string {

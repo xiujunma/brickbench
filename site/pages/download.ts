@@ -1,5 +1,5 @@
 import { buildButton, button, codeBlock, downloadButton, icon, type SiteContext } from '../lib/components';
-import { readme, RELEASES_URL, REPO_URL, SIGNING_ISSUE_URL } from '../lib/config';
+import { INSTALLERS_SIGNED, readme, RELEASES_URL, REPO_URL, SIGNING_ISSUE_URL } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
 import { longDate, megabytes, type DownloadFile, type Downloads, type Platform } from '../lib/release';
@@ -27,6 +27,20 @@ function installers(downloads: Downloads): Html {
   })}</div>`;
 }
 
+/** What an unsigned installer's first opening looks like on each system, until they are signed (#13). */
+function firstOpen(): Html {
+  if (INSTALLERS_SIGNED) return html``;
+  return html`<div class="first-open">
+      <h3>The first time you open it</h3>
+      <p>The installers aren’t signed with a developer certificate yet (<a href="${SIGNING_ISSUE_URL}">issue 13</a>), so your system asks before it opens BrickBench the first time.</p>
+      <ul class="ticks">
+        <li><strong>macOS:</strong> drag BrickBench from the disk image to Applications and open it. When macOS says it can’t check the app, open System Settings › Privacy &amp; Security and choose <strong>Open Anyway</strong>. On macOS 14 and earlier, right-click the app and choose Open.</li>
+        <li><strong>Windows:</strong> if SmartScreen says it protected your PC, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+        <li><strong>Linux:</strong> make the AppImage executable and run it. If it doesn’t start, install FUSE 2 (<code>libfuse2</code>, or <code>libfuse2t64</code> on Ubuntu 24.04 and later).</li>
+      </ul>
+    </div>`;
+}
+
 function withRelease(context: SiteContext, downloads: Downloads): Html {
   const published = downloads.published ? html`, out ${longDate(downloads.published)}` : '';
   return html`
@@ -42,6 +56,7 @@ function withRelease(context: SiteContext, downloads: Downloads): Html {
   <div class="wrap">
     <div class="section-head"><h2 id="installers-heading">Every installer.</h2><p class="lede">Each one is a direct download from the release on GitHub.</p></div>
     ${installers(downloads)}
+    ${firstOpen()}
   </div>
 </section>
 ${fromSource()}`;

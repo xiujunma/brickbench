@@ -2,7 +2,7 @@ name: Desktop app
 
 # Builds the desktop app's installers, each on its own system: by hand (Actions ›
 # Desktop app › Run workflow) or for a version tag. The installers are kept as
-# artifacts for two weeks; publishing releases waits for signed builds (#13).
+# artifacts for two weeks, and a release attaches them; they aren't signed yet (#13).
 on:
   workflow_dispatch:
   push:

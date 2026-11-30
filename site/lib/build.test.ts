@@ -176,6 +176,7 @@ describe('the download page', () => {
     expect(page).toContain('The first release is on its way.');
     expect(page).toContain('bun run desktop:dist');
     expect(page).not.toContain('data-download');
+    expect(page).not.toContain('The first time you open it');
     const home = await readFile(join(before, 'index.html'), 'utf8');
     expect(home).toContain('href="/download/"><svg');
   });
@@ -187,6 +188,9 @@ describe('the download page', () => {
     expect(page).toContain('Mac with an Intel processor');
     expect(page).toContain('Windows, 64-bit');
     expect(page).toContain('Not in this release.');
+    // unsigned installers: how to open them the first time
+    expect(page).toContain('The first time you open it');
+    expect(page).toContain('<strong>Open Anyway</strong>');
     const home = await readFile(join(after, 'index.html'), 'utf8');
     expect(home).toContain('data-url-mac="https://github.com/x/y/releases/download/v0.2.0/mac-arm.dmg"');
     expect(home).toContain('data-label-windows="Download for Windows"');
