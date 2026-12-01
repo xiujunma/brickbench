@@ -240,6 +240,14 @@ strong {
   margin-top: 24px;
 }
 
+/* a link on a line of its own is a target for a finger too: padding widens it, and the
+   matching negative margin keeps the line where it was */
+.feature-text > p:last-child > .text-link:only-child {
+  display: inline-block;
+  padding-block: 8px;
+  margin-block: -8px;
+}
+
 /* ---------- buttons ---------- */
 
 .actions {
@@ -294,6 +302,21 @@ strong {
   background: transparent;
   border-color: var(--line-strong);
   color: var(--ink);
+}
+
+/* the download button: the label the script picks for the visitor's system sits over the
+   longer default one, which stays unseen to keep the button's width, so nothing around it moves */
+.label-stack {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.label-stack > * {
+  grid-area: 1 / 1;
+}
+
+.label-sizer {
+  visibility: hidden;
 }
 
 /* ---------- header ---------- */
@@ -963,6 +986,16 @@ figcaption {
   color: var(--ink);
 }
 
+/* on narrow screens the links run on past the edge: the last of them fades out, to show there
+   are more to scroll to, and the padding lets the last one scroll clear of the fade */
+@media (max-width: 640px) {
+  .section-nav ul {
+    padding-right: 32px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+}
+
 .table-scroll {
   overflow-x: auto;
 }
@@ -1292,14 +1325,16 @@ figcaption {
   overflow-wrap: anywhere;
 }
 
-.first-open {
+.first-open,
+.install-note {
   max-width: 50rem;
   margin-top: clamp(36px, 5vw, 56px);
   padding-top: clamp(24px, 4vw, 36px);
   border-top: 1px solid var(--line);
 }
 
-.first-open p {
+.first-open p,
+.install-note p {
   margin-top: 10px;
   color: var(--ink-2);
 }
@@ -1395,6 +1430,15 @@ figcaption {
 .site-footer a:not(.brand) {
   color: var(--night-ink-2);
   text-decoration: none;
+}
+
+/* taller targets for fingers: the padding reaches into the gaps between the links,
+   and the matching negative margin keeps the list as it was */
+.site-footer a:not(.brand),
+.footer-button {
+  display: inline-block;
+  padding-block: 4px;
+  margin-block: -4px;
 }
 
 .site-footer a:not(.brand):hover {

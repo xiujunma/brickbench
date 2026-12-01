@@ -131,6 +131,7 @@ ${page.hidden ? html`<meta name="robots" content="noindex">` : html`<link rel="c
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="BrickBench: a garden cottage built from bricks in the BrickBench editor">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="${context.asset('fonts/bricolage-grotesque.woff2')}" as="font" type="font/woff2" crossorigin>

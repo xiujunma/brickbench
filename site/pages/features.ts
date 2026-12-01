@@ -1,4 +1,4 @@
-import { buildButton, downloadButton, picture, sectionNav, type SiteContext } from '../lib/components';
+import { buildButton, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
 import { PATTERNS_URL, readme } from '../lib/config';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
@@ -58,7 +58,7 @@ ${sectionNav('On this page', [
         width: 1200,
         height: 1125,
         alt: 'Building beside the cottage: a see-through red 2 × 4 brick shows where the next brick will go on the baseplate.',
-        sizes: '(min-width: 960px) 48vw, 100vw',
+        sizes: FIGURE_SIZES,
         className: 'window',
       })}
       <figcaption>The preview shows where a part will go before you click, and turns red where there is no room.</figcaption>

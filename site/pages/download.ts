@@ -47,6 +47,34 @@ function firstOpen(): Html {
     </div>`;
 }
 
+/**
+ * The oldest macOS the desktop app opens on: LSMinimumSystemVersion in the built
+ * app's Info.plist, which Electron sets. Check it again after an Electron upgrade.
+ */
+const OLDEST_MACOS = 'macOS 13 Ventura';
+
+/** How to check a download against the release's checksums, when it has them. */
+function checkDownload(downloads: Downloads): Html {
+  if (!downloads.checksumsUrl) return html``;
+  return html`<div class="install-note">
+      <h3>Check your download</h3>
+      <p>Every installer’s SHA-256 checksum is in <a href="${downloads.checksumsUrl}">SHA256SUMS.txt</a>. To check yours, have your computer work it out and compare the two: <code>shasum -a 256</code> and the file’s name in Terminal on a Mac, <code>sha256sum</code> on Linux, or <code>Get-FileHash</code> in PowerShell on Windows.</p>
+    </div>`;
+}
+
+/** What each system needs, and how a new version arrives while the app can't update itself. */
+function requirements(): Html {
+  return html`<div class="install-note">
+      <h3>What it needs</h3>
+      <ul class="ticks">
+        <li><strong>macOS:</strong> ${OLDEST_MACOS} or later, on Apple silicon or an Intel processor.</li>
+        <li><strong>Windows:</strong> Windows 10 or 11, 64-bit.</li>
+        <li><strong>Linux:</strong> 64-bit Linux, with FUSE 2 for the AppImage.</li>
+      </ul>
+      <p>BrickBench doesn’t update itself yet. When a new version comes out, it is listed here: download it and install it the same way.</p>
+    </div>`;
+}
+
 function withRelease(context: SiteContext, downloads: Downloads): Html {
   const published = downloads.published ? html`, out ${longDate(downloads.published)}` : '';
   return html`
@@ -63,6 +91,8 @@ function withRelease(context: SiteContext, downloads: Downloads): Html {
     <div class="section-head"><h2 id="installers-heading">Every installer.</h2><p class="lede">Each one is a direct download from the release on GitHub.</p></div>
     ${installers(downloads)}
     ${firstOpen()}
+    ${checkDownload(downloads)}
+    ${requirements()}
   </div>
 </section>
 ${fromSource()}`;

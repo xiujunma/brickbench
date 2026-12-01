@@ -60,6 +60,13 @@ describe('downloadsFrom', () => {
     expect(downloads?.files[2]?.url).toContain('BrickBench%20Setup%200.2.0.exe');
   });
 
+  it('finds the checksums a release carries, and has none without them', () => {
+    const withSums = { ...RELEASE, assets: [...RELEASE.assets, asset('SHA256SUMS.txt', 600)] };
+    expect(downloadsFrom(withSums)?.checksumsUrl).toBe('https://github.com/xiujunma/brickbench/releases/download/v0.2.0/SHA256SUMS.txt');
+    expect(downloadsFrom(withSums)?.files).toHaveLength(4);
+    expect(downloadsFrom(RELEASE)?.checksumsUrl).toBeNull();
+  });
+
   it('has none for drafts, pre-releases and releases without installers', () => {
     expect(downloadsFrom({ ...RELEASE, draft: true })).toBeNull();
     expect(downloadsFrom({ ...RELEASE, prerelease: true })).toBeNull();

@@ -1,4 +1,4 @@
-import { buildButton, button, downloadButton, picture, type SiteContext } from '../lib/components';
+import { buildButton, button, downloadButton, FIGURE_SIZES, picture, type SiteContext } from '../lib/components';
 import { DEFINITION, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
 import { brickDrawing } from '../lib/drawing';
 import { FACTS, thousands } from '../lib/facts';
@@ -54,13 +54,15 @@ function body(context: SiteContext): Html {
     <div class="hero-media">
       ${picture(context, {
         sources: [
+          [720, 'media/editor-720.webp'],
           [960, 'media/editor-960.webp'],
           [1600, 'media/editor-1600.webp'],
         ],
         width: 1600,
         height: 1000,
         alt: EDITOR_ALT,
-        sizes: '(min-width: 960px) 62vw, 100vw',
+        // it runs on past the page's right edge on wide windows: about half the window
+        sizes: '(min-width: 960px) 52vw, calc(100vw - 32px)',
         className: 'window',
         eager: true,
       })}
@@ -115,13 +117,14 @@ function body(context: SiteContext): Html {
     <figure class="shot">
       ${picture(context, {
         sources: [
+          [720, 'media/agent-panel-720.webp'],
           [960, 'media/agent-panel-960.webp'],
           [1440, 'media/agent-panel-1440.webp'],
         ],
         width: 1440,
         height: 900,
         alt: AGENT_PANEL_ALT,
-        sizes: '(min-width: 960px) 54vw, 100vw',
+        sizes: FIGURE_SIZES,
         className: 'window',
       })}
     </figure>

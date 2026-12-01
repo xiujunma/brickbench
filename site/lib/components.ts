@@ -64,6 +64,9 @@ export function directFile(files: readonly DownloadFile[], platform: Platform): 
   return own.find((file) => file.arch === 'universal') ?? (own.length === 1 ? own[0] : undefined);
 }
 
+/** The download button's label until the script names the visitor's system, and the longest it can be. */
+const DOWNLOAD_LABEL = 'Download the desktop app';
+
 /**
  * The desktop app's download button. Before the first release it leads to the
  * download page; after it, the page's script points it at the visitor's own
@@ -78,7 +81,9 @@ export function downloadButton(context: SiteContext, kind: ButtonKind = 'seconda
     const file = directFile(files, platform);
     return file ? [html` data-url-${platform}="${file.url}" data-label-${platform}="Download for ${PLATFORM_NAMES[platform]}"`] : [];
   });
-  return html`<a class="button button-${kind}" href="/download/#installers" data-download${targets}>${icon('download')}<span data-label>Download the desktop app</span></a>`;
+  // the label the script picks (data-label) is shorter than this one, which stays behind it, unseen, to keep the
+  // button's width: a narrower button could pull the next one up beside it and move everything below
+  return html`<a class="button button-${kind}" href="/download/#installers" data-download${targets}>${icon('download')}<span class="label-stack"><span data-label>${DOWNLOAD_LABEL}</span><span class="label-sizer" aria-hidden="true">${DOWNLOAD_LABEL}</span></span></a>`;
 }
 
 export interface Picture {
@@ -92,6 +97,13 @@ export interface Picture {
   /** The picture the page opens on: loaded first rather than when scrolled to. */
   readonly eager?: boolean;
 }
+
+/**
+ * How wide a picture beside a feature's text is drawn, for srcset to pick from:
+ * the page less its margins on phones, about half the window from 960px, and
+ * 660px at most (measured at widths from 360 to 1920).
+ */
+export const FIGURE_SIZES = '(min-width: 1280px) 660px, (min-width: 960px) 51vw, calc(100vw - 32px)';
 
 export function picture(context: SiteContext, image: Picture): Html {
   const largest = image.sources[image.sources.length - 1];

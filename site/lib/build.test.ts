@@ -20,6 +20,7 @@ const RELEASE: Downloads = downloadsFrom({
     { name: 'BrickBench-0.2.0-arm64.dmg', browser_download_url: 'https://github.com/x/y/releases/download/v0.2.0/mac-arm.dmg', size: 436_000_000 },
     { name: 'BrickBench-0.2.0.dmg', browser_download_url: 'https://github.com/x/y/releases/download/v0.2.0/mac-intel.dmg', size: 440_000_000 },
     { name: 'BrickBench Setup 0.2.0.exe', browser_download_url: 'https://github.com/x/y/releases/download/v0.2.0/setup.exe', size: 390_000_000 },
+    { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/x/y/releases/download/v0.2.0/SHA256SUMS.txt', size: 400 },
   ],
 })!;
 
@@ -195,6 +196,26 @@ describe('the built site', () => {
     expect(script).toContain(ANALYTICS_ID);
   });
 
+  it('names a favicon.ico for search engines, and lets browsers keep the icons and the share picture for a day', async () => {
+    for (const page of PAGES) {
+      const markup = await readFile(join(before, page.file), 'utf8');
+      expect(markup, page.path).toContain('<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">');
+    }
+    const headers = parseHeaders(await readFile(join(before, '_headers'), 'utf8'));
+    for (const path of ['/og.jpg', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png']) {
+      expect(beforeFiles).toContain(path.slice(1));
+      expect(headers.get(path)?.['Cache-Control'], path).toBe('public, max-age=86400');
+    }
+  });
+
+  it('offers phones the screenshots at the size they show them', async () => {
+    const home = await readFile(join(before, 'index.html'), 'utf8');
+    expect(home).toMatch(/srcset="\/assets\/editor-720\.[0-9a-f]{10}\.webp 720w, /);
+    expect(home).toMatch(/srcset="\/assets\/agent-panel-720\.[0-9a-f]{10}\.webp 720w, /);
+    // on a phone a screenshot spans the page less its margins, not the whole window
+    expect(home).toContain('sizes="(min-width: 960px) 52vw, calc(100vw - 32px)"');
+  });
+
   it('points its stylesheet at the fonts it ships', async () => {
     const css = await readFile(join(before, beforeFiles.find((file) => /^assets\/site\..+\.css$/.test(file)) ?? ''), 'utf8');
     expect(css).not.toContain('asset:');
@@ -315,6 +336,14 @@ describe('the download page', () => {
     expect(home).toContain('data-label-windows="Download for Windows"');
     expect(home).not.toContain('data-url-linux');
     expect(home).toContain('What’s new in 0.2.0');
+    // the label the script picks for the visitor's system takes the longest label's place, so the button never changes width
+    expect(home).toContain('<span class="label-sizer" aria-hidden="true">Download the desktop app</span>');
+    // how to check a download, what each system needs, and that the app doesn't update itself
+    expect(page).toContain('href="https://github.com/x/y/releases/download/v0.2.0/SHA256SUMS.txt"');
+    expect(page).toContain('shasum -a 256');
+    expect(page).toContain('Get-FileHash');
+    expect(page).toContain('macOS 13');
+    expect(page).toContain('doesn’t update itself');
   });
 });
 

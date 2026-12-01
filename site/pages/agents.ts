@@ -1,4 +1,4 @@
-import { button, codeBlock, downloadButton, picture, sectionNav, type SiteContext } from '../lib/components';
+import { button, codeBlock, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
 import { readme } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
@@ -47,13 +47,14 @@ function body(context: SiteContext): Html {
     <figure class="shot">
       ${picture(context, {
         sources: [
+          [720, 'media/agent-panel-720.webp'],
           [960, 'media/agent-panel-960.webp'],
           [1440, 'media/agent-panel-1440.webp'],
         ],
         width: 1440,
         height: 900,
         alt: 'The Agent panel beside the model: the user asked Claude Code to make the selected roof bricks dark blue, and it reports what it did.',
-        sizes: '(min-width: 960px) 54vw, 100vw',
+        sizes: FIGURE_SIZES,
         className: 'window',
         eager: true,
       })}

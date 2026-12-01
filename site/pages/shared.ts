@@ -13,7 +13,8 @@ export function booklet(context: SiteContext): Html {
       width: 1000,
       height: 707,
       alt,
-      sizes: '(min-width: 960px) 34vw, 78vw',
+      // as drawn: about 70% of a phone's width, 40% of a wider window, and 515px at most
+      sizes: '(min-width: 1280px) 515px, (min-width: 960px) 40vw, 72vw',
       className: `sheet ${className}`,
     });
   return html`<figure class="booklet">

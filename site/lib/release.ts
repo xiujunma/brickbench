@@ -26,6 +26,8 @@ export interface Downloads {
   readonly notesUrl: string;
   /** Installers, Macs first, then Windows, then Linux. */
   readonly files: readonly DownloadFile[];
+  /** The release's SHA256SUMS.txt, to check a download against, if it has one. */
+  readonly checksumsUrl: string | null;
 }
 
 export type ReleaseLookup =
@@ -75,7 +77,8 @@ export function downloadsFrom(json: unknown): Downloads | null {
     })
     .sort((a, b) => PLATFORM_ORDER[a.platform] - PLATFORM_ORDER[b.platform] || ARCH_ORDER[a.arch] - ARCH_ORDER[b.arch]);
   if (files.length === 0) return null;
-  return { version: release.tag_name.replace(/^v/, ''), published: release.published_at, notesUrl: release.html_url, files };
+  const checksums = release.assets.find((asset) => asset.name.toLowerCase() === 'sha256sums.txt');
+  return { version: release.tag_name.replace(/^v/, ''), published: release.published_at, notesUrl: release.html_url, files, checksumsUrl: checksums?.browser_download_url ?? null };
 }
 
 /** Asks GitHub for the repository's latest release (which is never a draft or a pre-release). */

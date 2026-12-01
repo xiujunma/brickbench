@@ -62,6 +62,20 @@ test.describe('every page', () => {
     });
   }
 
+  test('leaves room for a finger on a phone: every header and footer link is at least 24px tall', async ({ page }) => {
+    await answerCookiesBeforehand(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const targets = await page.evaluate(() =>
+      [...document.querySelectorAll('.site-nav a, .site-footer a:not(.brand), .site-footer button:not([hidden])')].map((element) => ({
+        name: element.textContent?.trim() ?? '',
+        height: element.getBoundingClientRect().height,
+      })),
+    );
+    expect(targets.length).toBeGreaterThan(10);
+    for (const { name, height } of targets) expect(height, name).toBeGreaterThanOrEqual(24);
+  });
+
   test('can be reached from the header, which marks the page you are on', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Site' });
