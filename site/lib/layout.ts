@@ -47,9 +47,30 @@ function header(page: Page, context: SiteContext): Html {
 </header>`;
 }
 
+/**
+ * The cookie banner, which the page's script shows until the visitor accepts or
+ * rejects analytics cookies (client/consent.ts). The two answers look alike, so
+ * rejecting is as easy as accepting. It comes first after the skip link, so
+ * keyboards and screen readers reach it early, though it shows at the foot of
+ * the window. Search engines that run the script see it first too, so
+ * data-nosnippet keeps it out of their summaries of the page.
+ */
+function consentBanner(): Html {
+  return html`<section class="consent" id="consent" aria-labelledby="consent-title" tabindex="-1" data-nosnippet hidden>
+  <h2 id="consent-title">Cookies on brickbench.app</h2>
+  <p>May brickbench.app count your visit with Google Analytics? It sets two cookies and tells Google which pages you open. More about it on <a href="/privacy/#site">the privacy page</a>.</p>
+  <div class="consent-actions">
+    <button type="button" class="button button-secondary" data-consent="granted">Accept analytics cookies</button>
+    <button type="button" class="button button-secondary" data-consent="denied">Reject analytics cookies</button>
+  </div>
+</section>`;
+}
+
 function footer(context: SiteContext): Html {
-  const column = (title: string, links: readonly (readonly [string, string])[]): Html =>
-    html`<div class="footer-column"><h2>${title}</h2><ul>${links.map(([href, label]) => html`<li><a href="${href}">${label}</a></li>`)}</ul></div>`;
+  const column = (title: string, links: readonly (readonly [string, string])[], more: Html | '' = ''): Html =>
+    html`<div class="footer-column"><h2>${title}</h2><ul>${links.map(([href, label]) => html`<li><a href="${href}">${label}</a></li>`)}${more}</ul></div>`;
+  // brings the cookie banner back; the script shows it, since nothing is asked without the script
+  const cookieSettings = html`<li><button type="button" class="footer-button" data-consent-open hidden>Cookie settings</button></li>`;
   return html`<footer class="site-footer">
   <div class="wrap">
     <div class="footer-grid">
@@ -74,7 +95,7 @@ function footer(context: SiteContext): Html {
         [ISSUES_URL, 'Report a problem'],
         [LICENCE_URL, 'MIT licence'],
         ['/privacy/', 'Privacy'],
-      ])}
+      ], cookieSettings)}
     </div>
     <p class="footer-legal">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this site. LDraw™ is a trademark of the Estate of James Jessiman; BrickBench’s library parts come from the LDraw Parts Library, made by its contributors and shared under CC BY 4.0.</p>
   </div>
@@ -118,6 +139,7 @@ ${structured ? html`<script type="application/ld+json">${raw(jsonForScript(struc
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the content</a>
+${consentBanner()}
 ${header(page, context)}
 <main id="main">
 ${page.body(context)}

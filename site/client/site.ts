@@ -1,10 +1,11 @@
 /**
  * The website's only script, and everything works without it: it points the
  * download button at the visitor's own system's installer, shows copy buttons
- * on commands, and plays the time-lapse while it is in view. On brickbench.app
- * it also starts Google Analytics (analytics.ts).
+ * on commands, and plays the time-lapse while it is in view. It also shows the
+ * cookie banner, and on brickbench.app starts Google Analytics once the visitor
+ * accepts it (consent.ts).
  */
-import { startAnalytics } from './analytics';
+import { askAboutAnalytics } from './consent';
 
 type Platform = 'mac' | 'windows' | 'linux';
 
@@ -92,5 +93,5 @@ if (typeof document !== 'undefined') {
   pointDownloadButtons();
   showCopyButtons();
   playVideosInView();
-  startAnalytics(window);
+  askAboutAnalytics(window);
 }

@@ -171,6 +171,23 @@ describe('the built site', () => {
     });
   });
 
+  it('has the cookie banner on every page, hidden until the script shows it, with both answers alike', async () => {
+    for (const page of PAGES) {
+      const markup = await readFile(join(before, page.file), 'utf8');
+      // data-nosnippet: search engines that run the script see the banner first, and must not quote it
+      expect(markup).toContain('<section class="consent" id="consent" aria-labelledby="consent-title" tabindex="-1" data-nosnippet hidden>');
+      expect(markup).toContain('<h2 id="consent-title">Cookies on brickbench.app</h2>');
+      // rejecting looks and works as accepting does
+      const answers = [...markup.matchAll(/<button type="button" class="([^"]+)" data-consent="(granted|denied)">([^<]+)<\/button>/g)];
+      expect(answers.map(([, , choice, label]) => [choice, label])).toEqual([
+        ['granted', 'Accept analytics cookies'],
+        ['denied', 'Reject analytics cookies'],
+      ]);
+      expect(new Set(answers.map(([, className]) => className)).size).toBe(1);
+      expect(markup).toContain('data-consent-open hidden>Cookie settings</button>');
+    }
+  });
+
   it('starts Google Analytics from its own script, with brickbench.app’s measurement ID', async () => {
     const script = await readFile(join(before, beforeFiles.find((file) => /^assets\/site\..+\.js$/.test(file)) ?? ''), 'utf8');
     expect(script).toContain('https://www.googletagmanager.com/gtag/js');
@@ -210,14 +227,15 @@ describe('the privacy page', () => {
     expect(page).not.toContain('With an account');
   });
 
-  it('says the site uses Google Analytics, with which cookies, and links to what Google does with the data', async () => {
+  it('says the site uses Google Analytics only if you accept it, with which cookies, and how to change your answer', async () => {
     const page = await readFile(join(before, 'privacy/index.html'), 'utf8');
-    expect(page).toContain('uses Google Analytics');
+    expect(page).toContain('If you accept analytics cookies, brickbench.app uses Google Analytics');
     expect(page).toContain(`<code>_ga_${ANALYTICS_ID.replace(/^G-/, '')}</code>`);
     expect(page).toContain('href="https://policies.google.com/technologies/partner-sites"');
-    expect(page).toContain('href="https://tools.google.com/dlpage/gaoptout"');
-    expect(page).not.toContain('sets no cookies');
-    expect(page).not.toContain('no analytics');
+    expect(page).toContain('for six months');
+    expect(page).toContain('<strong>Cookie settings</strong>');
+    // the claim it made before Google Analytics, no longer true
+    expect(page).not.toContain('brickbench.app sets no cookies');
   });
 });
 

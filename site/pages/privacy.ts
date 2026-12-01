@@ -26,8 +26,9 @@ function body(context: SiteContext): Html {
 <section class="prose">
   <div class="wrap prose-wrap">
     <h2 id="site">This website</h2>
-    <p>brickbench.app uses Google Analytics to count its visitors and see which pages they read and which links they follow. Each page you open tells Google its address, the page that linked to it, your browser, system, language and screen size, and a rough location worked out from your internet address (Google Analytics doesn’t keep the address itself).</p>
-    <p>Two cookies, <code>_ga</code> and <code>${ANALYTICS_SESSION_COOKIE}</code>, tell a returning visitor from a new one, and one visit from the next; they last up to two years. Google explains <a href="https://policies.google.com/technologies/partner-sites">how it uses data from sites that use its services</a>. To be left out, use a content blocker or <a href="https://tools.google.com/dlpage/gaoptout">Google’s opt-out add-on</a>.</p>
+    <p>If you accept analytics cookies, brickbench.app uses Google Analytics to count its visitors and see which pages they read and which links they follow. Each page you open then tells Google its address, the page that linked to it, your browser, system, language and screen size, and a rough location worked out from your internet address (Google Analytics doesn’t keep the address itself).</p>
+    <p>Two cookies, <code>_ga</code> and <code>${ANALYTICS_SESSION_COOKIE}</code>, tell a returning visitor from a new one, and one visit from the next; they last up to two years. Google explains <a href="https://policies.google.com/technologies/partner-sites">how it uses data from sites that use its services</a>.</p>
+    <p>Until you accept analytics cookies, and if you reject them, the site sets no cookies and loads nothing from Google. It keeps your answer in your browser’s storage for six months, then asks again. To change it, use <strong>Cookie settings</strong> at the foot of any page; rejecting deletes the two cookies.</p>
     <p>The site shows no adverts, and apart from Google Analytics it loads nothing from other sites: its fonts, pictures and video are its own files.</p>
     <p>Like most web servers, the one that sends these pages logs each request: the internet address it came from, the time, the address asked for, the page that linked to it, and the browser’s name. The logs are deleted after a few months.</p>
 
@@ -48,6 +49,6 @@ export const privacyPage: Page = {
   path: '/privacy/',
   file: 'privacy/index.html',
   title: 'Privacy at BrickBench',
-  description: 'What brickbench.app and the BrickBench app keep: Google Analytics on the site, your models in your own browser, and what goes to an AI agent you connect.',
+  description: 'What brickbench.app and the BrickBench app keep: Google Analytics on the site if you accept it, your models in your own browser, and what goes to an AI agent you connect.',
   body,
 };
