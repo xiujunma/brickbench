@@ -327,5 +327,3 @@ describe('sitemap and robots', () => {
     expect(robots()).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
   });
 });
-    // with an installer for each Mac processor and none for both, Macs are sent to the list, which says how to tell them apart
-    expect(page).toContain('About This Mac');
