@@ -358,7 +358,7 @@ The deploy also uploads the API, from `functions/`. It answers only once the sit
 
 ### The website
 
-brickbench.app is a small static site of its own, apart from the app, as SolidCraft's site and app are: the website at `brickbench.app`, the app at `app.brickbench.app`. Its pages (home, features, AI agents, download, privacy and a missing-page page) are TypeScript in `site/pages/`, written to HTML by `bun run site` with no framework (`site/lib/build.ts`), with one stylesheet, a small script that every page works without, and its fonts, pictures and video under `site/media/`, all named by a hash of their contents. The pictures and the time-lapse were made with BrickBench itself, from the sample cottage. The numbers it quotes (parts, colours) are checked against the app's catalogue, palette and parts library by its tests.
+brickbench.app is a small static site of its own, apart from the app, as SolidCraft's site and app are: the website at `brickbench.app`, the app at `app.brickbench.app`. Its pages (home, features, AI agents, download, privacy and a missing-page page) are TypeScript in `site/pages/`, written to HTML by `bun run site` with no framework (`site/lib/build.ts`), with one stylesheet, a small script that every page works without, and its fonts, pictures and video under `site/media/`, all named by a hash of their contents. The pictures and the time-lapse were made with BrickBench itself, from the sample cottage. The numbers it quotes (parts, colours) are checked against the app's catalogue, palette and parts library by its tests. On brickbench.app itself, its script also starts Google Analytics, with the measurement ID in `site/lib/config.ts`; anywhere else, such as `bun run site:preview` and the tests, it doesn't. The privacy page says what Google Analytics collects; the app doesn't use it.
 
 The download page lists the installers of the repository's latest GitHub release, looked up while the site is built; before the first release it says so, and how to build the desktop app from source. `BRICKBENCH_APP_URL` points the site at the app, `https://app.brickbench.app` unless set.
 
@@ -369,7 +369,7 @@ To put it online, beside the app's own deployment above:
 3. Run the Website workflow by hand, or push a change to `site/`.
 4. Add `brickbench.app` to the website's project under Custom domains, and `app.brickbench.app` to the app's project. Where the domain's DNS is on Cloudflare, it adds the records itself; elsewhere, add the records it shows at your DNS host. It sets up HTTPS for both.
 
-`site/static/_headers` gives the website a stricter policy than the app's: it loads nothing from anywhere else, runs only its own script, and sets no cookies.
+`site/static/_headers` gives the website a policy of its own: it runs only its own script and Google's tag, and apart from Google Analytics it loads nothing from other sites.
 
 ## The LDraw parts library
 

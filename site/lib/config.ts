@@ -20,6 +20,12 @@ export const SIGNING_ISSUE_URL = `${REPO_URL}/issues/13`;
 export const INSTALLERS_SIGNED = false;
 /** Whether the app's host runs its accounts and gallery API (`server/`). app.brickbench.app serves the app's files only, so the privacy page leaves accounts out. */
 export const APP_HAS_ACCOUNTS = false;
+/**
+ * The measurement ID of brickbench.app's Google Analytics web stream. The site's
+ * script starts Google Analytics with it on brickbench.app only (client/analytics.ts),
+ * and the privacy page names the cookies Google Analytics sets. The app doesn't use it.
+ */
+export const ANALYTICS_ID = 'G-CRGQH27GBZ';
 
 /** A heading of the README on GitHub, such as `getting-started`. */
 export function readme(anchor: string): string {

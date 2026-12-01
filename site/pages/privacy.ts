@@ -1,7 +1,10 @@
 import { type SiteContext } from '../lib/components';
-import { APP_HAS_ACCOUNTS, ISSUES_URL } from '../lib/config';
+import { ANALYTICS_ID, APP_HAS_ACCOUNTS, ISSUES_URL } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
+
+/** The cookie Google Analytics keeps a visit in: `_ga_` and the measurement ID without its "G-" (Google's "_ga_<container-id>"). */
+const ANALYTICS_SESSION_COOKIE = `_ga_${ANALYTICS_ID.replace(/^G-/, '')}`;
 
 /** Where the app keeps your models: in the browser, and online too where its host runs the accounts API. */
 function appStorage(context: SiteContext): Html {
@@ -23,7 +26,9 @@ function body(context: SiteContext): Html {
 <section class="prose">
   <div class="wrap prose-wrap">
     <h2 id="site">This website</h2>
-    <p>brickbench.app sets no cookies and runs no analytics or adverts. It loads nothing from other sites: its fonts, pictures and video are its own files.</p>
+    <p>brickbench.app uses Google Analytics to count its visitors and see which pages they read and which links they follow. Each page you open tells Google its address, the page that linked to it, your browser, system, language and screen size, and a rough location worked out from your internet address (Google Analytics doesn’t keep the address itself).</p>
+    <p>Two cookies, <code>_ga</code> and <code>${ANALYTICS_SESSION_COOKIE}</code>, tell a returning visitor from a new one, and one visit from the next; they last up to two years. Google explains <a href="https://policies.google.com/technologies/partner-sites">how it uses data from sites that use its services</a>. To be left out, use a content blocker or <a href="https://tools.google.com/dlpage/gaoptout">Google’s opt-out add-on</a>.</p>
+    <p>The site shows no adverts, and apart from Google Analytics it loads nothing from other sites: its fonts, pictures and video are its own files.</p>
     <p>Like most web servers, the one that sends these pages logs each request: the internet address it came from, the time, the address asked for, the page that linked to it, and the browser’s name. The logs are deleted after a few months.</p>
 
     <h2 id="app">The app</h2>
@@ -43,6 +48,6 @@ export const privacyPage: Page = {
   path: '/privacy/',
   file: 'privacy/index.html',
   title: 'Privacy at BrickBench',
-  description: 'What brickbench.app and the BrickBench app keep: no cookies or analytics on the site, models in your own browser, and what goes to an AI agent you connect.',
+  description: 'What brickbench.app and the BrickBench app keep: Google Analytics on the site, your models in your own browser, and what goes to an AI agent you connect.',
   body,
 };

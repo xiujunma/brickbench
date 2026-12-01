@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { parseHeaders } from '../../scripts/siteHeaders';
 import { PAGES } from '../pages';
 import { buildSite, robots, sitemap } from './build';
-import { DEFAULT_APP_URL, SITE_URL } from './config';
+import { ANALYTICS_ID, DEFAULT_APP_URL, SITE_URL } from './config';
 import { downloadsFrom, type Downloads } from './release';
 
 const SITE_DIR = resolve(import.meta.dir, '..');
@@ -66,6 +66,12 @@ async function parse(markup: string): Promise<Parsed> {
     .transform(new Response(markup))
     .text();
   return { ids, links, h1s, styles, scripts, title, meta, canonical, lang };
+}
+
+/** A Content-Security-Policy's directives, each with its sources in order. */
+function directives(policy: string): Map<string, string[]> {
+  const parts = policy.split(';').map((part) => part.trim().split(/\s+/));
+  return new Map(parts.filter(([name]) => name).map(([name = '', ...sources]) => [name, sources]));
 }
 
 /** The file a site path is served from, as Cloudflare Pages finds it. */
@@ -146,6 +152,31 @@ describe('the built site', () => {
     expect(headers.get('/assets/*')?.['Cache-Control']).toContain('immutable');
   });
 
+  it('lets in Google Analytics, from the addresses Google lists for a site without ads, and nothing else from elsewhere', async () => {
+    const headers = parseHeaders(await readFile(join(before, '_headers'), 'utf8'));
+    const policy = directives(headers.get('/*')?.['Content-Security-Policy'] ?? '');
+    // the whole policy, so that a directive added or loosened anywhere fails here
+    expect(Object.fromEntries(policy)).toEqual({
+      'default-src': ["'self'"],
+      'script-src': ["'self'", 'https://www.googletagmanager.com'],
+      'style-src': ["'self'"],
+      'img-src': ["'self'", 'data:', 'https://www.googletagmanager.com', 'https://*.google-analytics.com'],
+      'font-src': ["'self'"],
+      'media-src': ["'self'"],
+      'connect-src': ["'self'", 'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.google.com'],
+      'object-src': ["'none'"],
+      'base-uri': ["'self'"],
+      'form-action': ["'none'"],
+      'frame-ancestors': ["'none'"],
+    });
+  });
+
+  it('starts Google Analytics from its own script, with brickbench.app’s measurement ID', async () => {
+    const script = await readFile(join(before, beforeFiles.find((file) => /^assets\/site\..+\.js$/.test(file)) ?? ''), 'utf8');
+    expect(script).toContain('https://www.googletagmanager.com/gtag/js');
+    expect(script).toContain(ANALYTICS_ID);
+  });
+
   it('points its stylesheet at the fonts it ships', async () => {
     const css = await readFile(join(before, beforeFiles.find((file) => /^assets\/site\..+\.css$/.test(file)) ?? ''), 'utf8');
     expect(css).not.toContain('asset:');
@@ -177,6 +208,16 @@ describe('the privacy page', () => {
     expect(page).not.toContain('Cloudflare');
     expect(page).toContain('The app has no accounts');
     expect(page).not.toContain('With an account');
+  });
+
+  it('says the site uses Google Analytics, with which cookies, and links to what Google does with the data', async () => {
+    const page = await readFile(join(before, 'privacy/index.html'), 'utf8');
+    expect(page).toContain('uses Google Analytics');
+    expect(page).toContain(`<code>_ga_${ANALYTICS_ID.replace(/^G-/, '')}</code>`);
+    expect(page).toContain('href="https://policies.google.com/technologies/partner-sites"');
+    expect(page).toContain('href="https://tools.google.com/dlpage/gaoptout"');
+    expect(page).not.toContain('sets no cookies');
+    expect(page).not.toContain('no analytics');
   });
 });
 
