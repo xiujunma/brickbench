@@ -2,6 +2,8 @@
 
 A 3D brick-building workshop that runs in the browser. Pick parts and colours, snap them together on a baseplate, then save your model or export it to LDraw, glTF or an image. Models made in BrickLink Studio, LeoCAD and other LDraw editors open too.
 
+Build at **[app.brickbench.app](https://app.brickbench.app)**, with nothing to install, or [download the desktop app](https://brickbench.app/download/) for macOS, Windows and Linux. The website is **[brickbench.app](https://brickbench.app)**.
+
 ![The sample cottage in BrickBench](docs/screenshot.png)
 
 ## Features
@@ -159,7 +161,7 @@ Agents get each part's own pattern from `find_parts`, such as `S45[oo/..]^3=3039
 
 ## Accounts and the gallery
 
-Where the site is hosted with its API (see [Hosting](#hosting)), you can sign in with GitHub or Google. Signing in is never needed to build; it keeps models online and lets you share them.
+Where the site is hosted with its API (see [Hosting](#hosting)), you can sign in with GitHub or Google. Signing in is never needed to build; it keeps models online and lets you share them. app.brickbench.app doesn't run the API yet, so it has no accounts or gallery.
 
 - **File › Save online** keeps the open model online, with a picture of it, and saves over that copy each time after. Open it on any computer you sign in on from **File › Your models online…**, which also publishes models to the gallery, takes them out again, copies their links and deletes them. Each account keeps up to 100 models, in 25 MB (a model of a few hundred bricks takes some 20 kB, its picture included).
 - **Saves never pass each other unseen.** Each save follows on from the one you opened, so if the model was saved from somewhere else in the meantime, BrickBench asks before saving, and keeps both.
