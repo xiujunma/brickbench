@@ -1,5 +1,5 @@
 import { buildButton, button, downloadButton, picture, type SiteContext } from '../lib/components';
-import { NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
+import { DEFINITION, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
 import { brickDrawing } from '../lib/drawing';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
@@ -26,6 +26,12 @@ const MORE: readonly (readonly [string, string, string])[] = [
   ['/download/', 'A desktop app', 'For macOS, Windows and Linux, with the parts library inside, so it works offline.'],
 ];
 
+/** The two screenshots' descriptions, said once for the pictures and for the structured data. */
+const EDITOR_ALT =
+  'The BrickBench editor: the parts panel on the left, a garden cottage on a green baseplate in the middle, and the colours on the right.';
+const AGENT_PANEL_ALT =
+  'BrickBench with the Agent panel open: Claude Code has put a white picket fence round the cottage’s garden and painted the roof bricks the user selected dark blue.';
+
 function release(context: SiteContext): Html {
   const latest = context.downloads;
   if (!latest) {
@@ -41,9 +47,9 @@ function body(context: SiteContext): Html {
   <div class="wrap hero-grid">
     <div class="hero-text">
       <h1 class="display">Build brick models in your browser.</h1>
-      <p class="lede">Choose from over ${thousands(FACTS.allParts)} parts in ${FACTS.colours} colours and snap them together stud by stud. Then turn your model into building instructions, a time-lapse video or a file for BrickLink Studio.</p>
+      <p class="lede">${DEFINITION}. Choose from over ${thousands(FACTS.allParts)} parts in ${FACTS.colours} colours and snap them together stud by stud, then turn your model into building instructions, a time-lapse video or a file for BrickLink Studio.</p>
       <div class="actions">${buildButton(context)}${downloadButton(context)}</div>
-      <p class="fine">Free and open source. Nothing to install, and no account needed.</p>
+      <p class="fine">Nothing to install, and no account needed.</p>
     </div>
     <div class="hero-media">
       ${picture(context, {
@@ -53,7 +59,7 @@ function body(context: SiteContext): Html {
         ],
         width: 1600,
         height: 1000,
-        alt: 'The BrickBench editor: the parts panel on the left, a garden cottage on a green baseplate in the middle, and the colours on the right.',
+        alt: EDITOR_ALT,
         sizes: '(min-width: 960px) 62vw, 100vw',
         className: 'window',
         eager: true,
@@ -114,7 +120,7 @@ function body(context: SiteContext): Html {
         ],
         width: 1440,
         height: 900,
-        alt: 'BrickBench with the Agent panel open: Claude Code has put a white picket fence round the cottage’s garden and painted the roof bricks the user selected dark blue.',
+        alt: AGENT_PANEL_ALT,
         sizes: '(min-width: 960px) 54vw, 100vw',
         className: 'window',
       })}
@@ -173,23 +179,62 @@ function body(context: SiteContext): Html {
 </section>`;
 }
 
+/** What search engines read about BrickBench on the home page. The ids are addresses on the site, so the three can refer to one another. */
+const SOFTWARE_ID = `${SITE_URL}/#software`;
+const WEBSITE_ID = `${SITE_URL}/#website`;
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+/** "brickbench.app": a second name for Google's site-name system to fall back on. */
+const SITE_DOMAIN = new URL(SITE_URL).host;
+
+type JsonLd = Readonly<Record<string, unknown>>;
+
+function screenshot(context: SiteContext, key: string, caption: string): JsonLd {
+  return { '@type': 'ImageObject', contentUrl: `${SITE_URL}${context.asset(key)}`, encodingFormat: 'image/webp', caption };
+}
+
+function softwareNode(context: SiteContext): JsonLd {
+  // the latest release, as the page names it; before the first release there is none
+  const latest = context.downloads
+    ? { softwareVersion: context.downloads.version, releaseNotes: context.downloads.notesUrl, downloadUrl: `${SITE_URL}/download/` }
+    : {};
+  return {
+    '@type': 'SoftwareApplication',
+    '@id': SOFTWARE_ID,
+    name: 'BrickBench',
+    url: `${SITE_URL}/`,
+    description: `${DEFINITION}: build from the LDraw parts library in your browser or on your desktop, then make building instructions, time-lapse videos and LDraw files.`,
+    // other projects share the name, so say which BrickBench this is
+    disambiguatingDescription: `The free 3D brick builder at ${SITE_DOMAIN}, for the browser and the desktop.`,
+    applicationCategory: 'DesignApplication',
+    operatingSystem: 'Web browser, macOS, Windows, Linux',
+    ...latest,
+    installUrl: context.appUrl,
+    image: `${SITE_URL}/og.jpg`,
+    screenshot: [screenshot(context, 'media/editor-1600.webp', EDITOR_ALT), screenshot(context, 'media/agent-panel-1440.webp', AGENT_PANEL_ALT)],
+    isAccessibleForFree: true,
+    license: 'https://opensource.org/licenses/MIT',
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    sameAs: [REPO_URL],
+    publisher: { '@id': ORGANIZATION_ID },
+  };
+}
+
+function webSiteNode(): JsonLd {
+  return { '@type': 'WebSite', '@id': WEBSITE_ID, url: `${SITE_URL}/`, name: 'BrickBench', alternateName: SITE_DOMAIN, inLanguage: 'en-GB', publisher: { '@id': ORGANIZATION_ID } };
+}
+
+function organizationNode(): JsonLd {
+  return { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'BrickBench', alternateName: SITE_DOMAIN, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png`, sameAs: [REPO_URL] };
+}
+
 export const homePage: Page = {
   path: '/',
   file: 'index.html',
-  title: 'BrickBench: build brick models in your browser',
-  description: `Build models from over ${thousands(FACTS.allParts)} bricks and parts in your browser, then make building instructions, time-lapse videos and LDraw files. Free and open source, with a desktop app where AI agents can build with you.`,
+  title: 'BrickBench: free 3D brick builder for your browser and desktop',
+  description: `Build 3D brick models in your browser from over ${thousands(FACTS.allParts)} parts, then make building instructions and time-lapse videos. Free, open source, no account needed.`,
   structuredData: (context) => ({
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'BrickBench',
-    url: `${SITE_URL}/`,
-    applicationCategory: 'DesignApplication',
-    operatingSystem: 'Web browser, macOS, Windows, Linux',
-    description: 'A workshop for brick models: build from the LDraw parts library, then make building instructions, time-lapse videos and LDraw files.',
-    isAccessibleForFree: true,
-    license: 'https://opensource.org/licenses/MIT',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    installUrl: context.appUrl,
+    '@graph': [softwareNode(context), webSiteNode(), organizationNode()],
   }),
   body,
 };

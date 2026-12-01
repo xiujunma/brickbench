@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { parseHeaders } from '../../scripts/siteHeaders';
 import { PAGES } from '../pages';
 import { buildSite, robots, sitemap } from './build';
-import { ANALYTICS_ID, DEFAULT_APP_URL, SITE_URL } from './config';
+import { ANALYTICS_ID, DEFAULT_APP_URL, DEFINITION, REPO_URL, SITE_URL } from './config';
 import { downloadsFrom, type Downloads } from './release';
 
 const SITE_DIR = resolve(import.meta.dir, '..');
@@ -111,6 +111,7 @@ describe('the built site', () => {
       expect(parsed.title).toBe(page.title);
       expect(parsed.meta.get('description')).toBe(page.description);
       expect(parsed.meta.get('og:image')).toBe(`${SITE_URL}/og.jpg`);
+      expect(parsed.meta.get('og:locale')).toBe('en_GB');
       expect(parsed.h1s).toBe(1);
       if (page.hidden) {
         expect(parsed.meta.get('robots')).toBe('noindex');
@@ -200,11 +201,57 @@ describe('the built site', () => {
     for (const [, url] of css.matchAll(/url\("(\/assets\/[^"]+)"\)/g)) expect(existsSync(join(before, url ?? ''))).toBe(true);
   });
 
-  it('tells search engines what BrickBench is, on the home page', async () => {
+  it('tells search engines what BrickBench is, on the home page: the app, the website and its publisher', async () => {
+    for (const [out, released] of [[before, false], [after, true]] as const) {
+      const home = await readFile(join(out, 'index.html'), 'utf8');
+      const data = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/s.exec(home)?.[1] ?? '{}') as { '@context'?: string; '@graph'?: Record<string, unknown>[] };
+      expect(data['@context']).toBe('https://schema.org');
+      const nodes = data['@graph'] ?? [];
+      expect(nodes.map((node) => node['@type']).sort()).toEqual(['Organization', 'SoftwareApplication', 'WebSite']);
+      const byType = new Map(nodes.map((node): [unknown, Record<string, unknown>] => [node['@type'], node]));
+      const software = byType.get('SoftwareApplication') ?? {};
+      expect(software['installUrl']).toBe(out === before ? DEFAULT_APP_URL : 'https://brickbench.app/app');
+      expect(software['offers']).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'USD' });
+      expect(String(software['description'])).toStartWith(DEFINITION);
+      expect(software['sameAs']).toEqual([REPO_URL]);
+      // the release's version only once there is a release
+      expect(software['softwareVersion']).toBe(released ? '0.2.0' : undefined);
+      expect(byType.get('WebSite')?.['name']).toBe('BrickBench');
+      expect(byType.get('WebSite')?.['url']).toBe(`${SITE_URL}/`);
+      // every id is unique, every reference names an id that exists, and every address is absolute
+      const ids = new Set(nodes.map((node) => node['@id']));
+      expect(ids.size).toBe(nodes.length);
+      const references: unknown[] = [];
+      const addresses: string[] = [];
+      const visit = (value: unknown): void => {
+        if (Array.isArray(value)) value.forEach(visit);
+        else if (value !== null && typeof value === 'object') {
+          const record = value as Record<string, unknown>;
+          if (Object.keys(record).length === 1 && typeof record['@id'] === 'string') references.push(record['@id']);
+          Object.values(record).forEach(visit);
+        } else if (typeof value === 'string' && /^(https?:\/\/|\/(?!\/))/.test(value)) addresses.push(value);
+      };
+      nodes.forEach(visit);
+      for (const reference of references) expect(ids.has(reference), `${String(reference)} is defined`).toBe(true);
+      for (const address of addresses) expect(address.startsWith('https://'), `${address} is absolute`).toBe(true);
+    }
+  });
+
+  it('says what BrickBench is in the same words at the top of the home page and in every footer', async () => {
     const home = await readFile(join(before, 'index.html'), 'utf8');
-    const data = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/s.exec(home)?.[1] ?? '{}') as Record<string, unknown>;
-    expect(data['@type']).toBe('SoftwareApplication');
-    expect(data['installUrl']).toBe(DEFAULT_APP_URL);
+    expect(home).toContain(`<p class="lede">${DEFINITION}.`);
+    for (const page of PAGES) {
+      const markup = await readFile(join(before, page.file), 'utf8');
+      expect(/<div class="footer-about">.*?<\/div>/s.exec(markup)?.[0], page.path).toContain(DEFINITION);
+    }
+  });
+
+  it('keeps every title and description short enough for search results to show whole', () => {
+    for (const page of PAGES) {
+      expect(page.title.length, page.title).toBeLessThanOrEqual(65);
+      expect(page.description.length, page.description).toBeLessThanOrEqual(160);
+      expect(page.title, page.path).toContain('BrickBench');
+    }
   });
 });
 
@@ -280,3 +327,5 @@ describe('sitemap and robots', () => {
     expect(robots()).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
   });
 });
+    // with an installer for each Mac processor and none for both, Macs are sent to the list, which says how to tell them apart
+    expect(page).toContain('About This Mac');

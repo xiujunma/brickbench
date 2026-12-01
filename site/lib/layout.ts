@@ -1,6 +1,6 @@
 /** The frame every page shares: the document head, the header and the footer. */
 import { brandMark, buildButton, icon, type SiteContext } from './components';
-import { ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL } from './config';
+import { DEFINITION, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL } from './config';
 import { html, raw, type Html } from './html';
 
 export type NavKey = 'features' | 'agents' | 'download';
@@ -76,7 +76,7 @@ function footer(context: SiteContext): Html {
     <div class="footer-grid">
       <div class="footer-about">
         <a class="brand" href="/">${brandMark()}<span class="wordmark">Brick<em>Bench</em></span></a>
-        <p>A workshop for brick models, in your browser and on your desktop. Free and open source, under the MIT licence.</p>
+        <p>${DEFINITION}: a workshop for brick models, in your browser and on your desktop, under the MIT licence.</p>
       </div>
       ${column('BrickBench', [
         [context.appUrl, 'Build in your browser'],
@@ -122,6 +122,7 @@ ${page.hidden ? html`<meta name="robots" content="noindex">` : html`<link rel="c
 <meta name="theme-color" content="#f1ede5">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BrickBench">
+<meta property="og:locale" content="en_GB">
 <meta property="og:title" content="${page.title}">
 <meta property="og:description" content="${page.description}">
 <meta property="og:url" content="${canonical}">

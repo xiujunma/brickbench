@@ -49,6 +49,6 @@ export const privacyPage: Page = {
   path: '/privacy/',
   file: 'privacy/index.html',
   title: 'Privacy at BrickBench',
-  description: 'What brickbench.app and the BrickBench app keep: Google Analytics on the site if you accept it, your models in your own browser, and what goes to an AI agent you connect.',
+  description: 'What brickbench.app and the BrickBench app keep: Google Analytics only if you accept it, your models in your browser, and what goes to an AI agent.',
   body,
 };

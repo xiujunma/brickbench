@@ -167,9 +167,9 @@ ${sectionNav('On this page', [
 export const agentsPage: Page = {
   path: '/agents/',
   file: 'agents/index.html',
-  title: 'Build with an AI agent in BrickBench',
+  title: 'BrickBench MCP server: build brick models with an AI agent',
   description:
-    'In BrickBench’s desktop app, Claude Code, Codex, Gemini CLI or a model on your own computer builds in your model while you watch, through BrickBench’s MCP tools.',
+    'Claude Code, Codex, Gemini CLI or a local model builds in BrickBench’s desktop app while you watch, through its MCP tools. One undo takes back each request.',
   nav: 'agents',
   body,
 };

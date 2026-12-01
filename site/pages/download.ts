@@ -109,8 +109,8 @@ function fromSource(): Html {
 export const downloadPage: Page = {
   path: '/download/',
   file: 'download/index.html',
-  title: 'Download BrickBench',
-  description: 'BrickBench’s desktop app for macOS, Windows and Linux: the same app as in the browser, with the parts library inside, LDraw and Studio files opened from your desktop, and AI agents.',
+  title: 'Download BrickBench: free for macOS, Windows and Linux',
+  description: 'Free BrickBench for macOS, Windows and Linux: the browser app with its parts library inside, so it works offline, and AI agents that build with you.',
   nav: 'download',
   body: (context) => (context.downloads ? withRelease(context, context.downloads) : beforeRelease(context)),
 };

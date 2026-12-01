@@ -194,8 +194,8 @@ ${sectionNav('On this page', [
 export const featuresPage: Page = {
   path: '/features/',
   file: 'features/index.html',
-  title: 'BrickBench features',
-  description: `What BrickBench does: building that understands bricks, over ${thousands(FACTS.allParts)} parts in one search, the parts you own, building instructions, time-lapse videos and LDraw and Studio files.`,
+  title: `BrickBench features: ${thousands(FACTS.allParts)} parts, instructions and LDraw files`,
+  description: `Snap together over ${thousands(FACTS.allParts)} parts, sideways and upside down, plug in Technic pins and hinges, then make PDF instructions, time-lapse videos and LDraw files.`,
   nav: 'features',
   body,
 };
