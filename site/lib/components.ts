@@ -52,23 +52,30 @@ export function buildButton(context: SiteContext, kind: ButtonKind = 'primary'):
 
 const PLATFORM_NAMES: Readonly<Record<Platform, string>> = { mac: 'Mac', windows: 'Windows', linux: 'Linux' };
 
-/** The installer a platform's download button starts: the one for every Mac if there is one, else the first. */
-export function mainFile(files: readonly DownloadFile[], platform: Platform): DownloadFile | undefined {
+/**
+ * The installer a platform's download button can start by itself: the one for
+ * every processor, or the platform's only one. When each processor has its own
+ * (Macs in 0.1.0, with Apple silicon and Intel builds), there is none: a
+ * browser can't reliably tell the processors apart, so the button leads to the
+ * list of installers, which says how to tell.
+ */
+export function directFile(files: readonly DownloadFile[], platform: Platform): DownloadFile | undefined {
   const own = files.filter((file) => file.platform === platform);
-  return own.find((file) => file.arch === 'universal') ?? own[0];
+  return own.find((file) => file.arch === 'universal') ?? (own.length === 1 ? own[0] : undefined);
 }
 
 /**
  * The desktop app's download button. Before the first release it leads to the
  * download page; after it, the page's script points it at the visitor's own
- * system's installer (data-url-mac and so on), and without the script it
- * leads to the list of installers.
+ * system's installer (data-url-windows and so on) where there is one to start
+ * (directFile), and otherwise, or without the script, it leads to the list of
+ * installers.
  */
 export function downloadButton(context: SiteContext, kind: ButtonKind = 'secondary'): Html {
   if (!context.downloads) return button('/download/', 'Get the desktop app', kind, 'download');
   const { files } = context.downloads;
   const targets = (['mac', 'windows', 'linux'] as const).flatMap((platform) => {
-    const file = mainFile(files, platform);
+    const file = directFile(files, platform);
     return file ? [html` data-url-${platform}="${file.url}" data-label-${platform}="Download for ${PLATFORM_NAMES[platform]}"`] : [];
   });
   return html`<a class="button button-${kind}" href="/download/#installers" data-download${targets}>${icon('download')}<span data-label>Download the desktop app</span></a>`;

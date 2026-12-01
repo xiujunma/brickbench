@@ -16,13 +16,19 @@ bun install
 bun run ldraw
 bun run desktop:dist`;
 
+/** How to tell which Mac you have, when there is an installer for each processor and none for both. */
+function whichMac(files: readonly DownloadFile[]): Html {
+  const forEach = files.length > 1 && !files.some((file) => file.arch === 'universal');
+  return forEach ? html`<p class="fine">Not sure which? Choose Apple menu › About This Mac: it says “Chip: Apple M…” on a Mac with Apple silicon, and names an Intel processor on an Intel Mac.</p>` : html``;
+}
+
 function installers(downloads: Downloads): Html {
   const file = (download: DownloadFile): Html =>
     html`<li><a class="file" href="${download.url}">${icon('download')}<span class="file-label">${download.label}</span><span class="file-meta">${download.name}, ${megabytes(download.bytes)}</span></a></li>`;
   return html`<div class="platforms">${PLATFORMS.map(([platform, name, text]) => {
     const files = downloads.files.filter((download) => download.platform === platform);
     return html`<section class="platform" aria-labelledby="platform-${platform}"><h3 id="platform-${platform}">${name}</h3><p>${text}</p>${
-      files.length > 0 ? html`<ul class="files">${files.map(file)}</ul>` : html`<p class="fine">Not in this release.</p>`
+      files.length > 0 ? html`<ul class="files">${files.map(file)}</ul>${platform === 'mac' ? whichMac(files) : ''}` : html`<p class="fine">Not in this release.</p>`
     }</section>`;
   })}</div>`;
 }

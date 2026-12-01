@@ -260,8 +260,11 @@ describe('the download page', () => {
     // unsigned installers: how to open them the first time
     expect(page).toContain('The first time you open it');
     expect(page).toContain('<strong>Open Anyway</strong>');
+    // with an installer for each Mac processor and none for both, Macs are sent to the list, which says how to tell them apart
+    expect(page).toContain('About This Mac');
     const home = await readFile(join(after, 'index.html'), 'utf8');
-    expect(home).toContain('data-url-mac="https://github.com/x/y/releases/download/v0.2.0/mac-arm.dmg"');
+    expect(home).not.toContain('data-url-mac');
+    expect(home).toContain('data-url-windows="https://github.com/x/y/releases/download/v0.2.0/setup.exe"');
     expect(home).toContain('data-label-windows="Download for Windows"');
     expect(home).not.toContain('data-url-linux');
     expect(home).toContain('What’s new in 0.2.0');
