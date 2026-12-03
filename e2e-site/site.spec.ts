@@ -44,6 +44,27 @@ function analyticsStopped(page: Page): Promise<unknown> {
   return page.evaluate((key) => (window as unknown as Record<string, unknown>)[key], `ga-disable-${ANALYTICS_ID}`);
 }
 
+/**
+ * Whether nothing lies over an element: the page's topmost element at its middle and near each corner is the
+ * element itself or something inside it. Points outside the window count as covered.
+ */
+function uncovered(element: Element): boolean {
+  const box = element.getBoundingClientRect();
+  // far enough in that a rounded corner, which takes no clicks, doesn't count as covered
+  const inset = 10;
+  const points = [
+    [(box.left + box.right) / 2, (box.top + box.bottom) / 2],
+    [box.left + inset, box.top + inset],
+    [box.right - inset, box.top + inset],
+    [box.left + inset, box.bottom - inset],
+    [box.right - inset, box.bottom - inset],
+  ] as const;
+  return points.every(([x, y]) => {
+    const top = document.elementFromPoint(x, y);
+    return top !== null && element.contains(top);
+  });
+}
+
 /** Google Analytics' cookies on brickbench.app, as a page might have left them. */
 const LEFTOVER_COOKIES = ['_ga', `_ga_${ANALYTICS_ID.replace(/^G-/, '')}`].map((name) => ({ name, value: '1', domain: '.brickbench.app', path: '/' }));
 
@@ -67,13 +88,90 @@ test.describe('every page', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     const targets = await page.evaluate(() =>
-      [...document.querySelectorAll('.site-nav a, .site-footer a:not(.brand), .site-footer button:not([hidden])')].map((element) => ({
+      // links in the middle of a sentence, as in the trademark notice, need no room of their own
+      [...document.querySelectorAll('.site-nav a, .site-footer a:not(.brand, .footer-legal a), .site-footer button:not([hidden])')].map((element) => ({
         name: element.textContent?.trim() ?? '',
         height: element.getBoundingClientRect().height,
       })),
     );
     expect(targets.length).toBeGreaterThan(10);
     for (const { name, height } of targets) expect(height, name).toBeGreaterThanOrEqual(24);
+  });
+
+  test('gives a finger 44px to aim at on a phone: the menu, links on lines of their own, and copy buttons', async ({ page }) => {
+    await answerCookiesBeforehand(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of ['/', '/agents/', '/download/']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const targets = await page.evaluate(() =>
+        [...document.querySelectorAll('.site-nav a, .text-link, .copy-button:not([hidden])')].map((element) => ({
+          name: element.textContent?.trim() ?? '',
+          height: element.getBoundingClientRect().height,
+        })),
+      );
+      expect(targets.length, path).toBeGreaterThan(4);
+      for (const { name, height } of targets) expect(height, `${path}: ${name}`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('keeps what has the keyboard focus clear of the sticky section links, going back up the page too', async ({ page }) => {
+    await answerCookiesBeforehand(page);
+    // scrolling at once, as it does for these visitors, so each place is measured where it ends
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [width, height] of [
+      [1440, 900],
+      [768, 1024],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (const path of ['/features/', '/agents/']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        // from the foot of the page, backwards: what Shift+Tab reaches comes into view from above, where the links stick
+        await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.site-footer a, .site-footer button:not([hidden])')].at(-1)?.focus());
+        for (let press = 1; press <= 45; press += 1) {
+          await page.keyboard.press('Shift+Tab');
+          const hidden = await page.evaluate(() => {
+            const element = document.activeElement;
+            const sections = document.querySelector('.section-nav');
+            if (!element || !sections || element === document.body || sections.contains(element)) return null;
+            const box = element.getBoundingClientRect();
+            const middle = (box.top + box.bottom) / 2;
+            const stuck = sections.getBoundingClientRect();
+            return middle >= stuck.top && middle <= stuck.bottom ? (element.textContent?.trim().slice(0, 40) ?? element.tagName) : null;
+          });
+          expect(hidden, `${path} at ${width}px, Shift+Tab ${press}`).toBeNull();
+        }
+      }
+    }
+  });
+
+  test('leaves the page where it is when the keyboard focus goes back into the stuck section links', async ({ page }) => {
+    await answerCookiesBeforehand(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [width, height] of [
+      [1440, 900],
+      [768, 1024],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (const path of ['/features/', '/agents/']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        // halfway down, where the links stick to the top, with the focus on what follows them in the page
+        const scrolled = await page.evaluate(() => {
+          scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' });
+          const links = [...document.querySelectorAll<HTMLElement>('.section-nav a')];
+          const all = [...document.querySelectorAll<HTMLElement>('a[href], button:not([hidden])')];
+          all[all.indexOf(links.at(-1) ?? document.body) + 1]?.focus({ preventScroll: true });
+          return scrollY;
+        });
+        const where = `${path} at ${width}px`;
+        expect(await page.locator('.section-nav').evaluate((bar) => bar.getBoundingClientRect().top), where).toBe(0);
+        await page.keyboard.press('Shift+Tab');
+        await expect(page.locator('.section-nav a').last(), where).toBeFocused();
+        expect(await page.evaluate(() => scrollY), where).toBe(scrolled);
+      }
+    }
   });
 
   test('can be reached from the header, which marks the page you are on', async ({ page }) => {
@@ -133,7 +231,7 @@ test.describe('the AI agents page', () => {
     await answerCookiesBeforehand(page);
     await page.goto('/agents/');
     // found by its place, not its name, which changes to "Copied"
-    const copy = page.locator('.code-block .copy-button');
+    const copy = page.locator('.code-block:has(#mac-command) .copy-button');
     await expect(copy).toHaveText('Copy');
     await copy.click();
     await expect(copy).toHaveText('Copied');
@@ -163,6 +261,8 @@ test.describe('the cookie banner', () => {
     await expect(banner).toBeVisible();
     // it lies over the page rather than in it, so nothing under it moves when it shows
     expect(await banner.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
+    // and it comes first after the skip link, so a keyboard or a screen reader reaches it early
+    expect(await page.evaluate(() => document.querySelector('.skip-link')?.nextElementSibling?.id)).toBe('consent');
     await banner.getByRole('button', { name: 'Accept analytics cookies' }).click();
     await expect(banner).toBeHidden();
     await page.goto('/features/');
@@ -246,6 +346,31 @@ test.describe('the cookie banner', () => {
     await expect(settings).toBeFocused();
   });
 
+  test('leaves the home page’s main buttons clear, on screens from phones to wide desktops', async ({ page }) => {
+    // on a laptop or a desktop both buttons; on a phone the first, the way into the app
+    for (const [width, height, buttons] of [
+      [1024, 768, '.hero .actions a'],
+      [1280, 720, '.hero .actions a'],
+      [1366, 768, '.hero .actions a'],
+      [1440, 900, '.hero .actions a'],
+      [1536, 864, '.hero .actions a'],
+      [390, 844, '.hero .actions a.button-primary'],
+      [375, 667, '.hero .actions a.button-primary'],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const banner = page.locator('#consent');
+      await expect(banner).toBeVisible();
+      const found = page.locator(buttons);
+      expect(await found.count(), `${width} × ${height}`).toBeGreaterThan(0);
+      for (const button of await found.all()) {
+        expect(await button.evaluate(uncovered), `${await button.innerText()} at ${width} × ${height}`).toBe(true);
+      }
+      // on a small phone it takes less than a third of the window
+      if (width < 480) expect((await banner.boundingBox())?.height ?? height, `${width} × ${height}`).toBeLessThan(height * 0.3);
+    }
+  });
+
   test('keeps whatever has the keyboard focus clear of it', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/');
@@ -261,6 +386,25 @@ test.describe('the cookie banner', () => {
       });
       if (focused) expect(focused.top, `Tab ${press}: ${focused.name}`).toBeLessThan(bannerTop);
     }
+  });
+
+  test('leaves the page where it is when what takes the focus is beside it rather than under it', async ({ page }) => {
+    // on a wide screen it sits in the corner, beside the home page's main buttons and lower than their top
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    const banner = page.locator('#consent');
+    await expect(banner).toBeVisible();
+    const first = page.locator('.hero .actions a').first();
+    const sheet = await banner.boundingBox();
+    const beside = await first.boundingBox();
+    expect(sheet && beside && beside.y + beside.height > sheet.y && beside.x + beside.width < sheet.x).toBe(true);
+    // with the keyboard, from the top of the page to the first of them
+    for (let press = 1; press <= 20; press += 1) {
+      await page.keyboard.press('Tab');
+      if (await first.evaluate((element) => element === document.activeElement)) break;
+    }
+    await expect(first).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
   test('stays out of the way of visitors who answered before', async ({ page }) => {

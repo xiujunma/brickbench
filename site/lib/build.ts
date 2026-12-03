@@ -1,10 +1,11 @@
-/** Writes brickbench.app: its pages, stylesheet, script, fonts, media and the files hosts and crawlers read. */
+/** Writes brickbench.app: its pages, stylesheet, script, fonts, media and the files hosts, crawlers and AI tools read. */
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { PAGES } from '../pages';
 import { Assets, linkStylesheet } from './assets';
 import type { SiteContext } from './components';
-import { SITE_URL } from './config';
+import { DEFINITION, readme, REPO_URL, SITE_URL } from './config';
+import { FACTS, thousands } from './facts';
 import { documentFor, type Page } from './layout';
 import type { Downloads } from './release';
 
@@ -33,6 +34,41 @@ export function sitemap(pages: readonly Page[]): string {
 
 export function robots(): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+}
+
+/**
+ * llms.txt (llmstxt.org): what BrickBench is, and the site's pages with their
+ * titles and descriptions, for AI tools that read a site's summary rather than
+ * its pages. The pages in the menu come first; the rest are optional.
+ */
+export function llmsTxt(pages: readonly Page[], appUrl: string): string {
+  const listed = pages.filter((page) => !page.hidden);
+  const main = listed.filter((page) => page.path === '/' || page.nav !== undefined);
+  const optional = listed.filter((page) => !main.includes(page));
+  const entry = (page: Page): string => `- [${page.title}](${SITE_URL}${page.path}): ${page.description}`;
+  const site = new URL(SITE_URL).host;
+  return [
+    '# BrickBench',
+    '',
+    `> ${DEFINITION}: build from over ${thousands(FACTS.allParts)} parts in your browser or on your desktop, then make building instructions, time-lapse videos and LDraw files. This BrickBench is the brick builder at ${site}; other projects share the name.`,
+    '',
+    `The browser app, at ${appUrl}, needs nothing installed and no account. The desktop app, for macOS, Windows and Linux, has the parts library inside and runs its own MCP server, through which Claude Code and other AI agents build in the model you have open.`,
+    '',
+    '## Pages',
+    '',
+    ...main.map(entry),
+    '',
+    '## Use it',
+    '',
+    `- [Build in your browser](${appUrl}): the app itself, with nothing to install`,
+    `- [Agent set-up in detail](${readme('building-with-an-ai-agent')}): every agent and setting, in the README`,
+    `- [Source on GitHub](${REPO_URL}): the code, under the MIT licence`,
+    '',
+    '## Optional',
+    '',
+    ...optional.map(entry),
+    '',
+  ].join('\n');
 }
 
 async function bundleScript(entry: string): Promise<string> {
@@ -76,5 +112,6 @@ export async function buildSite(options: BuildOptions): Promise<readonly string[
   }
   await writeFile(join(outDir, 'sitemap.xml'), sitemap(pages));
   await writeFile(join(outDir, 'robots.txt'), robots());
+  await writeFile(join(outDir, 'llms.txt'), llmsTxt(pages, options.appUrl));
   return filesUnder(outDir);
 }

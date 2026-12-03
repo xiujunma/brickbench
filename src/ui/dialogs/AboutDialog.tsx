@@ -13,6 +13,9 @@ const KEPT_WHERE = IN_DESKTOP_APP ? 'on this computer' : 'in this browser’s st
 const KEEPING = IN_DESKTOP_APP
   ? 'Save the models you want to keep as files (File › Save).'
   : 'Clearing this site’s data in your browser deletes what is kept here, so save the models you want to keep as files (File › Save).';
+/** Who gets what you ask an agent, agent by agent, in the words of the website's AI agents and privacy pages (site/lib/otherTexts.test.ts checks). */
+const AGENT_DESTINATIONS =
+  'Anthropic for Claude Code; OpenAI for Codex and GPT; Google for Gemini CLI; xAI for Grok Build and Grok; Mistral for Mistral Vibe; OpenRouter, which passes them on to the model’s provider; and for OpenCode, the provider you set it up with. With Ollama or LM Studio they go only to where the model runs, usually your own computer.';
 
 /** About BrickBench: what it keeps and where, who made the parts, and whose trademarks are whose. */
 export function AboutDialog() {
@@ -40,11 +43,7 @@ export function AboutDialog() {
             )}
             <li>BrickBench downloads only its own files, such as the LDraw parts you use, from wherever it is hosted. There is no tracking and there are no adverts.</li>
             <li>A share link carries the model itself, after the “#”, which browsers never send to the site: only whoever opens the link sees it.</li>
-            <li>
-              If you connect an AI agent, what you ask it and the model it works on go to whoever runs it: with Claude Code, to Anthropic, under your own account;
-              with GPT or Grok, to OpenAI or xAI, under your API key. With a model you run yourself, through Ollama or LM Studio, they go only to where it runs,
-              usually this computer.
-            </li>
+            <li>If you connect an AI agent, what you ask it and the model it works on go to whoever runs it, under your own account or API key: {AGENT_DESTINATIONS}</li>
             <li>{KEEPING}</li>
           </ul>
         </section>

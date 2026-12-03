@@ -44,6 +44,12 @@ test('serves BrickBench and its parts library from the app, with no Node in the 
   expect(await page.evaluate(() => Object.keys((window as { brickbench?: object }).brickbench ?? {}).sort())).toEqual(['agent', 'onMenuCommand', 'onOpenFile', 'onSaved', 'ready']);
 });
 
+test('keeps the window named BrickBench, not after the page’s longer title for search results', async () => {
+  // the page has its own title by now, which says more, for search results and link previews
+  expect(await page.title()).not.toBe('BrickBench');
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle())).toBe('BrickBench');
+});
+
 test('makes the top bar the title bar on a Mac, with room for the window’s buttons, and keeps the system’s elsewhere', async () => {
   const topBar = page.locator('.topbar');
   if (process.platform !== 'darwin') {

@@ -1,5 +1,5 @@
 import { buildButton, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
-import { PATTERNS_URL, readme } from '../lib/config';
+import { APP_HAS_ACCOUNTS, INSTALLERS_SIGNED, PATTERNS_URL, readme, SIGNING_ISSUE_URL } from '../lib/config';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
@@ -41,11 +41,11 @@ ${sectionNav('On this page', [
       <h2 id="building-heading">Bricks that behave like bricks.</h2>
       <p class="lede">Point at a top to stack, at a side to build beside, or underneath to hang below. Parts never overlap: the preview turns red when there is no room.</p>
       <ul class="ticks">
-        <li><strong>Sideways and upside down.</strong> Build on the studs on a part’s side, as on a bracket, and under studs that face down. <kbd>R</kbd> turns a part and <kbd>T</kbd> tips it over.</li>
+        <li><strong>Sideways and upside down (SNOT).</strong> Build on the studs on a part’s side, as on a bracket, and under studs that face down. <kbd>R</kbd> turns a part and <kbd>T</kbd> tips it over.</li>
         <li><strong>Plugged in.</strong> Technic pins go into holes, axles through gears and wheels, bars into clips, and hinges, turntables and minifigures go together where their connections fit.</li>
         <li><strong>Half a stud over.</strong> A part on a jumper plate sits between the studs, and what you build against it lines up with it.</li>
         <li><strong>Tools you know.</strong> Build, select and move, paint and erase, with copy and paste, 200 steps of undo and autosave.</li>
-        <li><strong>Light that looks real.</strong> Shadow gathers where bricks meet, and File › Photo traces light round the model for a still.</li>
+        <li><strong>Light that looks real.</strong> Shadow gathers where bricks meet, and File › Photo renders a path-traced photo of the model.</li>
       </ul>
       <p><a class="text-link" href="${readme('controls')}">Every mouse action and key</a></p>
     </div>
@@ -72,11 +72,11 @@ ${sectionNav('On this page', [
       <h2 id="parts-heading">Every part in one search.</h2>
       <p class="lede">${FACTS.basicParts} basic parts generated in code, hollow underneath as real bricks are, and over ${thousands(FACTS.libraryParts)} more from the LDraw community library, over ${thousands(FACTS.printedParts)} of them printed or stickered.</p>
       <ul class="ticks">
-        <li><strong>Type it any way.</strong> “2x4”, “2 by 4” and “two by four” find the same parts; so do nicknames such as “cheese”, “jumper” and “macaroni”, US spellings and part numbers, BrickLink’s too.</li>
+        <li><strong>Type it any way.</strong> “2x4”, “2 by 4” and “two by four” find the same parts; so do nicknames such as “cheese”, “jumper”, “macaroni” and “SNOT”, US spellings and part numbers, BrickLink’s too.</li>
         <li><strong>Name a colour</strong> (“red 2x4 brick”) and the part is built in it, from ${FACTS.colours} solid, transparent and metallic colours.</li>
         <li><strong>Filters</strong> for size, height and shape narrow thousands of parts to a handful.</li>
         <li><strong>Part patterns</strong> say exactly which parts you mean, stud by stud: <code>S45[oo/..]</code> is a 45° slope with its studs at the back.</li>
-        <li><strong>Mine</strong> keeps your favourites, your recent picks and the parts already in your model.</li>
+        <li><strong>The Mine tab</strong> keeps your favourites, your recent picks and the parts already in your model.</li>
       </ul>
       <p><a class="text-link" href="${PATTERNS_URL}">The part pattern language</a></p>
     </div>
@@ -102,7 +102,7 @@ ${sectionNav('On this page', [
         <li>Rebrickable CSV, BrickLink XML and BrickStore files, with as many copies of a set as you have</li>
         <li>Counts on every part tile, which turn red when the model uses more than you have</li>
         <li>A parts list with what you have and what is missing, and the missing parts as a BrickLink wanted list or a Rebrickable list</li>
-        <li>About 98% of the parts in recent sets match; the rest are listed, with the reason</li>
+        <li>Checked against Rebrickable’s lists for 3,145 sets from 2018 on, about 98% of the parts matched before printed parts joined the library, and most of the rest were prints; what is left is listed, with the reason</li>
       </ul>
       <p><a class="text-link" href="${readme('building-with-the-parts-you-own')}">How parts lists are matched</a></p>
     </div>
@@ -126,7 +126,7 @@ ${sectionNav('On this page', [
   <div class="wrap feature-grid">
     <div class="feature-text">
       <h2 id="instructions-heading">Building instructions.</h2>
-      <p class="lede">A printable booklet: a cover, the parts list, then one page per step showing the parts to add and the model so far, with the new parts outlined.</p>
+      <p class="lede">A printable booklet for your own models (MOCs, as the hobby calls them): a cover, the parts list, then one page per step showing the parts to add and the model so far, with the new parts outlined.</p>
       <ul class="ticks">
         <li><strong>Planned for you.</strong> “Bottom up” builds layer by layer so every step can be built; “As you built it” follows your order.</li>
         <li><strong>Or arranged by hand.</strong> Move bricks between steps, make sub-assemblies with pages of their own, and give a step its own view.</li>
@@ -186,6 +186,29 @@ ${sectionNav('On this page', [
       <li>A native menu, and saving where you choose</li>
       <li>Keeps your work in its own storage, apart from your browser’s</li>
       <li>Where AI agents build: from its Agent panel, or from your terminal. <a href="/agents/">About agents</a></li>
+    </ul>
+  </div>
+</section>
+${notDoneYet(context)}`;
+}
+
+/** The biggest things BrickBench can't do yet, as far as they still hold, at the app's own host; the README has the rest. */
+function notDoneYet(context: SiteContext): Html {
+  const host = new URL(context.appUrl).host;
+  return html`
+<section class="feature" id="not-done-yet" aria-labelledby="not-done-yet-heading">
+  <div class="wrap open-grid">
+    <div>
+      <h2 id="not-done-yet-heading">Not done yet.</h2>
+      <p class="lede">What BrickBench can’t do yet, so you know before you start.</p>
+      <p><a class="text-link" href="${readme('not-done-yet')}">More of what isn’t done, in the README</a></p>
+    </div>
+    <ul class="ticks">
+      <li><strong>Every connection.</strong> Ball joints, and a few hinges and clips, don’t plug in yet: LDraw draws their connections with plain shapes, which BrickBench can’t find.</li>
+      <li><strong>Plugging in a group.</strong> Parts plug into pins, axles and hinges one at a time, not a selected group at once.</li>
+      ${APP_HAS_ACCOUNTS ? '' : html`<li><strong>Accounts.</strong> ${host} has no accounts or gallery yet, and the desktop app shares models by file.</li>`}
+      <li><strong>Updating itself.</strong> The desktop app doesn’t: download each new version from the <a href="/download/">download page</a>.</li>
+      ${INSTALLERS_SIGNED ? '' : html`<li><strong>Signed installers.</strong> Until they are (<a href="${SIGNING_ISSUE_URL}">issue 13</a>), your system asks before it opens the desktop app the first time.</li>`}
     </ul>
   </div>
 </section>`;

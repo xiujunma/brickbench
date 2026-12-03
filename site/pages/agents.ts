@@ -2,6 +2,7 @@ import { button, codeBlock, downloadButton, FIGURE_SIZES, picture, sectionNav, t
 import { readme } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
+import { AGENT_DESTINATIONS } from './shared';
 
 const HOW: readonly (readonly [string, string])[] = [
   ['Ask in your own words', '“Build a small red house with a door and two windows.” “Make the roof dark grey.” “Put a fence round it.”'],
@@ -11,7 +12,7 @@ const HOW: readonly (readonly [string, string])[] = [
 ];
 
 const AGENTS: readonly (readonly [string, string, Html])[] = [
-  ['Claude Code', 'Built in, and the default, with your own Claude login', html`Claude Code installed on your computer`],
+  ['Claude Code', 'The default; runs with your own Claude login', html`Claude Code installed on your computer`],
   ['Codex', 'Agent Client Protocol', html`<code>npm install -g @agentclientprotocol/codex-acp</code>`],
   ['Gemini CLI', 'Agent Client Protocol', html`<code>npm install -g @google/gemini-cli</code>`],
   ['OpenCode', 'Agent Client Protocol', html`<code>npm install -g @opencode/cli</code>`],
@@ -35,13 +36,24 @@ const TOOLS: readonly (readonly [string, string])[] = [
 const MAC_COMMAND =
   'claude mcp add brickbench -e ELECTRON_RUN_AS_NODE=1 -- /Applications/BrickBench.app/Contents/MacOS/BrickBench "$HOME/Library/Application Support/BrickBench/agent/mcp.cjs"';
 
+/** The same server in the settings of an MCP client that lists its servers in JSON, on a Mac; JSON has no $HOME, so the home folder is an example. */
+const MCP_CONFIG = `{
+  "mcpServers": {
+    "brickbench": {
+      "command": "/Applications/BrickBench.app/Contents/MacOS/BrickBench",
+      "args": ["/Users/you/Library/Application Support/BrickBench/agent/mcp.cjs"],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
+    }
+  }
+}`;
+
 function body(context: SiteContext): Html {
   return html`
 <section class="page-hero page-hero-media">
   <div class="wrap feature-grid">
     <div class="feature-text">
       <h1 class="display">Build with an AI agent.</h1>
-      <p class="lede">In BrickBench’s desktop app, a coding agent or a language model builds in your model while you watch. Ask for a house, a fence or a new colour for the roof, and it places, paints and moves the bricks itself.</p>
+      <p class="lede">In BrickBench’s desktop app, a coding agent or a language model builds in your model while you watch, with the tools of BrickBench’s own MCP server. Ask for a house, a fence or a new colour for the roof, and it places, paints and moves the bricks itself.</p>
       <div class="actions">${button('#setup', 'Set up an agent', 'primary')}${downloadButton(context)}</div>
     </div>
     <figure class="shot">
@@ -116,7 +128,7 @@ ${sectionNav('On this page', [
   <div class="wrap">
     <div class="section-head">
       <h2 id="tools-heading">The tools agents get.</h2>
-      <p class="lede">BrickBench offers an agent these tools, over the Model Context Protocol, and no shell or files of its own.</p>
+      <p class="lede">BrickBench offers an agent these tools, and no shell or files of its own: over the Model Context Protocol (MCP) to Claude Code and the other coding agents, and by function calling to models behind an API.</p>
     </div>
     <div class="table-scroll">
       <table class="table">
@@ -140,10 +152,12 @@ ${sectionNav('On this page', [
     <div class="terminal">
       <div>
         <h3>From a terminal</h3>
-        <p>Claude Code and other agents in a terminal can build in the app too. In the Agent panel, open <strong>Agents in a terminal</strong> and tick <strong>Let agents in a terminal build here</strong>. The panel then shows the command for your computer; on a Mac it is:</p>
+        <p>Claude Code and other agents in a terminal can build in the app too. In the Agent panel, open <strong>Agents in a terminal</strong> and tick <strong>Let agents in a terminal build here</strong>. The panel then shows the exact command for your computer, with the paths of your copy of the app. On a Mac it is:</p>
       </div>
       ${codeBlock('mac-command', MAC_COMMAND, 'The command that adds BrickBench to Claude Code on a Mac')}
-      <p class="fine">The app runs its own MCP server for this, so there is nothing else to install. Any MCP client can start the same command.</p>
+      <p>On Windows and Linux it is the same command with the app’s own program (on Linux, the AppImage, wherever you keep it) and the <code>mcp.cjs</code> the app writes in <code>%APPDATA%\\BrickBench\\agent</code> on Windows, or <code>~/.config/BrickBench/agent</code> on Linux.</p>
+      <p>The app runs its own MCP server for this, so there is nothing else to install. Any MCP client can start it the same way, as it talks over standard input and output (stdio). A client that lists its servers in JSON takes it like this, with your own paths:</p>
+      ${codeBlock('mcp-config', MCP_CONFIG, 'BrickBench’s MCP server in the settings of an MCP client, on a Mac')}
     </div>
   </div>
 </section>
@@ -152,13 +166,13 @@ ${sectionNav('On this page', [
   <div class="wrap open-grid">
     <div>
       <h2 id="privacy-heading">Your login stays yours.</h2>
-      <p class="lede">An agent works with your account and your model, so BrickBench keeps it on a short lead.</p>
+      <p class="lede">An agent works with your account and your model, so BrickBench limits what it can do.</p>
     </div>
     <ul class="ticks">
       <li><strong>Only the desktop app talks to agents.</strong> Web pages, this site and the browser app included, never connect to anything on your computer.</li>
       <li><strong>The bridge stays on your computer.</strong> It listens there only, refuses requests from web pages, and takes tool calls only with a token that is new each time the app opens.</li>
       <li><strong>Only BrickBench’s tools.</strong> BrickBench offers agents no shell and no files, and refuses anything else they ask to do. (A coding agent that runs its own tools without asking still runs them, as it would in a terminal.)</li>
-      <li><strong>Where your words go.</strong> To whoever runs the agent: Anthropic for Claude Code, OpenAI or xAI under your API key, or no further than your computer with Ollama or LM Studio.</li>
+      <li><strong>Where your words go.</strong> What you ask and the model it works on go to whoever runs the agent, under your account or API key: ${AGENT_DESTINATIONS}</li>
       <li><strong>Spending stops.</strong> A Claude Code request stops at $5 unless you set another limit, and a request to a model behind an API after 60 rounds of tool calls.</li>
     </ul>
   </div>

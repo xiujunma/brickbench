@@ -55,6 +55,22 @@ export function saveChoice(storage: () => ChoiceStorage, choice: Choice, now: nu
 }
 
 /**
+ * Puts the banner in the page from its template at the end of the page, still
+ * hidden, first after the skip link, so keyboards and screen readers reach it
+ * early. Null where the page has no banner.
+ */
+function placeBanner(doc: Document): HTMLElement | null {
+  const template = doc.getElementById('consent-template');
+  if (!(template instanceof HTMLTemplateElement)) return null;
+  const banner = doc.importNode(template.content, true).firstElementChild;
+  if (!(banner instanceof HTMLElement)) return null;
+  const skip = doc.querySelector('.skip-link');
+  if (skip) skip.after(banner);
+  else doc.body.prepend(banner);
+  return banner;
+}
+
+/**
  * Runs Google Analytics on the page only with the answer "granted": shows the
  * banner until the visitor answers, and lets Cookie settings bring it back. A
  * banner brought back that way takes the focus, gives it back once answered,
@@ -64,7 +80,7 @@ export function saveChoice(storage: () => ChoiceStorage, choice: Choice, now: nu
 export function askAboutAnalytics(win: Window): void {
   const doc = win.document;
   const storage = (): ChoiceStorage => win.localStorage;
-  const banner = doc.getElementById('consent');
+  const banner = placeBanner(doc);
   const settings = doc.querySelector<HTMLButtonElement>('button[data-consent-open]');
   let opener: HTMLElement | null = null;
 
@@ -112,14 +128,19 @@ export function askAboutAnalytics(win: Window): void {
   banner.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && opener) close();
   });
-  // keyboard focus that lands under the banner is scrolled clear of it, at once,
-  // as browsers scroll to focus: they scroll only for what is out of the window,
-  // and this is in it, just covered
+  // keyboard focus that lands under the banner, or below it out of the window, is
+  // scrolled clear of it, at once, as browsers scroll to focus: they scroll only
+  // for what is out of the window, and would leave it at the foot, under the
+  // banner. On a wide window the banner keeps to one corner, so focus beside it
+  // stays where it is.
   doc.addEventListener('focusin', (event) => {
     const target = event.target;
     if (banner.hidden || !(target instanceof Element) || banner.contains(target) || !target.matches(':focus-visible')) return;
-    const covered = target.getBoundingClientRect().bottom - banner.getBoundingClientRect().top;
-    if (covered > 0) win.scrollBy({ top: covered + 16, behavior: 'instant' });
+    const focused = target.getBoundingClientRect();
+    const sheet = banner.getBoundingClientRect();
+    const across = focused.left < sheet.right && focused.right > sheet.left;
+    const covered = focused.bottom - sheet.top;
+    if (across && covered > 0) win.scrollBy({ top: covered + 16, behavior: 'instant' });
   });
   if (settings) {
     settings.hidden = false;

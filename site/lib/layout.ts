@@ -1,6 +1,6 @@
 /** The frame every page shares: the document head, the header and the footer. */
 import { brandMark, buildButton, icon, type SiteContext } from './components';
-import { DEFINITION, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL } from './config';
+import { ABOUT, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL } from './config';
 import { html, raw, type Html } from './html';
 
 export type NavKey = 'features' | 'agents' | 'download';
@@ -32,13 +32,18 @@ const NAV: readonly (readonly [NavKey, string, string])[] = [
   ['download', '/download/', 'Download'],
 ];
 
+/** BrickBench in two colours; the second half is coloured, not stressed, so it is no <em>. */
+function wordmark(): Html {
+  return html`<span class="wordmark">Brick<span class="wordmark-bench">Bench</span></span>`;
+}
+
 function header(page: Page, context: SiteContext): Html {
   const links = NAV.map(
     ([key, href, label]) => html`<li><a href="${href}"${page.nav === key ? html` aria-current="page"` : ''}>${label}</a></li>`,
   );
   return html`<header class="site-header">
   <div class="wrap header-row">
-    <a class="brand" href="/"${page.path === '/' ? html` aria-current="page"` : ''}>${brandMark()}<span class="wordmark">Brick<em>Bench</em></span></a>
+    <a class="brand" href="/"${page.path === '/' ? html` aria-current="page"` : ''}>${brandMark()}${wordmark()}</a>
     <nav class="site-nav" aria-label="Site">
       <ul>${links}<li><a href="${REPO_URL}">${icon('github')}<span>GitHub</span></a></li></ul>
     </nav>
@@ -50,20 +55,27 @@ function header(page: Page, context: SiteContext): Html {
 /**
  * The cookie banner, which the page's script shows until the visitor accepts or
  * rejects analytics cookies (client/consent.ts). The two answers look alike, so
- * rejecting is as easy as accepting. It comes first after the skip link, so
- * keyboards and screen readers reach it early, though it shows at the foot of
- * the window. Search engines that run the script see it first too, so
- * data-nosnippet keeps it out of their summaries of the page.
+ * rejecting is as easy as accepting. It waits in a template at the end of the
+ * page, so that what reads the page without its script (a search engine's
+ * summary, an AI tool) starts with the page's own words; the script puts it
+ * first after the skip link, where keyboards and screen readers reach it early,
+ * though it shows at the foot of the window. Search engines that run the script
+ * see it first too, so data-nosnippet keeps it out of their summaries.
+ *
+ * On a phone or in a short window it says less, to cover less of the page:
+ * the CSS hides consent-detail, and the heading and consent-long show to
+ * screen readers only. Each button then shows its first word, which starts
+ * its name, as voice control needs.
  */
-function consentBanner(): Html {
-  return html`<section class="consent" id="consent" aria-labelledby="consent-title" tabindex="-1" data-nosnippet hidden>
+function consentTemplate(): Html {
+  return html`<template id="consent-template"><section class="consent" id="consent" aria-labelledby="consent-title" tabindex="-1" data-nosnippet hidden>
   <h2 id="consent-title">Cookies on brickbench.app</h2>
-  <p>May brickbench.app count your visit with Google Analytics? It sets two cookies and tells Google which pages you open. More about it on <a href="/privacy/#site">the privacy page</a>.</p>
+  <p>May brickbench.app use cookies to count your visit with Google Analytics?<span class="consent-detail"> It sets two, and tells Google which pages you open.</span> More on <a href="/privacy/#site">the privacy page</a>.</p>
   <div class="consent-actions">
-    <button type="button" class="button button-secondary" data-consent="granted">Accept analytics cookies</button>
-    <button type="button" class="button button-secondary" data-consent="denied">Reject analytics cookies</button>
+    <button type="button" class="button button-secondary" data-consent="granted"><span>Accept<span class="consent-long"> analytics cookies</span></span></button>
+    <button type="button" class="button button-secondary" data-consent="denied"><span>Reject<span class="consent-long"> analytics cookies</span></span></button>
   </div>
-</section>`;
+</section></template>`;
 }
 
 function footer(context: SiteContext): Html {
@@ -75,8 +87,8 @@ function footer(context: SiteContext): Html {
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-about">
-        <a class="brand" href="/">${brandMark()}<span class="wordmark">Brick<em>Bench</em></span></a>
-        <p>${DEFINITION}: a workshop for brick models, in your browser and on your desktop, under the MIT licence.</p>
+        <a class="brand" href="/">${brandMark()}${wordmark()}</a>
+        <p>${ABOUT}</p>
       </div>
       ${column('BrickBench', [
         [context.appUrl, 'Build in your browser'],
@@ -85,7 +97,7 @@ function footer(context: SiteContext): Html {
         ['/download/', 'Download'],
       ])}
       ${column('Learn', [
-        [readme('getting-started'), 'Getting started'],
+        [readme('getting-started'), 'Run it from source'],
         [readme('controls'), 'Mouse and keys'],
         [PATTERNS_URL, 'Part patterns'],
         [readme('building-with-an-ai-agent'), 'Agent set-up in detail'],
@@ -97,7 +109,7 @@ function footer(context: SiteContext): Html {
         ['/privacy/', 'Privacy'],
       ], cookieSettings)}
     </div>
-    <p class="footer-legal">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this site. LDraw™ is a trademark of the Estate of James Jessiman; BrickBench’s library parts come from the LDraw Parts Library, made by its contributors and shared under CC BY 4.0.</p>
+    <p class="footer-legal">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this site. LDraw™ is a trademark of the Estate of James Jessiman; BrickBench’s library parts come from the <a href="https://www.ldraw.org">LDraw</a> Parts Library, made by its contributors and shared under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (older parts <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>). Other names are trademarks of their owners.</p>
   </div>
 </footer>`;
 }
@@ -141,12 +153,12 @@ ${structured ? html`<script type="application/ld+json">${raw(jsonForScript(struc
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the content</a>
-${consentBanner()}
 ${header(page, context)}
 <main id="main">
 ${page.body(context)}
 </main>
 ${footer(context)}
+${consentTemplate()}
 </body>
 </html>
 `;

@@ -141,7 +141,11 @@ a:hover {
   outline-offset: 3px;
 }
 
-[id] {
+/* room above whatever the page scrolls to, a section from a link or whatever takes the focus, for
+   the section links that stick to the top of long pages. A margin on each of those rather than
+   padding on the page: padding would count the stuck links themselves as hidden, so the page
+   would jump away whenever one of them took the focus */
+:where([id], a[href], button, input, select, textarea, summary, [tabindex]):not(.section-nav *) {
   scroll-margin-top: 72px;
 }
 
@@ -157,6 +161,15 @@ code {
   border-radius: 4px;
   background: var(--sunken);
   overflow-wrap: anywhere;
+}
+
+/* a command after its label, on a line of its own: whole where the column is wide enough, rather
+   than broken inside a file name, and broken only where it is wider than the column */
+code.command {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 4px;
 }
 
 kbd {
@@ -230,7 +243,12 @@ strong {
   color: var(--ink-2);
 }
 
+/* a link on a line of its own, and a target for a finger: padding makes it 44px tall, and the
+   matching negative margin keeps the line where it was */
 .text-link {
+  display: inline-block;
+  padding-block: 9px;
+  margin-block: -9px;
   font-weight: 620;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
@@ -238,14 +256,6 @@ strong {
 
 .feature-text > p:last-child:has(.text-link) {
   margin-top: 24px;
-}
-
-/* a link on a line of its own is a target for a finger too: padding widens it, and the
-   matching negative margin keeps the line where it was */
-.feature-text > p:last-child > .text-link:only-child {
-  display: inline-block;
-  padding-block: 8px;
-  margin-block: -8px;
 }
 
 /* ---------- buttons ---------- */
@@ -356,8 +366,7 @@ strong {
   font-variation-settings: 'opsz' 32;
 }
 
-.wordmark em {
-  font-style: normal;
+.wordmark-bench {
   color: var(--brick-mark);
 }
 
@@ -375,11 +384,13 @@ strong {
   list-style: none;
 }
 
+/* 44px tall for a finger; the negative margin keeps the header the height it was */
 .site-nav a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 0;
+  padding: 9px 0;
+  margin-block: -3px;
   color: var(--ink-2);
   font-weight: 540;
   text-decoration: none;
@@ -1198,7 +1209,7 @@ figcaption {
 }
 
 .code-block:has(.copy-button:not([hidden])) pre {
-  padding-top: 54px;
+  padding-top: 64px;
 }
 
 .copy-button {
@@ -1208,7 +1219,8 @@ figcaption {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 11px;
+  min-height: 44px;
+  padding: 6px 13px;
   border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 7px;
   background: rgb(255 255 255 / 0.06);
@@ -1374,7 +1386,7 @@ figcaption {
   padding-top: 0;
 }
 
-.site-footer .wordmark em,
+.site-footer .wordmark-bench,
 .site-footer .brand-mark {
   color: var(--night-link);
 }
@@ -1455,6 +1467,14 @@ figcaption {
   line-height: 1.6;
 }
 
+/* links in a sentence: underlined, as words in it, without the footer links' extra height */
+.site-footer .footer-legal a {
+  display: inline;
+  padding-block: 0;
+  margin-block: 0;
+  text-decoration: underline;
+}
+
 .footer-button {
   padding: 0;
   border: 0;
@@ -1480,9 +1500,9 @@ figcaption {
   right: var(--gutter);
   bottom: clamp(12px, 2.5vw, 28px);
   max-width: 31rem;
-  /* zoomed far in, it scrolls within itself rather than running off the window */
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  /* zoomed far in, it scrolls within itself rather than running off the window, or covering more than half of it */
+  max-height: min(calc(100vh - 24px), 50vh);
+  max-height: min(calc(100dvh - 24px), 50dvh);
   overflow-y: auto;
   padding: 18px 20px 20px;
   border: 1px solid var(--line-strong);
@@ -1528,15 +1548,42 @@ html:has(.consent:not([hidden])) .site-footer {
   cursor: pointer;
 }
 
-/* on small phones it covers less of the page */
+/* on a wide window it keeps to the right-hand corner, clear of the text and buttons that open each page */
+@media (min-width: 960px) {
+  .consent {
+    left: auto;
+    right: max(var(--gutter), calc((100% - var(--wrap-max)) / 2));
+  }
+}
+
+/* on a phone, a sheet along the foot of the window */
 @media (max-width: 479px) {
   .consent {
-    padding: 14px 16px 16px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 14px 14px 0 0;
+  }
+}
+
+/* on a phone or a short window it says less, to cover less of the page: the heading and the full
+   button labels stay for screen readers, and each button shows the first word of its name */
+@media (max-width: 479px), (max-height: 499px) {
+  .consent h2,
+  .consent-long {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .consent h2 {
-    margin-bottom: 4px;
-    font-size: 1rem;
+  .consent-detail {
+    display: none;
   }
 
   .consent p {
@@ -1545,8 +1592,13 @@ html:has(.consent:not([hidden])) .site-footer {
   }
 
   .consent-actions {
+    flex-wrap: nowrap;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 10px;
+  }
+
+  .consent-actions .button {
+    flex: 1 1 0;
   }
 }
 

@@ -1,4 +1,5 @@
 /** Pieces the pages share: buttons, pictures, code with a copy button, the brand mark. */
+import { INSTALLERS_SIGNED } from './config';
 import { html, raw, type Fragment, type Html } from './html';
 import type { DownloadFile, Downloads, Platform } from './release';
 
@@ -57,9 +58,12 @@ const PLATFORM_NAMES: Readonly<Record<Platform, string>> = { mac: 'Mac', windows
  * every processor, or the platform's only one. When each processor has its own
  * (Macs in 0.1.0, with Apple silicon and Intel builds), there is none: a
  * browser can't reliably tell the processors apart, so the button leads to the
- * list of installers, which says how to tell.
+ * list of installers, which says how to tell. Nor is there one while the
+ * installers are unsigned (#13): each then needs steps to open it the first
+ * time, and the list is where they are.
  */
-export function directFile(files: readonly DownloadFile[], platform: Platform): DownloadFile | undefined {
+export function directFile(files: readonly DownloadFile[], platform: Platform, signed: boolean = INSTALLERS_SIGNED): DownloadFile | undefined {
+  if (!signed) return undefined;
   const own = files.filter((file) => file.platform === platform);
   return own.find((file) => file.arch === 'universal') ?? (own.length === 1 ? own[0] : undefined);
 }
@@ -74,13 +78,15 @@ const DOWNLOAD_LABEL = 'Download the desktop app';
  * (directFile), and otherwise, or without the script, it leads to the list of
  * installers.
  */
-export function downloadButton(context: SiteContext, kind: ButtonKind = 'secondary'): Html {
+export function downloadButton(context: SiteContext, kind: ButtonKind = 'secondary', signed: boolean = INSTALLERS_SIGNED): Html {
   if (!context.downloads) return button('/download/', 'Get the desktop app', kind, 'download');
   const { files } = context.downloads;
   const targets = (['mac', 'windows', 'linux'] as const).flatMap((platform) => {
-    const file = directFile(files, platform);
+    const file = directFile(files, platform, signed);
     return file ? [html` data-url-${platform}="${file.url}" data-label-${platform}="Download for ${PLATFORM_NAMES[platform]}"`] : [];
   });
+  // nothing for the script to change: a plain link to the list, named once
+  if (targets.length === 0) return button('/download/#installers', DOWNLOAD_LABEL, kind, 'download');
   // the label the script picks (data-label) is shorter than this one, which stays behind it, unseen, to keep the
   // button's width: a narrower button could pull the next one up beside it and move everything below
   return html`<a class="button button-${kind}" href="/download/#installers" data-download${targets}>${icon('download')}<span class="label-stack"><span data-label>${DOWNLOAD_LABEL}</span><span class="label-sizer" aria-hidden="true">${DOWNLOAD_LABEL}</span></span></a>`;

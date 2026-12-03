@@ -114,6 +114,8 @@ function createWindow(): void {
   window = created;
   pageReady = false;
   created.once('ready-to-show', () => created.show());
+  // the page's <title> describes the browser app for search results and link previews; the window is just "BrickBench"
+  created.on('page-title-updated', (event) => event.preventDefault());
   // the page going (reloaded, or crashed) takes the agent with it; moves within the page, such as a new #, do not
   created.webContents.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) void agent.stop();

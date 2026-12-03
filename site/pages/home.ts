@@ -1,5 +1,5 @@
 import { buildButton, button, downloadButton, FIGURE_SIZES, picture, type SiteContext } from '../lib/components';
-import { DEFINITION, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
+import { ABOUT, DEFINITION, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
 import { brickDrawing } from '../lib/drawing';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
@@ -227,7 +227,17 @@ function webSiteNode(): JsonLd {
 }
 
 function organizationNode(): JsonLd {
-  return { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'BrickBench', alternateName: SITE_DOMAIN, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png`, sameAs: [REPO_URL] };
+  return {
+    '@type': 'Organization',
+    '@id': ORGANIZATION_ID,
+    name: 'BrickBench',
+    alternateName: SITE_DOMAIN,
+    // what the footer says of it
+    description: ABOUT,
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}/apple-touch-icon.png`,
+    sameAs: [REPO_URL],
+  };
 }
 
 export const homePage: Page = {

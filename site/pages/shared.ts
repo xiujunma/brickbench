@@ -1,6 +1,14 @@
-/** Media more than one page shows: the instruction booklet and the time-lapse film. */
+/** What more than one page shows: the instruction booklet, the time-lapse film, and where an agent sends your words. */
 import { picture, type SiteContext } from '../lib/components';
 import { html, type Html } from '../lib/html';
+
+/**
+ * Who gets what you ask an agent, and the model it works on, agent by agent:
+ * the AI agents page and the privacy page say it in the same words, and so do
+ * the README and the app's About & privacy (otherTexts.test.ts checks those).
+ */
+export const AGENT_DESTINATIONS =
+  'Anthropic for Claude Code; OpenAI for Codex and GPT; Google for Gemini CLI; xAI for Grok Build and Grok; Mistral for Mistral Vibe; OpenRouter, which passes them on to the model’s provider; and for OpenCode, the provider you set it up with. With Ollama or LM Studio they go only to where the model runs, usually your own computer.';
 
 /** Three pages of the sample cottage's instructions, fanned out like a booklet's. */
 export function booklet(context: SiteContext): Html {

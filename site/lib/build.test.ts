@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseHeaders } from '../../scripts/siteHeaders';
 import { PAGES } from '../pages';
-import { buildSite, robots, sitemap } from './build';
-import { ANALYTICS_ID, DEFAULT_APP_URL, DEFINITION, REPO_URL, SITE_URL } from './config';
+import { checksumCommand } from '../pages/download';
+import { AGENT_DESTINATIONS } from '../pages/shared';
+import { buildSite, llmsTxt, robots, sitemap } from './build';
+import { ABOUT, ANALYTICS_ID, APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, INSTALLERS_SIGNED, REPO_URL, SITE_URL } from './config';
 import { downloadsFrom, type Downloads } from './release';
 
 const SITE_DIR = resolve(import.meta.dir, '..');
@@ -101,7 +103,7 @@ describe('the built site', () => {
     for (const file of ['index.html', 'features/index.html', 'agents/index.html', 'download/index.html', 'privacy/index.html', '404.html']) {
       expect(beforeFiles).toContain(file);
     }
-    for (const file of ['_headers', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'apple-touch-icon.png', 'og.jpg']) expect(beforeFiles).toContain(file);
+    for (const file of ['_headers', 'robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.svg', 'apple-touch-icon.png', 'og.jpg']) expect(beforeFiles).toContain(file);
     expect(beforeFiles.filter((file) => file.startsWith('assets/'))).toContainEqual(expect.stringMatching(/^assets\/site\.[0-9a-f]{10}\.css$/));
   });
 
@@ -173,20 +175,40 @@ describe('the built site', () => {
     });
   });
 
-  it('has the cookie banner on every page, hidden until the script shows it, with both answers alike', async () => {
+  it('has the cookie banner on every page, in a template after the footer that the script places, with both answers alike', async () => {
     for (const page of PAGES) {
       const markup = await readFile(join(before, page.file), 'utf8');
+      // a template's words are not the page's, and they come last: whatever reads the page without its script
+      // (a search engine's summary, an AI tool) starts with the page's own words, not the banner's
+      const start = markup.indexOf('<template id="consent-template">');
+      expect(start, page.path).toBeGreaterThan(markup.indexOf('</footer>'));
+      expect(markup.slice(markup.indexOf('<body>'), markup.indexOf('<main id="main">')), page.path).not.toContain('Google Analytics');
+      const banner = markup.slice(start, markup.indexOf('</template>', start));
       // data-nosnippet: search engines that run the script see the banner first, and must not quote it
-      expect(markup).toContain('<section class="consent" id="consent" aria-labelledby="consent-title" tabindex="-1" data-nosnippet hidden>');
-      expect(markup).toContain('<h2 id="consent-title">Cookies on brickbench.app</h2>');
-      // rejecting looks and works as accepting does
-      const answers = [...markup.matchAll(/<button type="button" class="([^"]+)" data-consent="(granted|denied)">([^<]+)<\/button>/g)];
-      expect(answers.map(([, , choice, label]) => [choice, label])).toEqual([
+      expect(banner).toContain('<section class="consent" id="consent" aria-labelledby="consent-title" tabindex="-1" data-nosnippet hidden>');
+      expect(banner).toContain('<h2 id="consent-title">Cookies on brickbench.app</h2>');
+      // rejecting looks and works as accepting does; on a phone each shows its first word, which starts its name
+      const answers = [...banner.matchAll(/<button type="button" class="([^"]+)" data-consent="(granted|denied)">(.*?)<\/button>/g)];
+      expect(answers.map(([, , choice, label = '']) => [choice, label.replace(/<[^>]+>/g, '')])).toEqual([
         ['granted', 'Accept analytics cookies'],
         ['denied', 'Reject analytics cookies'],
       ]);
       expect(new Set(answers.map(([, className]) => className)).size).toBe(1);
       expect(markup).toContain('data-consent-open hidden>Cookie settings</button>');
+    }
+  });
+
+  it('says in every footer how to run BrickBench from its source, whose trademarks it names, and where the library parts come from', async () => {
+    for (const page of PAGES) {
+      const markup = await readFile(join(before, page.file), 'utf8');
+      expect(markup, page.path).toContain(`<a href="${REPO_URL}#getting-started">Run it from source</a>`);
+      const legal = /<p class="footer-legal">(.*?)<\/p>/s.exec(markup)?.[1] ?? '';
+      expect(legal, page.path).toContain('<a href="https://www.ldraw.org">LDraw</a> Parts Library');
+      expect(legal).toContain('<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (older parts <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>)');
+      expect(legal).toContain('Other names are trademarks of their owners.');
+      // the wordmark's second half is coloured, not stressed
+      expect(markup).not.toContain('<em>Bench</em>');
+      expect(markup.match(/Brick<span class="wordmark-bench">Bench<\/span>/g)).toHaveLength(2);
     }
   });
 
@@ -238,6 +260,8 @@ describe('the built site', () => {
       // the release's version only once there is a release
       expect(software['softwareVersion']).toBe(released ? '0.2.0' : undefined);
       expect(byType.get('WebSite')?.['name']).toBe('BrickBench');
+      // the publisher in the footer's words
+      expect(byType.get('Organization')?.['description']).toBe(ABOUT);
       expect(byType.get('WebSite')?.['url']).toBe(`${SITE_URL}/`);
       // every id is unique, every reference names an id that exists, and every address is absolute
       const ids = new Set(nodes.map((node) => node['@id']));
@@ -263,7 +287,7 @@ describe('the built site', () => {
     expect(home).toContain(`<p class="lede">${DEFINITION}.`);
     for (const page of PAGES) {
       const markup = await readFile(join(before, page.file), 'utf8');
-      expect(/<div class="footer-about">.*?<\/div>/s.exec(markup)?.[0], page.path).toContain(DEFINITION);
+      expect(/<div class="footer-about">.*?<\/div>/s.exec(markup)?.[0], page.path).toContain(`<p>${ABOUT}</p>`);
     }
   });
 
@@ -332,18 +356,85 @@ describe('the download page', () => {
     expect(page).toContain('About This Mac');
     const home = await readFile(join(after, 'index.html'), 'utf8');
     expect(home).not.toContain('data-url-mac');
-    expect(home).toContain('data-url-windows="https://github.com/x/y/releases/download/v0.2.0/setup.exe"');
-    expect(home).toContain('data-label-windows="Download for Windows"');
     expect(home).not.toContain('data-url-linux');
+    expect(home).toContain('href="/download/#installers"');
+    if (INSTALLERS_SIGNED) {
+      expect(home).toContain('data-url-windows="https://github.com/x/y/releases/download/v0.2.0/setup.exe"');
+    } else {
+      // unsigned, an installer needs the steps for opening it the first time, which the list gives
+      expect(home).not.toContain('data-url-windows');
+    }
     expect(home).toContain('What’s new in 0.2.0');
-    // the label the script picks for the visitor's system takes the longest label's place, so the button never changes width
-    expect(home).toContain('<span class="label-sizer" aria-hidden="true">Download the desktop app</span>');
-    // how to check a download, what each system needs, and that the app doesn't update itself
+    // how to check a download, with a command for each system that has an installer, what each system needs,
+    // and that the app doesn't update itself
     expect(page).toContain('href="https://github.com/x/y/releases/download/v0.2.0/SHA256SUMS.txt"');
-    expect(page).toContain('shasum -a 256');
-    expect(page).toContain('Get-FileHash');
+    expect(page).toContain('<code class="command">shasum -a 256 &quot;$HOME/Downloads/BrickBench-0.2.0-arm64.dmg&quot;</code>');
+    expect(page).toContain('<code class="command">Get-FileHash &quot;$HOME\\Downloads\\BrickBench Setup 0.2.0.exe&quot;</code>');
+    expect(page).not.toContain('sha256sum');
     expect(page).toContain('macOS 13');
+    expect(page).toContain('about 650 MB');
+    expect(page).toContain('WebGL 2');
     expect(page).toContain('doesn’t update itself');
+  });
+
+  it('writes a checksum command only for an installer whose name is safe to put in one', () => {
+    expect(checksumCommand('linux', 'BrickBench-0.2.0.AppImage')).toBe('sha256sum "$HOME/Downloads/BrickBench-0.2.0.AppImage"');
+    expect(checksumCommand('windows', 'BrickBench Setup 0.2.0.exe')).toBe('Get-FileHash "$HOME\\Downloads\\BrickBench Setup 0.2.0.exe"');
+    // a release's file names come from GitHub: anything a shell would act on gets no command
+    for (const name of ['a"b.dmg', '$(rm).dmg', 'a`b`.dmg', 'a\\b.dmg', 'a;b.dmg', '']) expect(checksumCommand('mac', name), name).toBeNull();
+  });
+});
+
+describe('the AI agents page', () => {
+  it('says first that agents build through BrickBench’s own MCP server, and how any MCP client starts it on each system', async () => {
+    const page = await readFile(join(before, 'agents/index.html'), 'utf8');
+    expect(/<p class="lede">(.*?)<\/p>/s.exec(page)?.[1]).toContain('MCP server');
+    expect(page).toContain('&quot;ELECTRON_RUN_AS_NODE&quot;: &quot;1&quot;');
+    expect(page).toContain('<code>%APPDATA%\\BrickBench\\agent</code>');
+    expect(page).toContain('<code>~/.config/BrickBench/agent</code>');
+    expect(page).toContain('standard input and output');
+  });
+
+  it('says where your words go with each agent, as the privacy page does', async () => {
+    for (const file of ['agents/index.html', 'privacy/index.html']) {
+      const page = await readFile(join(before, file), 'utf8');
+      expect(page, file).toContain(AGENT_DESTINATIONS);
+    }
+    for (const company of ['Anthropic', 'OpenAI', 'Google', 'xAI', 'Mistral', 'OpenRouter', 'OpenCode', 'Ollama']) expect(AGENT_DESTINATIONS).toContain(company);
+  });
+});
+
+describe('the features page', () => {
+  it('uses the hobby’s words beside plain ones, says how parts lists were checked, and what isn’t done yet', async () => {
+    const page = await readFile(join(before, 'features/index.html'), 'utf8');
+    expect(page).toContain('<strong>Sideways and upside down (SNOT).</strong>');
+    expect(page).toContain('(MOCs, as the hobby calls them)');
+    expect(page).toContain('3,145 sets from 2018 on');
+    expect(page).toContain('<h2 id="not-done-yet-heading">Not done yet.</h2>');
+    expect(page).toContain(`href="${REPO_URL}#not-done-yet"`);
+    expect(page.includes('issue 13')).toBe(!INSTALLERS_SIGNED);
+  });
+
+  it('names the host the app is at when it says there are no accounts there yet', async () => {
+    const atDefault = await readFile(join(before, 'features/index.html'), 'utf8');
+    const elsewhere = await readFile(join(after, 'features/index.html'), 'utf8');
+    expect(atDefault.includes('<strong>Accounts.</strong> app.brickbench.app has no accounts')).toBe(!APP_HAS_ACCOUNTS);
+    expect(elsewhere.includes('<strong>Accounts.</strong> brickbench.app has no accounts')).toBe(!APP_HAS_ACCOUNTS);
+  });
+});
+
+describe('llms.txt', () => {
+  it('says what BrickBench is, then lists the pages with their titles and descriptions, for AI tools to read', async () => {
+    const text = await readFile(join(before, 'llms.txt'), 'utf8');
+    expect(text).toBe(llmsTxt(PAGES, DEFAULT_APP_URL));
+    expect(text).toStartWith(`# BrickBench\n\n> ${DEFINITION}`);
+    for (const page of PAGES.filter((page) => !page.hidden)) {
+      expect(text).toContain(`- [${page.title}](${SITE_URL}${page.path}): ${page.description}\n`);
+    }
+    expect(text).toContain(`(${DEFAULT_APP_URL})`);
+    expect(text).toContain(`(${REPO_URL}#building-with-an-ai-agent)`);
+    expect(text).not.toContain('404');
+    expect(llmsTxt(PAGES, 'https://brickbench.app/app')).toContain('(https://brickbench.app/app)');
   });
 });
 

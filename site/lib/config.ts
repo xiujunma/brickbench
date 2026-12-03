@@ -15,6 +15,9 @@ export const DEFAULT_APP_URL = 'https://app.brickbench.app';
  */
 export const DEFINITION = 'BrickBench is a free, open-source 3D brick builder';
 
+/** The footer's sentence about BrickBench, which the structured data's Organization repeats. */
+export const ABOUT = `${DEFINITION}: a workshop for brick models, in your browser and on your desktop, under the MIT licence.`;
+
 export const REPO = 'xiujunma/brickbench';
 export const REPO_URL = `https://github.com/${REPO}`;
 export const ISSUES_URL = `${REPO_URL}/issues`;

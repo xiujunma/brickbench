@@ -2,6 +2,7 @@ import { type SiteContext } from '../lib/components';
 import { ANALYTICS_ID, APP_HAS_ACCOUNTS, ISSUES_URL } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
+import { AGENT_DESTINATIONS } from './shared';
 
 /** The cookie Google Analytics keeps a visit in: `_ga_` and the measurement ID without its "G-" (Google's "_ga_<container-id>"). */
 const ANALYTICS_SESSION_COOKIE = `_ga_${ANALYTICS_ID.replace(/^G-/, '')}`;
@@ -37,7 +38,7 @@ function body(context: SiteContext): Html {
     <p>BrickBench downloads only its own files, such as the parts you use, with no tracking or adverts; the server logs those requests as it does the website’s. A share link carries the model after its <code>#</code>, which browsers never send to the site.</p>
 
     <h2 id="agents">AI agents</h2>
-    <p>If you connect an AI agent in the desktop app, what you ask it and the model it works on go to whoever runs it: with Claude Code, to Anthropic under your own account; with GPT or Grok, to OpenAI or xAI under your API key. With a model you run yourself, through Ollama or LM Studio, they go only to where it runs, usually your own computer.</p>
+    <p>If you connect an AI agent in the desktop app, what you ask it and the model it works on go to whoever runs the agent, under your own account or API key: ${AGENT_DESTINATIONS}</p>
 
     <h2 id="questions">Questions</h2>
     <p>Ask in the project’s <a href="${ISSUES_URL}">issues on GitHub</a>.</p>
