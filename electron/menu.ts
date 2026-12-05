@@ -10,6 +10,8 @@ export interface MenuActions {
   /** Asks for a file and opens it. */
   open(): void;
   openExternal(url: string): void;
+  /** Asks GitHub whether a newer BrickBench is out, and says so. */
+  checkForUpdates(): void;
 }
 
 /**
@@ -69,6 +71,8 @@ export function menuTemplate(actions: MenuActions): MenuItemConstructorOptions[]
   const help: MenuItemConstructorOptions = {
     role: 'help',
     submenu: [
+      { id: 'check-for-updates', label: 'Check for Updates…', click: () => actions.checkForUpdates() },
+      separator,
       item('Mouse & Keyboard', 'help'),
       item('Privacy and Credits', 'about'),
       { label: 'LDraw Parts Library', click: () => actions.openExternal('https://library.ldraw.org') },

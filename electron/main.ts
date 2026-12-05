@@ -5,7 +5,21 @@
  * command line, and the agent bridge for the Agent panel. Built and run by
  * scripts/desktop.ts.
  */
-import { BrowserWindow, Menu, app, dialog, ipcMain, net, protocol, session, shell, type IpcMainEvent, type WebContents } from 'electron';
+import {
+  BrowserWindow,
+  Menu,
+  app,
+  dialog,
+  ipcMain,
+  net,
+  protocol,
+  session,
+  shell,
+  type IpcMainEvent,
+  type MessageBoxOptions,
+  type MessageBoxReturnValue,
+  type WebContents,
+} from 'electron';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,6 +28,7 @@ import { APP_ORIGIN, APP_SCHEME, CHANNELS, MAX_OPEN_BYTES, type MenuCommand, typ
 import { createAgentHost, MCP_SCRIPT, startDesktopBridge } from './agentHost';
 import { filesToOpen } from './launchFiles';
 import { menuTemplate } from './menu';
+import { checkForUpdate } from './updateCheck';
 import { resolveAppFile } from './webRoot';
 import { windowFrame } from './windowFrame';
 
@@ -22,6 +37,8 @@ const DEV_URL = process.env['BRICKBENCH_DEV_URL'] ?? null;
 /** The built web app: in the app's archive when packaged, else dist/ beside the staged app (or as given). */
 const WEB_ROOT = app.isPackaged ? join(app.getAppPath(), 'web') : (process.env['BRICKBENCH_WEB_ROOT'] ?? join(app.getAppPath(), '..', 'dist'));
 const START_URL = DEV_URL ?? `${APP_ORIGIN}/index.html`;
+/** How long after the window opens before the app asks GitHub for a newer BrickBench. */
+const UPDATE_CHECK_DELAY_MS = 5_000;
 
 let window: BrowserWindow | null = null;
 /** The Agent panel's bridge: started when the panel connects, with this app's environment. */
@@ -97,6 +114,49 @@ async function chooseAndOpen(): Promise<void> {
   });
   const [path] = result.filePaths;
   if (!result.canceled && path) await openPath(path);
+}
+
+/** Whether the app is asking GitHub already, so the start-up check and the menu don't ask at once. */
+let checkingForUpdates = false;
+
+/** A message box over the window when there is one, so on a Mac it comes down as a sheet. */
+function message(options: MessageBoxOptions): Promise<MessageBoxReturnValue> {
+  return window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options);
+}
+
+/**
+ * Asks GitHub for the newest release and, when it is newer than this
+ * BrickBench, offers its page. Chosen from Help, it also says when there is
+ * nothing to report; the start-up check speaks up only with news.
+ */
+async function checkForUpdates(ask: boolean): Promise<void> {
+  if (checkingForUpdates) return;
+  checkingForUpdates = true;
+  try {
+    const result = await checkForUpdate({
+      current: app.getVersion(),
+      fetch: (url, init) => net.fetch(url, init),
+    });
+    if (result.kind === 'available') {
+      const { response } = await message({
+        type: 'info',
+        message: `BrickBench ${result.release.version} is available.`,
+        detail: `You have BrickBench ${app.getVersion()}. Download the new version from GitHub.`,
+        buttons: ['Download', 'Later'],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (response === 0) void shell.openExternal(result.release.url);
+    } else if (ask) {
+      await message(
+        result.kind === 'current'
+          ? { type: 'info', message: 'BrickBench is up to date.', detail: `You have the latest version, BrickBench ${app.getVersion()}.`, buttons: ['OK'] }
+          : { type: 'warning', message: 'BrickBench couldn’t check for updates.', detail: 'GitHub couldn’t be reached. Check your internet connection and try again.', buttons: ['OK'] },
+      );
+    }
+  } finally {
+    checkingForUpdates = false;
+  }
 }
 
 function createWindow(): void {
@@ -219,10 +279,14 @@ if (!app.requestSingleInstanceLock()) {
           command: send,
           open: () => void chooseAndOpen(),
           openExternal: (url) => void shell.openExternal(url),
+          checkForUpdates: () => void checkForUpdates(true),
         }),
       ),
     );
     createWindow();
+    // the packaged app asks GitHub once the window is up; BRICKBENCH_NO_UPDATE_CHECK=1 turns it off
+    // (the desktop tests set it, so a dialog never lands on them)
+    if (app.isPackaged && process.env['BRICKBENCH_NO_UPDATE_CHECK'] !== '1') setTimeout(() => void checkForUpdates(false), UPDATE_CHECK_DELAY_MS);
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

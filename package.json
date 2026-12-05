@@ -1,7 +1,7 @@
 {
   "name": "brickbench",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A browser-based 3D brick building workshop.",
   "license": "MIT",
   "type": "module",

@@ -11,6 +11,7 @@ function actions(platform: NodeJS.Platform, dev = false) {
     command: (command: MenuCommand) => calls.push(command),
     open: () => calls.push('open dialog'),
     openExternal: (url) => calls.push(url),
+    checkForUpdates: () => calls.push('check for updates'),
   };
   return { value, calls };
 }
@@ -31,6 +32,16 @@ describe('menuTemplate', () => {
     for (const id of ['new', 'save', 'export-ldraw', 'timelapse', 'undo', 'redo', 'frame', 'help', 'about', 'open']) click(all.find((item) => item.id === id));
     click(all.find((item) => item.label === 'LDraw Parts Library'));
     expect(calls).toEqual(['new', 'save', 'export-ldraw', 'timelapse', 'undo', 'redo', 'frame', 'help', 'about', 'open dialog', 'https://library.ldraw.org']);
+  });
+
+  it('asks GitHub for updates from the Help menu', () => {
+    const { value, calls } = actions('darwin');
+    const help = menuTemplate(value).find((item) => item.role === 'help');
+    const submenu = Array.isArray(help?.submenu) ? help.submenu : [];
+    const check = submenu.find((item) => item.id === 'check-for-updates');
+    expect(check?.label).toBe('Check for Updates…');
+    click(check);
+    expect(calls).toEqual(['check for updates']);
   });
 
   it('keeps the keys the page uses: ⌘S, ⌘O and ⌘Z, and no single letters', () => {
