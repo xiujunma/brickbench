@@ -1,0 +1,77 @@
+name: Release
+
+# Attaches a version tag's installers (built by the Desktop app workflow) to
+# its draft release, then publishes it. Run it by hand once the build looks
+# good, with the draft's notes written first:
+#
+#   gh release create v0.1.1 --draft --title "BrickBench 0.1.1" --notes-file notes.md
+#   gh workflow run release.yml -f tag=v0.1.1
+#
+# Publishing rebuilds the website (see site.yml), and is what the app's
+# Check for Updates… sees as the latest release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The version tag to release, such as v0.1.1
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ inputs.tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Find the tag's build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow desktop.yml --limit 100 \
+            --json databaseId,headBranch,conclusion \
+            --jq "[.[] | select(.headBranch == \"$TAG\" and .conclusion == \"success\")][0].databaseId")
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "No successful Desktop app run for $TAG" >&2
+            exit 1
+          fi
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Collect the installers
+        uses: actions/download-artifact@v8
+        with:
+          pattern: BrickBench-*
+          path: release
+          merge-multiple: true
+          run-id: ${{ steps.build.outputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Write the checksums
+        working-directory: release
+        run: |
+          shopt -s nullglob
+          files=( *.dmg *.exe *.AppImage )
+          if [ "${#files[@]}" -ne 4 ]; then
+            echo "Expected four installers, found ${#files[@]}:" >&2
+            ls -la >&2
+            exit 1
+          fi
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Attach them to the release and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload "$TAG" release/* --clobber
+          gh release edit "$TAG" --draft=false
