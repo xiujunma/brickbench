@@ -55,6 +55,16 @@ jobs:
           run-id: ${{ steps.build.outputs.run-id }}
           github-token: ${{ github.token }}
 
+      - name: Name the installers as the earlier releases did
+        working-directory: release
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="${TAG#v}"
+          mv "BrickBench-$version.dmg" "BrickBench-$version-x64.dmg"
+          mv "BrickBench-$version.AppImage" "BrickBench-$version-x86_64.AppImage"
+          mv "BrickBench Setup $version.exe" "BrickBench-Setup-$version.exe"
+
       - name: Write the checksums
         working-directory: release
         run: |
