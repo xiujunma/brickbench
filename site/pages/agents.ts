@@ -33,11 +33,12 @@ const TOOLS: readonly (readonly [string, string])[] = [
   ['set_model_name, undo, clear_model', 'Rename, undo, or start afresh (only when you ask)'],
 ];
 
-const MAC_COMMAND =
+/** The command that adds BrickBench to Claude Code on a Mac, with the app in Applications; the app's Agent panel shows it with your own paths. */
+export const MAC_COMMAND =
   'claude mcp add brickbench -e ELECTRON_RUN_AS_NODE=1 -- /Applications/BrickBench.app/Contents/MacOS/BrickBench "$HOME/Library/Application Support/BrickBench/agent/mcp.cjs"';
 
 /** The same server in the settings of an MCP client that lists its servers in JSON, on a Mac; JSON has no $HOME, so the home folder is an example. */
-const MCP_CONFIG = `{
+export const MCP_CONFIG = `{
   "mcpServers": {
     "brickbench": {
       "command": "/Applications/BrickBench.app/Contents/MacOS/BrickBench",
@@ -46,6 +47,15 @@ const MCP_CONFIG = `{
     }
   }
 }`;
+
+/** What a Windows path needs in JSON, where a backslash escapes the character after it; the README says it in the same words. */
+export const WINDOWS_JSON_PATHS = 'on Windows, write each backslash twice';
+
+/** Where the desktop app writes mcp.cjs, the MCP server agents in a terminal start, on Windows and Linux. */
+export const AGENT_FOLDERS = {
+  windows: '%APPDATA%\\BrickBench\\agent',
+  linux: '~/.config/BrickBench/agent',
+} as const;
 
 function body(context: SiteContext): Html {
   return html`
@@ -155,8 +165,8 @@ ${sectionNav('On this page', [
         <p>Claude Code and other agents in a terminal can build in the app too. In the Agent panel, open <strong>Agents in a terminal</strong> and tick <strong>Let agents in a terminal build here</strong>. The panel then shows the exact command for your computer, with the paths of your copy of the app. On a Mac it is:</p>
       </div>
       ${codeBlock('mac-command', MAC_COMMAND, 'The command that adds BrickBench to Claude Code on a Mac')}
-      <p>On Windows and Linux it is the same command with the app’s own program (on Linux, the AppImage, wherever you keep it) and the <code>mcp.cjs</code> the app writes in <code>%APPDATA%\\BrickBench\\agent</code> on Windows, or <code>~/.config/BrickBench/agent</code> on Linux.</p>
-      <p>The app runs its own MCP server for this, so there is nothing else to install. Any MCP client can start it the same way, as it talks over standard input and output (stdio). A client that lists its servers in JSON takes it like this, with your own paths:</p>
+      <p>On Windows and Linux it is the same command with the app’s own program (on Linux, the AppImage, wherever you keep it) and the <code>mcp.cjs</code> the app writes in <code>${AGENT_FOLDERS.windows}</code> on Windows, or <code>${AGENT_FOLDERS.linux}</code> on Linux.</p>
+      <p>The app runs its own MCP server for this, so there is nothing else to install. Any MCP client can start it the same way, as it talks over standard input and output (stdio). A client that lists its servers in JSON takes it like this, with your own paths (${WINDOWS_JSON_PATHS}):</p>
       ${codeBlock('mcp-config', MCP_CONFIG, 'BrickBench’s MCP server in the settings of an MCP client, on a Mac')}
     </div>
   </div>

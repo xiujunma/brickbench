@@ -33,6 +33,7 @@ ${sectionNav('On this page', [
   ['time-lapse', 'Time-lapse'],
   ['files', 'Files'],
   ['desktop', 'Desktop app'],
+  ['not-done-yet', 'Not done yet'],
 ])}
 
 <section class="feature" id="building" aria-labelledby="building-heading">
@@ -207,7 +208,7 @@ function notDoneYet(context: SiteContext): Html {
       <li><strong>Every connection.</strong> Ball joints, and a few hinges and clips, don’t plug in yet: LDraw draws their connections with plain shapes, which BrickBench can’t find.</li>
       <li><strong>Plugging in a group.</strong> Parts plug into pins, axles and hinges one at a time, not a selected group at once.</li>
       ${APP_HAS_ACCOUNTS ? '' : html`<li><strong>Accounts.</strong> ${host} has no accounts or gallery yet, and the desktop app shares models by file.</li>`}
-      <li><strong>Updating itself.</strong> The desktop app doesn’t: download each new version from the <a href="/download/">download page</a>.</li>
+      <li><strong>Updating itself.</strong> The desktop app tells you when a new version is out, but doesn’t install it: download it from the <a href="/download/">download page</a>.</li>
       ${INSTALLERS_SIGNED ? '' : html`<li><strong>Signed installers.</strong> Until they are (<a href="${SIGNING_ISSUE_URL}">issue 13</a>), your system asks before it opens the desktop app the first time.</li>`}
     </ul>
   </div>

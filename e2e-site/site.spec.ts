@@ -174,6 +174,54 @@ test.describe('every page', () => {
     }
   });
 
+  test('brings each section link the keyboard reaches wholly into view, clear of the fade where the links run on', async ({ page }) => {
+    await answerCookiesBeforehand(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [375, 768]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/features/', '/agents/']) {
+        await page.goto(path);
+        const links = page.locator('.section-nav a');
+        const count = await links.count();
+        await links.first().focus();
+        // along the links and back, as the keyboard goes
+        const order = [...Array.from({ length: count - 1 }, (_, index) => index + 1), ...Array.from({ length: count - 1 }, (_, index) => count - 2 - index)];
+        for (const [step, index] of order.entries()) {
+          await page.keyboard.press(step < count - 1 ? 'Tab' : 'Shift+Tab');
+          const where = `${path} at ${width}px, link ${index + 1} of ${count}`;
+          await expect(links.nth(index), where).toBeFocused();
+          const shown = await page.evaluate(() => {
+            const menu = document.querySelector('.section-nav ul');
+            const link = document.activeElement;
+            if (!menu || !link) return null;
+            const room = menu.getBoundingClientRect();
+            const box = link.getBoundingClientRect();
+            const fade = Number.parseFloat(getComputedStyle(menu).scrollPaddingInlineEnd);
+            return { left: box.left - room.left, right: room.right - fade - box.right };
+          });
+          // a pixel's leeway, for links that fall between pixels
+          expect(shown?.left, where).toBeGreaterThan(-1);
+          expect(shown?.right, where).toBeGreaterThan(-1);
+        }
+      }
+    }
+  });
+
+  test('keeps the section links still under a pointer that presses one, so the click lands', async ({ page }) => {
+    await answerCookiesBeforehand(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto('/features/');
+    const room = await page.locator('.section-nav ul').boundingBox();
+    const last = await page.locator('.section-nav a').last().boundingBox();
+    if (!room || !last) throw new Error('The features page has no section links.');
+    const edge = room.x + room.width;
+    expect(last.x + last.width, 'the last section link runs on under the fade at 768px').toBeGreaterThan(edge - 32);
+    // pressed where it shows, under the fade
+    await page.mouse.click(Math.min(edge, last.x + last.width) - 4, last.y + last.height / 2);
+    await expect(page).toHaveURL(/#not-done-yet$/);
+  });
+
   test('can be reached from the header, which marks the page you are on', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Site' });

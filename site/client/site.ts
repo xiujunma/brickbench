@@ -1,9 +1,10 @@
 /**
  * The website's only script, and everything works without it: it points the
  * download button at the visitor's own system's installer, shows copy buttons
- * on commands, and plays the time-lapse while it is in view. It also shows the
- * cookie banner, and on brickbench.app starts Google Analytics once the visitor
- * accepts it (consent.ts).
+ * on commands, plays the time-lapse while it is in view, and brings a section
+ * link the keyboard reaches clear of the fade at the end of the links. It also
+ * shows the cookie banner, and on brickbench.app starts Google Analytics once
+ * the visitor accepts it (consent.ts).
  */
 import { askAboutAnalytics } from './consent';
 
@@ -89,9 +90,34 @@ function playVideosInView(): void {
   }
 }
 
+/**
+ * Scrolls a page's section links so the one that takes the keyboard focus shows
+ * whole, clear of the fade where they run on past the edge (its width is the
+ * links' scroll padding). Browsers leave a link that already shows 32 pixels or
+ * more where it is, under the fade. Only the links move, never the page, and
+ * only for the keyboard: a link a pointer presses stays under it, or the click
+ * would miss.
+ */
+function revealFocusedSectionLinks(): void {
+  if (!CSS.supports('selector(:focus-visible)')) return;
+  for (const links of document.querySelectorAll<HTMLElement>('.section-nav ul')) {
+    links.addEventListener('focusin', (event) => {
+      if (!(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
+      const room = links.getBoundingClientRect();
+      const link = event.target.getBoundingClientRect();
+      const fade = Number.parseFloat(getComputedStyle(links).scrollPaddingInlineEnd) || 0;
+      const hiddenRight = link.right - (room.right - fade);
+      const hiddenLeft = room.left - link.left;
+      if (hiddenRight > 0) links.scrollLeft += hiddenRight;
+      else if (hiddenLeft > 0) links.scrollLeft -= hiddenLeft;
+    });
+  }
+}
+
 if (typeof document !== 'undefined') {
   pointDownloadButtons();
   showCopyButtons();
   playVideosInView();
+  revealFocusedSectionLinks();
   askAboutAnalytics(window);
 }

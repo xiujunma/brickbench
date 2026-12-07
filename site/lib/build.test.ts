@@ -1,15 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseHeaders } from '../../scripts/siteHeaders';
 import { PAGES } from '../pages';
+import { WINDOWS_JSON_PATHS } from '../pages/agents';
 import { checksumCommand } from '../pages/download';
+import { PRIVACY_CHANGED } from '../pages/privacy';
 import { AGENT_DESTINATIONS } from '../pages/shared';
 import { buildSite, llmsTxt, robots, sitemap } from './build';
-import { ABOUT, ANALYTICS_ID, APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, INSTALLERS_SIGNED, REPO_URL, SITE_URL } from './config';
-import { downloadsFrom, type Downloads } from './release';
+import { ABOUT, ANALYTICS_ID, APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, INSTALLERS_SIGNED, RELEASES_URL, REPO_URL, SITE_URL } from './config';
+import { downloadsFrom, longDate, type Downloads } from './release';
 
 const SITE_DIR = resolve(import.meta.dir, '..');
 const NODE_MODULES = resolve(SITE_DIR, '..', 'node_modules');
@@ -140,6 +143,19 @@ describe('the built site', () => {
           }
         }
       }
+    }
+  });
+
+  it('lists every section of a page, in order, in the menu of sections it has', async () => {
+    for (const page of PAGES) {
+      const menu: string[] = [];
+      const sections: string[] = [];
+      await new HTMLRewriter()
+        .on('.section-nav a[href]', { element: (el) => void menu.push(el.getAttribute('href') ?? '') })
+        .on('section.feature[id]', { element: (el) => void sections.push(`#${el.getAttribute('id') ?? ''}`) })
+        .transform(new Response(await readFile(join(before, page.file), 'utf8')))
+        .text();
+      if (menu.length > 0) expect(menu, page.path).toEqual(sections);
     }
   });
 
@@ -310,10 +326,23 @@ describe('the way into the app', () => {
   });
 });
 
+/** The privacy page's words without the date it gives: tags dropped and spaces closed up, so only what it says counts. */
+function privacyWords(page: string): string {
+  const main = /<main id="main">([\s\S]*?)<\/main>/.exec(page)?.[1] ?? '';
+  return main
+    .replace(/<p class="fine">Last changed [^<]*<\/p>/, '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 describe('the privacy page', () => {
-  it('says what the server logs, and leaves out accounts while the app’s host has none', async () => {
+  it('says what the server logs and for how long, and leaves out accounts while the app’s host has none', async () => {
     const page = await readFile(join(before, 'privacy/index.html'), 'utf8');
     expect(page).toContain('logs each request');
+    // the server rotates its logs by size, so how long they last depends on how busy it is
+    expect(page).toContain('at today’s traffic, none is older than about five months');
+    expect(page).not.toContain('a few months');
     expect(page).not.toContain('Cloudflare');
     expect(page).toContain('The app has no accounts');
     expect(page).not.toContain('With an account');
@@ -328,6 +357,28 @@ describe('the privacy page', () => {
     expect(page).toContain('<strong>Cookie settings</strong>');
     // the claim it made before Google Analytics, no longer true
     expect(page).not.toContain('brickbench.app sets no cookies');
+  });
+
+  it('sends you to the AI agents page for what BrickBench lets an agent do', async () => {
+    const page = await readFile(join(before, 'privacy/index.html'), 'utf8');
+    expect(page).toContain('<a href="/agents/#privacy">');
+  });
+
+  it('says when it last changed, a date that moves whenever its words do', async () => {
+    const page = await readFile(join(before, 'privacy/index.html'), 'utf8');
+    // a real day, written as the ISO date it is
+    const { date, fingerprint } = PRIVACY_CHANGED;
+    const day = new Date(`${date}T00:00:00Z`);
+    expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Number.isNaN(day.getTime()), `${date} is no day`).toBe(false);
+    expect(day.toISOString().slice(0, 10), `${date} is no day`).toBe(date);
+    expect(page).toContain(`<p class="fine">Last changed ${longDate(date)}.</p>`);
+    const words = privacyWords(page);
+    expect(words).toContain('Like most web servers');
+    expect(
+      createHash('sha256').update(words).digest('hex'),
+      'The privacy page’s words changed: give PRIVACY_CHANGED (site/pages/privacy.ts) today’s date and this fingerprint',
+    ).toBe(fingerprint);
   });
 });
 
@@ -366,7 +417,7 @@ describe('the download page', () => {
     }
     expect(home).toContain('What’s new in 0.2.0');
     // how to check a download, with a command for each system that has an installer, what each system needs,
-    // and that the app doesn't update itself
+    // and that the app says when there is a new version but doesn't install it
     expect(page).toContain('href="https://github.com/x/y/releases/download/v0.2.0/SHA256SUMS.txt"');
     expect(page).toContain('<code class="command">shasum -a 256 &quot;$HOME/Downloads/BrickBench-0.2.0-arm64.dmg&quot;</code>');
     expect(page).toContain('<code class="command">Get-FileHash &quot;$HOME\\Downloads\\BrickBench Setup 0.2.0.exe&quot;</code>');
@@ -374,7 +425,9 @@ describe('the download page', () => {
     expect(page).toContain('macOS 13');
     expect(page).toContain('about 650 MB');
     expect(page).toContain('WebGL 2');
-    expect(page).toContain('doesn’t update itself');
+    expect(page).toContain('tells you when a new version is out');
+    expect(page).toContain('The newest version is listed here, and every version in');
+    expect(page).toContain(`<a href="${RELEASES_URL}">`);
   });
 
   it('writes a checksum command only for an installer whose name is safe to put in one', () => {
@@ -393,6 +446,8 @@ describe('the AI agents page', () => {
     expect(page).toContain('<code>%APPDATA%\\BrickBench\\agent</code>');
     expect(page).toContain('<code>~/.config/BrickBench/agent</code>');
     expect(page).toContain('standard input and output');
+    // a Windows path's backslashes escape what follows them in JSON
+    expect(page).toContain(WINDOWS_JSON_PATHS);
   });
 
   it('says where your words go with each agent, as the privacy page does', async () => {
@@ -412,6 +467,7 @@ describe('the features page', () => {
     expect(page).toContain('3,145 sets from 2018 on');
     expect(page).toContain('<h2 id="not-done-yet-heading">Not done yet.</h2>');
     expect(page).toContain(`href="${REPO_URL}#not-done-yet"`);
+    expect(page).toContain('<strong>Updating itself.</strong> The desktop app tells you when a new version is out');
     expect(page.includes('issue 13')).toBe(!INSTALLERS_SIGNED);
   });
 

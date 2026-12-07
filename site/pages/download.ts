@@ -100,7 +100,7 @@ function requirements(): Html {
         <li><strong>Disk space:</strong> about 650 MB once installed, and room for the installer while you install. On Linux the AppImage is the app, so it needs only its own size.</li>
         <li><strong>Graphics:</strong> graphics that can draw WebGL 2. Without graphics acceleration BrickBench still runs, but skips shadows and draws in less detail.</li>
       </ul>
-      <p>BrickBench doesn’t update itself yet. When a new version comes out, it is listed here: download it and install it the same way.</p>
+      <p>The desktop app tells you when a new version is out and offers its page on GitHub, but doesn’t install it itself yet. The newest version is listed here, and every version in <a href="${RELEASES_URL}">BrickBench’s releases on GitHub</a>: download it and install it the same way.</p>
     </div>`;
 }
 

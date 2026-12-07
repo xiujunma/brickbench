@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
+import { AGENT_FOLDERS, MAC_COMMAND, MCP_CONFIG, WINDOWS_JSON_PATHS } from '../pages/agents';
 import { AGENT_DESTINATIONS } from '../pages/shared';
 import { APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION } from './config';
 import { FACTS, thousands } from './facts';
@@ -54,5 +55,15 @@ describe('where an agent sends what you ask it', () => {
   it('is said in the README and in the app’s About & privacy as on the site, agent by agent', () => {
     expect(straight(README)).toContain(`go to whoever runs it, under your own account or API key: ${straight(AGENT_DESTINATIONS)}`);
     expect(ABOUT_DIALOG).toContain(AGENT_DESTINATIONS);
+  });
+});
+
+describe('setting up an agent in a terminal', () => {
+  it('is shown in the README as on the AI agents page, for Windows and Linux too', () => {
+    expect(README).toContain(MAC_COMMAND);
+    expect(README).toContain(`\`\`\`json\n${MCP_CONFIG}\n\`\`\``);
+    for (const folder of Object.values(AGENT_FOLDERS)) expect(README).toContain(`\`${folder}\``);
+    expect(README).toContain('standard input and output (stdio)');
+    expect(README).toContain(WINDOWS_JSON_PATHS);
   });
 });

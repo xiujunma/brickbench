@@ -243,13 +243,29 @@ BRICKBENCH_AGENT_PROVIDER=ollama BRICKBENCH_AGENT_MODEL=qwen3.5:9b /Applications
 
 Choose a model that handles tool calls well and can see pictures; small models on your computer manage simple builds. What you ask, and the model being built, go to the provider under your API key (with Ollama or LM Studio, only to wherever you run it). The bridge asks OpenAI and xAI not to store the conversation, and sends it whole with each request instead. There is no spending cap as there is for Claude Code; instead, a request stops after 60 rounds of tool calls.
 
-**From a terminal.** Agents in a terminal can build in the desktop app once you let them in: in the Agent panel, open **Agents in a terminal** and tick **Let agents in a terminal build here**. The panel then shows the command that adds BrickBench to Claude Code, such as (on a Mac):
+**From a terminal.** Agents in a terminal can build in the desktop app once you let them in: in the Agent panel, open **Agents in a terminal** and tick **Let agents in a terminal build here**. The panel then shows the command that adds BrickBench to Claude Code, with the paths of your copy of the app. On a Mac it is:
 
 ```bash
 claude mcp add brickbench -e ELECTRON_RUN_AS_NODE=1 -- /Applications/BrickBench.app/Contents/MacOS/BrickBench "$HOME/Library/Application Support/BrickBench/agent/mcp.cjs"
 ```
 
-then ask Claude Code to build something in BrickBench. If Claude Code says brickbench already exists, an entry left from an earlier setup, remove it with `claude mcp remove brickbench` and add it again. The app's own executable runs BrickBench's MCP server as plain Node, with no window, so there is nothing else to install; any MCP client can start the same command. The server finds the app through a file the app writes in its own folder, readable only by you, holding the bridge's address and a token: the token is new each time the app opens, and the file goes when you untick the box or close the app. While agents in a terminal are not let in, every call says how to let them in, so an agent can tell you. The app remembers the box, and once the Agent panel has connected, the app connects by itself whenever it opens (until you click Disconnect). The panel needn't stay open: agents in a terminal build whenever the app is open.
+On Windows and Linux it is the same command with the app's own program (on Linux, the AppImage, wherever you keep it) and the `mcp.cjs` the app writes in `%APPDATA%\BrickBench\agent` on Windows, or `~/.config/BrickBench/agent` on Linux. Then ask Claude Code to build something in BrickBench. If Claude Code says brickbench already exists, an entry left from an earlier setup, remove it with `claude mcp remove brickbench` and add it again.
+
+The app's own executable runs BrickBench's MCP server as plain Node, with no window, so there is nothing else to install. Any MCP client can start it the same way, as it talks over standard input and output (stdio). A client that lists its servers in JSON takes it like this, with your own paths (JSON has no `$HOME`, so write out your home folder; on Windows, write each backslash twice):
+
+```json
+{
+  "mcpServers": {
+    "brickbench": {
+      "command": "/Applications/BrickBench.app/Contents/MacOS/BrickBench",
+      "args": ["/Users/you/Library/Application Support/BrickBench/agent/mcp.cjs"],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
+    }
+  }
+}
+```
+
+The server finds the app through a file the app writes in its own folder, readable only by you, holding the bridge's address and a token: the token is new each time the app opens, and the file goes when you untick the box or close the app. While agents in a terminal are not let in, every call says how to let them in, so an agent can tell you. The app remembers the box, and once the Agent panel has connected, the app connects by itself whenever it opens (until you click Disconnect). The panel needn't stay open: agents in a terminal build whenever the app is open.
 
 **The tools agents get:**
 

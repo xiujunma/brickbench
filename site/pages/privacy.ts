@@ -2,7 +2,17 @@ import { type SiteContext } from '../lib/components';
 import { ANALYTICS_ID, APP_HAS_ACCOUNTS, ISSUES_URL } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
+import { longDate } from '../lib/release';
 import { AGENT_DESTINATIONS } from './shared';
+
+/**
+ * When the page's words last changed, and their SHA-256 fingerprint then:
+ * site/lib/build.test.ts fails when the words change, until both move together.
+ */
+export const PRIVACY_CHANGED = {
+  date: '2026-12-07',
+  fingerprint: '364148d266968ea754ac6b5bb4d3370948746cb304d99bdfb8c7009de031c90f',
+} as const;
 
 /** The cookie Google Analytics keeps a visit in: `_ga_` and the measurement ID without its "G-" (Google's "_ga_<container-id>"). */
 const ANALYTICS_SESSION_COOKIE = `_ga_${ANALYTICS_ID.replace(/^G-/, '')}`;
@@ -22,6 +32,7 @@ function body(context: SiteContext): Html {
   <div class="wrap">
     <h1 class="display">Privacy.</h1>
     <p class="lede">What this website and the BrickBench app keep, and where your models go.</p>
+    <p class="fine">Last changed ${longDate(PRIVACY_CHANGED.date)}.</p>
   </div>
 </section>
 <section class="prose">
@@ -31,7 +42,7 @@ function body(context: SiteContext): Html {
     <p>Two cookies, <code>_ga</code> and <code>${ANALYTICS_SESSION_COOKIE}</code>, tell a returning visitor from a new one, and one visit from the next; they last up to two years. Google explains <a href="https://policies.google.com/technologies/partner-sites">how it uses data from sites that use its services</a>.</p>
     <p>Until you accept analytics cookies, and if you reject them, the site sets no cookies and loads nothing from Google. It keeps your answer in your browser’s storage for six months, then asks again. To change it, use <strong>Cookie settings</strong> at the foot of any page; rejecting deletes the two cookies.</p>
     <p>The site shows no adverts, and apart from Google Analytics it loads nothing from other sites: its fonts, pictures and video are its own files.</p>
-    <p>Like most web servers, the one that sends these pages logs each request: the internet address it came from, the time, the address asked for, the page that linked to it, and the browser’s name. The logs are deleted after a few months.</p>
+    <p>Like most web servers, the one that sends these pages logs each request: the internet address it came from, the time, the address asked for, the page that linked to it, and the browser’s name. It deletes the oldest logs as newer ones build up: at today’s traffic, none is older than about five months.</p>
 
     <h2 id="app">The app</h2>
     ${appStorage(context)}
@@ -39,7 +50,7 @@ function body(context: SiteContext): Html {
     <p>The desktop app asks GitHub for BrickBench’s latest release when it starts, and when you choose <strong>Help › Check for Updates…</strong>, so it can say when a newer version is out. GitHub sees that request as it would a visit to the project’s page; nothing you have built is sent.</p>
 
     <h2 id="agents">AI agents</h2>
-    <p>If you connect an AI agent in the desktop app, what you ask it and the model it works on go to whoever runs the agent, under your own account or API key: ${AGENT_DESTINATIONS}</p>
+    <p>If you connect an AI agent in the desktop app, what you ask it and the model it works on go to whoever runs the agent, under your own account or API key: ${AGENT_DESTINATIONS} The AI agents page says <a href="/agents/#privacy">what an agent can and can’t do in BrickBench</a>.</p>
 
     <h2 id="questions">Questions</h2>
     <p>Ask in the project’s <a href="${ISSUES_URL}">issues on GitHub</a>.</p>

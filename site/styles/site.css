@@ -973,14 +973,21 @@ figcaption {
   backdrop-filter: blur(8px);
 }
 
+/* when the links run on past the edge, the last of them fades out, to show there are more to
+   scroll to; the padding lets the last one scroll clear of the fade, and the scroll padding keeps
+   a link that takes the focus clear of it too. While the links all fit, the fade falls on the
+   empty padding, so it stays at every width: a long menu overflows on wide screens too */
 .section-nav ul {
   display: flex;
   gap: 4px 26px;
   margin: 0;
-  padding: 0;
+  padding: 0 32px 0 0;
   list-style: none;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-padding-inline-end: 32px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
 .section-nav a {
@@ -995,16 +1002,6 @@ figcaption {
 
 .section-nav a:hover {
   color: var(--ink);
-}
-
-/* on narrow screens the links run on past the edge: the last of them fades out, to show there
-   are more to scroll to, and the padding lets the last one scroll clear of the fade */
-@media (max-width: 640px) {
-  .section-nav ul {
-    padding-right: 32px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  }
 }
 
 .table-scroll {
