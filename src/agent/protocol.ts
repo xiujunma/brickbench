@@ -28,60 +28,78 @@ const layer = int.min(0).max(MAX_LAYER);
 /** An LDraw colour code (4 is red) or a colour name ("Dark Bluish Grey", "red"). */
 const colour = z.union([int.min(0).max(100_000), z.string().trim().min(1).max(40)]);
 const brickIds = z.array(z.string().min(1).max(40)).min(1).max(MAX_BATCH);
-const cell = z.object({ x: studs, y: layer, z: studs });
+// what each argument is, said in the schema, where agents and directories such as Glama read it
+const ACROSS = 'Studs, left to right';
+const UP = 'Plates up from the ground: a brick is 3 tall, a plate or tile 1';
+const DEEP = 'Studs, back to front';
+const cell = z.object({ x: studs.describe(ACROSS), y: layer.describe(UP), z: studs.describe(DEEP) });
 
 /** Grid cells from `min` to `max`, both included; a brick is in it if any of its cells is. */
-export const regionSchema = z.object({ min: cell, max: cell });
+export const regionSchema = z.object({
+  min: cell.describe('The corner cell with the smallest x, y and z'),
+  max: cell.describe('The corner cell with the largest x, y and z'),
+});
 export type Region = z.infer<typeof regionSchema>;
 
 export const brickSpecSchema = z.object({
-  part: z.string().trim().min(1).max(64),
-  color: colour,
-  x: standing,
-  y: layer,
-  z: standing,
-  rotation: int.min(0).max(3).default(0),
+  part: z.string().trim().min(1).max(64).describe('A part id from find_parts, such as "brick-2x4" or "ldraw:3001"'),
+  color: colour.describe('A colour name ("Red", "Dark Bluish Grey") or LDraw code (4 is red)'),
+  x: standing.describe(`${ACROSS}: the corner of the part's footprint with the smallest x, or half a stud over (2.5) on a jumper plate's stud`),
+  y: layer.describe('Plates up from the ground to the part\'s bottom: on a brick at y 0, the next layer is y 3'),
+  z: standing.describe(`${DEEP}: the corner of the part's footprint with the smallest z`),
+  rotation: int.min(0).max(3).default(0).describe('Quarter turns about the vertical, 0 to 3: 1 and 3 swap the part\'s width and depth'),
 });
 export type BrickSpec = z.infer<typeof brickSpecSchema>;
+
+const byId = brickIds.optional().describe('Bricks by id, from get_model or place_bricks');
+const inRegion = regionSchema.optional().describe('Every brick reaching into this box of cells, both corners included');
 
 /** Input shapes per tool: MCP turns them into JSON Schema, the app validates against them again. */
 export const TOOL_INPUTS = {
   get_model: {
-    region: regionSchema.optional(),
-    limit: int.min(0).max(MAX_LIST_LIMIT).default(DEFAULT_LIST_LIMIT),
+    region: regionSchema.optional().describe('List only the bricks reaching into this box of cells, both corners included'),
+    limit: int.min(0).max(MAX_LIST_LIMIT).default(DEFAULT_LIST_LIMIT).describe('Most bricks to list; truncated says when there were more'),
   },
   find_parts: {
     // as long as a part pattern may be, so a part's own pattern can always be sent back
-    query: z.string().trim().min(1).max(MAX_PATTERN_LENGTH),
-    limit: int.min(1).max(50).default(12),
-    owned_only: z.boolean().default(false),
+    query: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_PATTERN_LENGTH)
+      .describe('Words, a size or a part number ("2x4 brick", "window", "3001"), or a part pattern ("P2x4", "S45 2x2")'),
+    limit: int.min(1).max(50).default(12).describe('Most parts to return'),
+    owned_only: z.boolean().default(false).describe('Keep to the parts the user owns, from the sets they added'),
   },
   list_colors: {},
   list_owned_parts: {
-    query: z.string().trim().max(120).default(''),
-    only_left: z.boolean().default(false),
-    limit: int.min(1).max(MAX_OWNED_LIST).default(DEFAULT_OWNED_LIST),
+    query: z.string().trim().max(120).default('').describe('Words, a size or a colour to narrow the list ("red 2x4 brick", "plate"); empty lists them all'),
+    only_left: z.boolean().default(false).describe('Keep to the parts and colours with some left after what the model uses'),
+    limit: int.min(1).max(MAX_OWNED_LIST).default(DEFAULT_OWNED_LIST).describe('Most rows to return'),
   },
   place_bricks: {
-    bricks: z.array(brickSpecSchema).min(1).max(MAX_BATCH),
-    all_or_nothing: z.boolean().default(false),
+    bricks: z.array(brickSpecSchema).min(1).max(MAX_BATCH).describe('The parts to place, each with its colour, position and rotation'),
+    all_or_nothing: z.boolean().default(false).describe('Place none of them if any is refused'),
   },
-  remove_bricks: { ids: brickIds.optional(), region: regionSchema.optional() },
-  paint_bricks: { ids: brickIds.optional(), region: regionSchema.optional(), color: colour },
+  remove_bricks: { ids: byId, region: inRegion },
+  paint_bricks: { ids: byId, region: inRegion, color: colour.describe('The new colour: a name ("Red", "Dark Bluish Grey") or LDraw code') },
   move_bricks: {
-    ids: brickIds.optional(),
-    region: regionSchema.optional(),
-    dx: int.min(-2 * GRID_LIMIT).max(2 * GRID_LIMIT).default(0),
-    dy: int.min(-MAX_LAYER).max(MAX_LAYER).default(0),
-    dz: int.min(-2 * GRID_LIMIT).max(2 * GRID_LIMIT).default(0),
+    ids: byId,
+    region: inRegion,
+    dx: int.min(-2 * GRID_LIMIT).max(2 * GRID_LIMIT).default(0).describe('Studs to move along x: positive is to the right'),
+    dy: int.min(-MAX_LAYER).max(MAX_LAYER).default(0).describe('Plates to move up, or down when negative'),
+    dz: int.min(-2 * GRID_LIMIT).max(2 * GRID_LIMIT).default(0).describe('Studs to move along z: positive is towards the front'),
   },
-  clear_model: { confirm: z.literal(true) },
-  set_model_name: { name: z.string().trim().min(1).max(120) },
+  clear_model: { confirm: z.literal(true).describe('Must be true: the user asked for a fresh start') },
+  set_model_name: { name: z.string().trim().min(1).max(120).describe('The model\'s new name') },
   look: {
-    view: z.enum(['iso', 'front', 'back', 'left', 'right', 'top', 'user']).default('iso'),
-    highlight: z.array(z.string().min(1).max(40)).max(MAX_BATCH).default([]),
+    view: z
+      .enum(['iso', 'front', 'back', 'left', 'right', 'top', 'user'])
+      .default('iso')
+      .describe('Where to look from: iso (front right, from above), front (from +z), back, left, right, top, or user (from where the user is looking)'),
+    highlight: z.array(z.string().min(1).max(40)).max(MAX_BATCH).default([]).describe('Ids of bricks to outline, such as those just placed'),
   },
-  undo: { steps: int.min(1).max(20).default(1) },
+  undo: { steps: int.min(1).max(20).default(1).describe('How many changes to take back, latest first') },
 } as const;
 
 export type ToolName = keyof typeof TOOL_INPUTS;

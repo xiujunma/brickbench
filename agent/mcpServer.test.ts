@@ -19,7 +19,44 @@ async function connect(answer: (tool: ToolName, input: unknown) => ToolOutcome) 
   return { client, calls };
 }
 
+/** Every property of a JSON Schema, at any depth, by its path. */
+function propertiesOf(schema: unknown, path = ''): { path: string; property: Record<string, unknown> }[] {
+  if (typeof schema !== 'object' || schema === null) return [];
+  const node = schema as { properties?: Record<string, unknown>; items?: unknown };
+  const own = Object.entries(node.properties ?? {}).flatMap(([name, property]) => [
+    { path: `${path}${name}`, property: property as Record<string, unknown> },
+    ...propertiesOf(property, `${path}${name}.`),
+  ]);
+  return [...own, ...propertiesOf(node.items, `${path}[].`)];
+}
+
 describe('the BrickBench MCP server', () => {
+  it('says what every argument is, at every depth', async () => {
+    const { client } = await connect(() => ({ ok: true, data: null }));
+    const { tools } = await client.listTools();
+    const undescribed = tools.flatMap((tool) =>
+      propertiesOf(tool.inputSchema)
+        .filter(({ property }) => typeof property['description'] !== 'string' || property['description'].trim() === '')
+        .map(({ path }) => `${tool.name}: ${path}`),
+    );
+    expect(undescribed).toEqual([]);
+  });
+
+  it('tells clients which tools only read, which may be repeated and which destroy, none reaching beyond BrickBench', async () => {
+    const { client } = await connect(() => ({ ok: true, data: null }));
+    const { tools } = await client.listTools();
+    const named = (hint: 'readOnlyHint' | 'idempotentHint' | 'destructiveHint') =>
+      tools
+        .filter((t) => t.annotations?.[hint] === true)
+        .map((t) => t.name)
+        .sort();
+    expect(named('readOnlyHint')).toEqual(['find_parts', 'get_model', 'list_colors', 'list_owned_parts', 'look']);
+    // the same call again changes nothing more: nothing left to remove or repaint, the same name
+    expect(named('idempotentHint')).toEqual(['clear_model', 'find_parts', 'get_model', 'list_colors', 'list_owned_parts', 'look', 'paint_bricks', 'remove_bricks', 'set_model_name']);
+    expect(named('destructiveHint')).toEqual(['clear_model', 'remove_bricks']);
+    for (const tool of tools) expect(tool.annotations?.openWorldHint).toBe(false);
+  });
+
   it('offers every build tool, with instructions on the grid', async () => {
     const { client } = await connect(() => ({ ok: true, data: null }));
     const { tools } = await client.listTools();

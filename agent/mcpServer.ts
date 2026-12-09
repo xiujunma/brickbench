@@ -10,6 +10,9 @@ export const SERVER_VERSION = '1.0.0';
 
 /** Tools that only read: clients may run them without asking. */
 const READ_ONLY: ReadonlySet<ToolName> = new Set(['get_model', 'find_parts', 'list_colors', 'list_owned_parts', 'look']);
+/** Changes that change nothing more when made again: nothing left to remove or repaint, the same name. */
+const REPEATABLE: ReadonlySet<ToolName> = new Set(['remove_bricks', 'paint_bricks', 'clear_model', 'set_model_name']);
+const DESTRUCTIVE: ReadonlySet<ToolName> = new Set(['clear_model', 'remove_bricks']);
 
 export function toCallToolResult(outcome: ToolOutcome): CallToolResult {
   if (!outcome.ok) return { content: [{ type: 'text', text: outcome.error }], isError: true };
@@ -26,7 +29,13 @@ export function createBrickBenchMcp(link: Pick<AppLink, 'call'>): McpServer {
       {
         description: TOOL_DESCRIPTIONS[name],
         inputSchema: TOOL_INPUTS[name],
-        annotations: { readOnlyHint: READ_ONLY.has(name), destructiveHint: name === 'clear_model' || name === 'remove_bricks' },
+        annotations: {
+          readOnlyHint: READ_ONLY.has(name),
+          destructiveHint: DESTRUCTIVE.has(name),
+          idempotentHint: READ_ONLY.has(name) || REPEATABLE.has(name),
+          // every tool works in the BrickBench app on this computer, nowhere else
+          openWorldHint: false,
+        },
       },
       async (input: unknown) => toCallToolResult(await link.call(name, input)),
     );
