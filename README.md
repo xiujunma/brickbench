@@ -280,6 +280,10 @@ The server finds the app through a file the app writes in its own folder, readab
 | `look` | A picture of the model from any side, or from where you are looking when you send your view, with bricks outlined if asked |
 | `set_model_name`, `undo`, `clear_model` | Rename, undo steps, or start afresh (only when you ask) |
 
+The server is listed on Glama, a directory of MCP servers:
+
+[![BrickBench's MCP server on Glama](https://glama.ai/mcp/servers/xiujunma/brickbench/badges/score.svg)](https://glama.ai/mcp/servers/xiujunma/brickbench)
+
 **Settings** (environment variables for the desktop app: open it from a terminal with them set):
 
 | Variable | What it sets |
