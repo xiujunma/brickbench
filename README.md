@@ -1,10 +1,12 @@
 # BrickBench
 
-BrickBench is a free, open-source 3D brick builder. Choose from over 17,000 parts in 68 colours and snap them together in your browser or in the desktop app, then save your model, export it to LDraw, glTF or an image, or make building instructions and a time-lapse video. Models made in BrickLink Studio, LeoCAD and other LDraw editors open too.
+BrickBench (brickbench.app) is a free, open-source 3D brick builder. Choose from over 17,000 parts in 68 colours and snap them together in your browser or in the desktop app, then save your model, export it to LDraw, glTF or an image, or make building instructions and a time-lapse video. Models made in BrickLink Studio, LeoCAD and other LDraw editors open too.
 
 Build at **[app.brickbench.app](https://app.brickbench.app)**, with nothing to install, or [download the desktop app](https://brickbench.app/download/) for macOS, Windows and Linux. The website is **[brickbench.app](https://brickbench.app)**.
 
-![The sample cottage in BrickBench](docs/screenshot.png)
+> **Which BrickBench?** This one: the free 3D brick builder at **[brickbench.app](https://brickbench.app)**. Other projects share the name — an [AI benchmark for agentic brick design](https://www.brickben.ch) and a [map editor for TT Games' LEGO games](https://brickbench.opengg.dev) — but this is the builder.
+
+[![BrickBench building the garden cottage, brick by brick, while the camera circles the model](docs/demo.gif)](https://brickbench.app)
 
 ## Features
 

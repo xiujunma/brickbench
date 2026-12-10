@@ -39,8 +39,10 @@ describe('the browser app’s shell', () => {
 });
 
 describe('the README', () => {
-  it('opens with the site’s own definition and numbers', () => {
-    expect(README).toContain(`\n${DEFINITION}. Choose from over ${thousands(FACTS.allParts)} parts in ${FACTS.colours} colours`);
+  it('opens with the site’s own definition, paired with the site’s address, and numbers', () => {
+    const paired = DEFINITION.replace('BrickBench', 'BrickBench (brickbench.app)');
+    expect(README).toContain(`\n${paired}. Choose from over ${thousands(FACTS.allParts)} parts in ${FACTS.colours} colours`);
+    expect(README).toContain('**Which BrickBench?**');
   });
 
   it('says accounts and the gallery are not at the hosted app, while its host has none', () => {

@@ -25,7 +25,7 @@ export function AboutDialog() {
   return (
     <Dialog id="about" title="About BrickBench" open={isOpen} onClose={() => close('about')}>
       <div className="about">
-        <p className="about-lead">A workshop for building with bricks, in your browser or as a desktop app. Free software under the MIT licence.</p>
+        <p className="about-lead">BrickBench (brickbench.app) is a free, open-source 3D brick builder, in your browser or as a desktop app, under the MIT licence.</p>
         <section aria-labelledby="about-privacy">
           <h3 id="about-privacy">Your models stay with you</h3>
           <ul>
