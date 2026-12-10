@@ -52,7 +52,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "44.10.2",
     "electron-builder": "26.18.0",
-    "fast-png": "^6.4.0",
+    "fast-png": "^8.0.0",
     "typescript": "6.0.3",
     "vite": "^8.3.7"
   },
