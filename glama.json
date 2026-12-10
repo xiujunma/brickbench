@@ -1,4 +1,12 @@
 {
   "$schema": "https://glama.ai/mcp/schemas/server.json",
-  "maintainers": ["xiujunma"]
+  "maintainers": ["xiujunma"],
+  "relatedServers": [
+    "dend/brick-mcp-app",
+    "AIKUSAN/blockwright-mcp",
+    "BarnieBarnie/schematic-architect",
+    "cheewee2000/cadgang",
+    "zombico/mojulo",
+    "arindhimar/UIWeaver-MCP"
+  ]
 }
