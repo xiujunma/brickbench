@@ -103,7 +103,7 @@ afterAll(async () => {
 
 describe('the built site', () => {
   it('has every page, and the files hosts, browsers and crawlers ask for', () => {
-    for (const file of ['index.html', 'features/index.html', 'agents/index.html', 'download/index.html', 'privacy/index.html', '404.html']) {
+    for (const file of ['index.html', 'features/index.html', 'open-files/index.html', 'agents/index.html', 'download/index.html', 'privacy/index.html', '404.html']) {
       expect(beforeFiles).toContain(file);
     }
     for (const file of ['_headers', 'robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.svg', 'apple-touch-icon.png', 'og.jpg']) expect(beforeFiles).toContain(file);
@@ -314,6 +314,37 @@ describe('the built site', () => {
       expect(page.description.length, page.description).toBeLessThanOrEqual(160);
       expect(page.title, page.path).toContain('BrickBench');
     }
+  });
+});
+
+describe('opening Studio and LDraw files', () => {
+  it('has a page for it, with the app’s own menu names', async () => {
+    const markup = await readFile(join(before, 'open-files/index.html'), 'utf8');
+    expect(markup).toContain('<h1 class="display">Open BrickLink Studio and LDraw files in your browser.</h1>');
+    expect(markup).toContain('File › Open…');
+    expect(markup).toContain('File › Export › LDraw model (.ldr)');
+    expect(markup).toContain('What came in');
+    expect(markup).toContain('href="https://library.ldraw.org/omr"');
+    expect(sitemap(PAGES)).toContain(`<loc>${SITE_URL}/open-files/</loc>`);
+  });
+
+  it('answers the questions people ask on the home page, in plain text', async () => {
+    const home = await readFile(join(before, 'index.html'), 'utf8');
+    expect(home).toContain('<h2 id="faq-heading">Questions, answered.</h2>');
+    for (const question of [
+      'What is BrickBench?',
+      'Is BrickBench free?',
+      'Can BrickBench open BrickLink Studio files?',
+      'Does BrickBench run on Linux?',
+      'Can BrickBench make building instructions?',
+      'Which AI agents can build in BrickBench?',
+      'Does BrickBench have an MCP server?',
+      'Which BrickBench is this?',
+    ]) {
+      expect(home).toContain(`<h3>${question}</h3>`);
+    }
+    // Google stopped showing FAQ rich results on 7 May 2026, so the answers are plain text
+    expect(home).not.toContain('FAQPage');
   });
 });
 

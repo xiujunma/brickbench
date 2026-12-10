@@ -598,7 +598,8 @@ strong {
 .feature + .feature:not(.band-night, .band-sheet),
 .more,
 .geometry,
-.open {
+.open,
+.faq {
   border-top: 1px solid var(--line);
 }
 

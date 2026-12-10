@@ -172,6 +172,7 @@ ${sectionNav('On this page', [
         </tbody>
       </table>
     </div>
+    <p><a class="text-link" href="/open-files/">How to open a Studio or LDraw file</a></p>
   </div>
 </section>
 

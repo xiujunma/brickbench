@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { ANALYTICS_ID } from '../site/lib/config';
 
-const PAGES = ['/', '/features/', '/agents/', '/download/', '/privacy/'];
+const PAGES = ['/', '/features/', '/open-files/', '/agents/', '/download/', '/privacy/'];
 
 /** Fails the test on anything the page logs as an error, a broken security policy among them. */
 function watchConsole(page: Page): string[] {
@@ -241,6 +241,13 @@ test.describe('every page', () => {
 });
 
 test.describe('the home page', () => {
+  test('answers the questions people ask, with a link to opening files', async ({ page }) => {
+    await page.goto('/');
+    const faq = page.locator('#faq');
+    await expect(faq.getByRole('heading', { name: 'Questions, answered.' })).toBeVisible();
+    await expect(faq.locator('a[href="/open-files/"]').first()).toBeVisible();
+  });
+
   test('leads into the app, and to the desktop app before its first release', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('.hero');

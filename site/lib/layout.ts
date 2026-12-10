@@ -93,10 +93,12 @@ function footer(context: SiteContext): Html {
       ${column('BrickBench', [
         [context.appUrl, 'Build in your browser'],
         ['/features/', 'Features'],
+        ['/open-files/', 'Open Studio files'],
         ['/agents/', 'AI agents'],
         ['/download/', 'Download'],
       ])}
       ${column('Learn', [
+        ['/#faq', 'Questions and answers'],
         [readme('getting-started'), 'Run it from source'],
         [readme('controls'), 'Mouse and keys'],
         [PATTERNS_URL, 'Part patterns'],

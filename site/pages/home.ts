@@ -1,5 +1,5 @@
 import { buildButton, button, downloadButton, FIGURE_SIZES, picture, type SiteContext } from '../lib/components';
-import { ABOUT, DEFINITION, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
+import { ABOUT, DEFINITION, LICENCE_URL, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
 import { brickDrawing } from '../lib/drawing';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
@@ -22,8 +22,44 @@ const MORE: readonly (readonly [string, string, string])[] = [
   ],
   ['/features/#building', 'Sideways, upside down and plugged in', 'Build on studs on a part’s side, hang parts underneath, push pins into holes and click hinges together.'],
   ['/features/#your-parts', 'The parts you own', 'Add your sets from Rebrickable or BrickLink and see how many of each part you have left as you build.'],
-  ['/features/#files', 'Files in and out', 'Open LDraw and BrickLink Studio files. Save LDraw, glTF for Blender, pictures and parts lists.'],
+  ['/open-files/', 'Open Studio and LDraw files', 'Open BrickLink Studio .io files and LDraw models in your browser, then save LDraw, glTF for Blender, pictures and parts lists.'],
   ['/download/', 'A desktop app', 'For macOS, Windows and Linux, with the parts library inside, so it works offline.'],
+];
+
+/** What people ask before they start, answered plainly and linked to the page that says more. */
+const FAQ: readonly (readonly [string, Html])[] = [
+  [
+    'What is BrickBench?',
+    html`${DEFINITION}. Build models from over ${thousands(FACTS.allParts)} parts in ${FACTS.colours} colours in your browser or in the desktop app for macOS, Windows and Linux, then make <a href="/features/#instructions">building instructions</a>, <a href="/features/#time-lapse">time-lapse videos</a> and LDraw files.`,
+  ],
+  [
+    'Is BrickBench free?',
+    html`Yes. BrickBench is free and open source under the <a href="${LICENCE_URL}">MIT licence</a>. The browser app needs nothing installed and no account, and the <a href="/download/">desktop app</a> is a free download for macOS, Windows and Linux.`,
+  ],
+  [
+    'Can BrickBench open BrickLink Studio files?',
+    html`Yes. It opens BrickLink Studio (<code>.io</code>) and LDraw (<code>.ldr</code>, <code>.mpd</code>) files, and saves LDraw files that Studio, LeoCAD and LDView open. It also saves glTF for Blender, pictures, time-lapse videos and parts lists. <a href="/open-files/">How to open a file</a>`,
+  ],
+  [
+    'Does BrickBench run on Linux?',
+    html`Yes. It runs in any up-to-date browser that draws 3D (WebGL 2), and the <a href="/download/">desktop app</a> comes as a 64-bit AppImage for Linux.`,
+  ],
+  [
+    'Can BrickBench make building instructions?',
+    html`Yes. <strong>File › Building instructions</strong> makes a printable PDF booklet: a cover, the parts list, then one page per step with the new parts outlined. Steps hold 3 to 40 parts, on A4 or US Letter, up to 400 pages. <a href="/features/#instructions">How instructions work</a>`,
+  ],
+  [
+    'Which AI agents can build in BrickBench?',
+    html`In the <a href="/download/">desktop app</a>, Claude Code builds with you by default. Other coding agents connect over the Agent Client Protocol, models behind your own API key too, and local models through Ollama or LM Studio. <a href="/agents/">Every agent and setting</a>`,
+  ],
+  [
+    'Does BrickBench have an MCP server?',
+    html`Yes. The desktop app runs its own MCP server, so Claude Code or any other MCP client can build in your model while you watch. It offers tools such as <code>find_parts</code>, <code>place_bricks</code>, <code>paint_bricks</code> and <code>look</code>, and no shell or files. One undo takes back a whole request. <a href="/agents/#tools">The tools agents get</a>`,
+  ],
+  [
+    'Which BrickBench is this?',
+    html`This is BrickBench, the 3D brick builder at brickbench.app. Other projects share the name: an AI benchmark for agentic brick design and a map editor for LEGO video games. <a href="/features/">What this one does</a>`,
+  ],
 ];
 
 /** The two screenshots' descriptions, said once for the pictures and for the structured data. */
@@ -167,6 +203,18 @@ function body(context: SiteContext): Html {
     <div class="release-note">
       <h3>Which version?</h3>
       ${release(context)}
+    </div>
+  </div>
+</section>
+
+<section class="feature faq" id="faq" aria-labelledby="faq-heading">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="faq-heading">Questions, answered.</h2>
+      <p class="lede">What people ask before they start. Each answer links to the page that says more.</p>
+    </div>
+    <div class="rows">
+      ${FAQ.map(([question, answer]) => html`<div class="row"><h3>${question}</h3><p>${answer}</p></div>`)}
     </div>
   </div>
 </section>
