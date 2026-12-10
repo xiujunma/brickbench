@@ -203,11 +203,12 @@ describe('the built site', () => {
       // data-nosnippet: search engines that run the script see the banner first, and must not quote it
       expect(banner).toContain('<section class="consent" id="consent" aria-labelledby="consent-title" tabindex="-1" data-nosnippet hidden>');
       expect(banner).toContain('<h2 id="consent-title">Cookies on brickbench.app</h2>');
-      // rejecting looks and works as accepting does; on a phone each shows its first word, which starts its name
+      // rejecting looks and works as accepting does; on a phone each shows its first word, which starts its name,
+      // and hides the rest
       const answers = [...banner.matchAll(/<button type="button" class="([^"]+)" data-consent="(granted|denied)">(.*?)<\/button>/g)];
-      expect(answers.map(([, , choice, label = '']) => [choice, label.replace(/<[^>]+>/g, '')])).toEqual([
-        ['granted', 'Accept analytics cookies'],
-        ['denied', 'Reject analytics cookies'],
+      expect(answers.map(([, , choice, label]) => [choice, label])).toEqual([
+        ['granted', '<span>Accept<span class="consent-long"> analytics cookies</span></span>'],
+        ['denied', '<span>Reject<span class="consent-long"> analytics cookies</span></span>'],
       ]);
       expect(new Set(answers.map(([, className]) => className)).size).toBe(1);
       expect(markup).toContain('data-consent-open hidden>Cookie settings</button>');
