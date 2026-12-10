@@ -55,5 +55,16 @@
     "fast-png": "^6.4.0",
     "typescript": "6.0.3",
     "vite": "^8.3.7"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "dompurify": "^3.5.1",
+    "tar": "^8.1.6",
+    "app-builder-lib": {
+      "minimatch": "^11.0.12"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.12"
+    }
   }
 }
