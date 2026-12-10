@@ -1,5 +1,5 @@
 import { buildButton, button, downloadButton, FIGURE_SIZES, picture, type SiteContext } from '../lib/components';
-import { ABOUT, DEFINITION, LICENCE_URL, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../lib/config';
+import { ABOUT, DEFINITION, LICENCE_URL, NEW_ISSUE_URL, REPO_URL, SITE_URL, X_URL } from '../lib/config';
 import { brickDrawing } from '../lib/drawing';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
@@ -265,7 +265,7 @@ function softwareNode(context: SiteContext): JsonLd {
     isAccessibleForFree: true,
     license: 'https://opensource.org/licenses/MIT',
     offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
-    sameAs: [REPO_URL],
+    sameAs: [REPO_URL, X_URL],
     publisher: { '@id': ORGANIZATION_ID },
   };
 }
@@ -284,7 +284,7 @@ function organizationNode(): JsonLd {
     description: ABOUT,
     url: `${SITE_URL}/`,
     logo: `${SITE_URL}/apple-touch-icon.png`,
-    sameAs: [REPO_URL],
+    sameAs: [REPO_URL, X_URL],
   };
 }
 

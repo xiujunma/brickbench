@@ -11,7 +11,7 @@ import { checksumCommand } from '../pages/download';
 import { PRIVACY_CHANGED } from '../pages/privacy';
 import { AGENT_DESTINATIONS } from '../pages/shared';
 import { buildSite, llmsTxt, robots, sitemap } from './build';
-import { ABOUT, ANALYTICS_ID, APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, INSTALLERS_SIGNED, RELEASES_URL, REPO_URL, SITE_URL } from './config';
+import { ABOUT, ANALYTICS_ID, APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, INSTALLERS_SIGNED, RELEASES_URL, REPO_URL, SITE_URL, X_URL } from './config';
 import { downloadsFrom, longDate, type Downloads } from './release';
 
 const SITE_DIR = resolve(import.meta.dir, '..');
@@ -219,6 +219,7 @@ describe('the built site', () => {
     for (const page of PAGES) {
       const markup = await readFile(join(before, page.file), 'utf8');
       expect(markup, page.path).toContain(`<a href="${REPO_URL}#getting-started">Run it from source</a>`);
+      expect(markup, page.path).toContain(`<a href="${X_URL}">Follow on X</a>`);
       const legal = /<p class="footer-legal">(.*?)<\/p>/s.exec(markup)?.[1] ?? '';
       expect(legal, page.path).toContain('<a href="https://www.ldraw.org">LDraw</a> Parts Library');
       expect(legal).toContain('<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (older parts <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>)');
@@ -273,12 +274,13 @@ describe('the built site', () => {
       expect(software['installUrl']).toBe(out === before ? DEFAULT_APP_URL : 'https://brickbench.app/app');
       expect(software['offers']).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'USD' });
       expect(String(software['description'])).toStartWith(DEFINITION);
-      expect(software['sameAs']).toEqual([REPO_URL]);
+      expect(software['sameAs']).toEqual([REPO_URL, X_URL]);
       // the release's version only once there is a release
       expect(software['softwareVersion']).toBe(released ? '0.2.0' : undefined);
       expect(byType.get('WebSite')?.['name']).toBe('BrickBench');
       // the publisher in the footer's words
       expect(byType.get('Organization')?.['description']).toBe(ABOUT);
+      expect(byType.get('Organization')?.['sameAs']).toEqual([REPO_URL, X_URL]);
       expect(byType.get('WebSite')?.['url']).toBe(`${SITE_URL}/`);
       // every id is unique, every reference names an id that exists, and every address is absolute
       const ids = new Set(nodes.map((node) => node['@id']));

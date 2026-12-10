@@ -1,6 +1,6 @@
 /** The frame every page shares: the document head, the header and the footer. */
 import { brandMark, buildButton, icon, type SiteContext } from './components';
-import { ABOUT, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL } from './config';
+import { ABOUT, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL, X_URL } from './config';
 import { html, raw, type Html } from './html';
 
 export type NavKey = 'features' | 'agents' | 'download';
@@ -106,6 +106,7 @@ function footer(context: SiteContext): Html {
       ])}
       ${column('Project', [
         [REPO_URL, 'Source on GitHub'],
+        [X_URL, 'Follow on X'],
         [ISSUES_URL, 'Report a problem'],
         [LICENCE_URL, 'MIT licence'],
         ['/privacy/', 'Privacy'],
