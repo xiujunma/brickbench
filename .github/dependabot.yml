@@ -13,6 +13,16 @@ updates:
       minor-and-patch:
         patterns: ['*']
         update-types: ['minor', 'patch']
+    ignore:
+      # Photo stills use the WebGL path tracer, which three-gpu-pathtracer removed
+      # in 0.0.29 (only a WebGPU one is left), so it stays at 0.0.28 until stills
+      # move to WebGPU. three-mesh-bvh is there only for the path tracer.
+      - dependency-name: three-gpu-pathtracer
+      - dependency-name: three-mesh-bvh
+      # TypeScript is here only so the editor's language server has a tsserver.js
+      # (bun check does the type checking), and TypeScript 7 doesn't ship one.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
