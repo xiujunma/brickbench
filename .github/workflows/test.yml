@@ -89,7 +89,7 @@ jobs:
     name: Deploy to Cloudflare Pages
     needs: [unit, browser]
     # off until the site is set up: a CLOUDFLARE_PROJECT repository variable, and the
-    # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets (README › Hosting)
+    # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets (docs/hosting.md › The app)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_PROJECT != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30

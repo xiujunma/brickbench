@@ -1,7 +1,7 @@
 name: Website
 
 # brickbench.app, built from site/ (`bun run site`): checked when a change touches it, and
-# deployed to its own Cloudflare Pages project once that is set up (README › The website).
+# deployed to its own Cloudflare Pages project once that is set up (docs/hosting.md › The website).
 # A published release rebuilds it too, so the download page lists the new installers.
 on:
   push:

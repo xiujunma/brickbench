@@ -1,8 +1,8 @@
 /**
  * How much one account, or one visitor, may do in a while: a count per
- * fixed window, kept in the database. Reads are left to Cloudflare (README ›
- * Accounts and the gallery suggests a rate limiting rule); these cap what
- * writes to the database.
+ * fixed window, kept in the database. Reads are left to Cloudflare
+ * (docs/hosting.md › Accounts and the gallery suggests a rate limiting
+ * rule); these cap what writes to the database.
  */
 import type { D1Database } from './db';
 import { HttpError } from './http';

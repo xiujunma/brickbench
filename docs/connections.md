@@ -1,0 +1,72 @@
+# Connections
+
+Build a Technic pin, axle or beam, a gear or wheel, a hinge, a minifigure part, a bar or a clip at a part with a connection it fits, and it plugs in. This page says what goes where, which way a part goes on, how parts turn and swing, and where the connections come from. The [README](../README.md) covers the rest of BrickBench.
+
+## What plugs into what
+
+- **Pins and beams.** A pin goes into a hole from the side you point at, as far as it goes, and a beam onto a pin by one of its holes.
+- **Axles.** An axle goes a stud into a hole, or all of it where it is shorter, so that another axle meets it in an axle joiner. `D` pushes it half a stud further each time, as far as the hole's far face or the axle's own end (`⇧D` pulls it back). Turned with the rest of its part beyond the hole, it goes through it from the far side, its part against the far face.
+- **Gears, wheels and bushes** go onto an axle, half a stud at a time along it, and an axle joiner off its end as far as leaves a stud of the joiner on, for another axle to go into the rest.
+- **Hinges.** A click hinge's finger goes into its fork, and an older hinge plate's two fingers between another's three. A hinge brick's top goes onto its base, and a hinge plate's top onto the base it swivels on. The two plates of a folding 2 × 5 or 2 × 9 hinge plate go together, and so do the two halves of a 1 × 8 hinge brick, end to end.
+- **Turntables.** A turntable's top goes onto its base. A round plate, a round brick or a gear plate goes by the snap in the middle of its underside onto a flat turntable base, 4 × 4 or 2 × 2, or onto the socket that clips into a container lid's side, where it turns.
+- **Roofs, canopies and panels.** A car roof, a canopy or a hinged panel goes by the four fingers along its edge onto the five of its holder.
+- **Control sticks** go into their base.
+- **Minifigures.** A torso goes onto its hips, a head on the neck, an arm at a shoulder, a hand at a wrist, legs on the hips.
+- **Bars and clips.** A bar goes into a clip, a minifigure's hand or a Friends figure's. A bar, or a part that is little more than one (a lightsaber blade, a spear, a sword by its hilt), goes down an open stud by the free end of its shaft. A clip goes along a bar, as a droid's head, arms and legs go onto its torso.
+
+Parts that only have a bar on them, such as a plate with a handle, still stack on an open stud.
+
+## Which way a part goes on
+
+A part with more than one connection that fits goes on by the one that leaves it best placed, judged in this order:
+
+1. a way it can be built, inside the build area and not into the ground (an arm on a torso standing on the baseplate is held out level, not hung into it);
+2. the most of its connections plugged in;
+3. standing most upright;
+4. clearest of the part it goes onto.
+
+A part with a clip at each end goes onto a bar that sticks out of its part by the clip LDraw draws it about: a droid's arm goes onto a droid's shoulder by its own shoulder's clip, hanging from it.
+
+`C` plugs it in by another of its connections instead (`⇧C` back): a beam onto a pin by its middle hole, not an end one, or a droid's arm by its hand's clip. The status bar says which of how many ways the preview shows.
+
+- **Alike connections count once.** Connections that the part's whole shape makes alike count as one way, since by either it stands the same however `R` and `T` turn it: a pin goes into a hole by either of its two ends, a beam onto a pin by the hole at either end. The library build tells them by turning the part's mesh, colours and all, onto itself, so a shock absorber's two ends, or the end holes of a beam printed at one end, are two ways.
+- **Slanted connections.** At a connection that runs at a slant to the grid, such as a minifigure hand's clip, `R`'s quarter turns by one alike connection are not those by the other, so there each is a way of its own.
+
+## Room on a connection
+
+- A connection takes what it has room for and no more: a second beam goes onto a long pin against the first, a bush along an axle to the nearest place clear of what is on it, an axle into a hole no further than the pin already in it.
+- Where nothing more fits (a hole a pin fills, a neck with a head on it, a clip with a bar in it) the preview turns red.
+- A hinge or a turntable that is put together is a brick like any other: a second top does not go into it, and builds on it or beside it.
+- One half of a hinge or a turntable goes onto the other the way LDraw's own assembled one has them, turned as the half already there is, whether that stands, lies on its side or hangs upside down: a hinge brick's top closed on its base, a car roof lying on from its holder, a canopy hanging from it.
+- A ready-made assembly from the library (a complete hinge brick or turntable, a torso with its arms on) is one part: the joints inside it are taken, so parts stack on it as on any other.
+
+## Turning and swinging
+
+- `R` turns the part a quarter turn about the connection it goes on by, and `T` turns it over.
+- Select parts hanging on a hinge, turntable, pin, axle or bar, or a minifigure's head, arm, hand or leg, and `R` swings them 15° about it (`⇧R` back), as far as the ground and the build area let it.
+- `R` lifts whatever hangs to one side of a hinge (a car roof or a canopy, a plate on a click hinge, the top of a folding hinge plate), whichever way round it faces; a part turned over with `T` swings the other way. A part that ends in a hinge counts as round about it, so one lying on the baseplate lifts off it.
+- Parts held by an axle in an axle hole, or on two lines at once, can't swing, and a brick standing on the baseplate or on another brick's studs turns on the grid as it always has, whatever is plugged into it.
+- Parts plugged together or at an angle are placed exactly and don't collide, though none goes into the very box another stands in, and parts build on their studs at whatever angle they stand.
+
+## What a part's own shape leaves free
+
+Each part's mesh shows where its connections are free:
+
+- **A bar takes a clip** only where nothing of its part wraps round it or closes round it: a handle between the posts it runs through and either side of a ring on it, a blade out of its hilt, a piston rod out of its cylinder. In a ready-made assembly it takes one on what its own clips and hands leave free of the bar, if that is as long as a plate's clip or longer (a droid's neck with its head on leaves none).
+- **A clip takes a bar** only where nothing of its part is in it already: a rider's hands on a scooter's handlebars, a screwdriver in a figure's hand.
+- **An axle takes a part** only where nothing of its part holds it, as its mesh shows all round it or a hole of its own it runs through does: either side of a stop on it or of the rings on a stick's shaft, a motor's shaft out of its bearing, a piston rod out of its cap. In a ready-made assembly it takes none where its own wheels or arms are on it (a battery box car's axles, a Bigfig's shoulders).
+- **So a part goes off an axle's end** only where its part holds nothing there: a wheel on the short end of an axle with a stop goes against the stop, off the free end, and that end of the axle goes into a hole no further than the stop.
+- **An axle LDraw draws in pieces** a notch apart, as the 2L axle, or a rib apart, as the flexible axles, is one axle.
+
+## Where the connections come from
+
+The connections come from the LDraw library:
+
+- **Technic connections, click hinges, older hinge plates' fingers and the snaps under round plates:** from the primitives LDraw draws them with.
+- **The pivots of hinge bricks, swivelling and folding hinge plates, turntables, car roofs and canopies with their holders, control sticks and 1 × 8 hinge bricks:** from where their parts' round surfaces are centred, and where LDraw's own assembled ones put their halves.
+- **Minifigure joints:** from the files every torso, head, hips, leg, arm and hand is drawn from, placed where LDraw's own assembled minifigures put them.
+- **Clips, handles and open studs:** from their primitives.
+- **Bars, and the clips LDraw draws without a primitive:** from their shape: a whole cylinder of a bar's 3.18 mm, open or closed at one end as a whip or a cutlass's grip is, and five eighths of one, inside out.
+- **Clips their shape alone does not tell:** set by hand on their parts and checked against their meshes (the hands of Friends figures, a skateboard's wheel clips, a cannon's base, a conveyor belt's frame, a samurai's helmet, a chain tread's links).
+
+7,809 of the library's parts have connections, most of its Technic parts, wheels and minifigure parts among them. [The LDraw parts library](ldraw-library.md#studs-and-connections) says how the library build finds them, and the README lists [what isn't done yet](../README.md#not-done-yet).

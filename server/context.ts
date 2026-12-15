@@ -3,7 +3,7 @@ import type { D1Database } from './db';
 import { HttpError } from './http';
 import { sessionAccount, type Account } from './sessions';
 
-/** The site's settings: Cloudflare Pages bindings, variables and secrets (README › Accounts and the gallery). */
+/** The site's settings: Cloudflare Pages bindings, variables and secrets (docs/hosting.md › Accounts and the gallery). */
 export interface Env {
   readonly DB: D1Database;
   readonly GITHUB_CLIENT_ID?: string;
