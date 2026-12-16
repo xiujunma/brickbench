@@ -504,6 +504,44 @@ test.describe('Technic, hinges and minifigures', () => {
     expect(Math.abs(bar?.m?.[7] ?? 0)).toBeCloseTo(1, 6);
   });
 
+  test('puts a Friends figure together: a torso on its hips, a head on its neck, an arm at a shoulder', async ({ page }) => {
+    // starts the editor and searches the library four times
+    test.slow();
+    await freshEditor(page);
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await expect(page.locator('#library-category')).toBeVisible();
+
+    // a Friends figure's hips and legs, standing on the baseplate
+    await chooseLibraryPart(page, '19193');
+    const centre = await viewportCentre(page);
+    await page.mouse.click(centre.x, centre.y);
+    await expect(counts(page)).toHaveText('1 brick');
+    const hips = (await savedBricks(page, 1))[0];
+
+    // a Friends torso goes on by its waist, its bottom where the hips' joint is, 2.94 studs (7.35 plates) up them
+    await chooseLibraryPart(page, '92241');
+    const onHips = await plugNear(page, centre, /Y\s*7\.35(?![\d.])/, 1);
+    expect(onHips).not.toBeNull();
+    const torso = (await savedBricks(page, 2))[1];
+    expect(torso?.partId).toBe('ldraw:92241');
+    // centred on the hips, which are two studs wide to the torso's one
+    expect((torso?.x ?? 0) - (hips?.x ?? 0)).toBeCloseTo(0.5, 6);
+
+    // a head on its neck: the neck's joint 1.815 studs up the torso, the head's 0.5845 up the head
+    await chooseLibraryPart(page, '92198p10');
+    const onNeck = await plugNear(page, onHips ?? centre, /Y\s*10\.426(?![\d.])/, 2);
+    expect(onNeck).not.toBeNull();
+    const head = (await savedBricks(page, 3))[2];
+    expect(head?.partId).toBe('ldraw:92198p10');
+    expect((head?.x ?? 0) - (torso?.x ?? 0)).toBeCloseTo(0, 6);
+
+    // an arm at a shoulder: the shoulder's joint 0.9 studs up the torso, the arm's 1.6035 up the arm
+    await chooseLibraryPart(page, '92244');
+    const atShoulder = await plugNear(page, onHips ?? centre, /Y\s*5\.591(?![\d.])/, 3);
+    expect(atShoulder).not.toBeNull();
+    expect((await savedBricks(page, 4))[3]?.partId).toBe('ldraw:92244');
+  });
+
   test('stands a bar in a round plate’s open stud', async ({ page }) => {
     // starts the editor and searches the library twice
     test.slow();

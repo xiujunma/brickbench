@@ -1,10 +1,15 @@
 /**
  * A payload as it is held to plug it in by its connections (see
- * attachToConnector): its parts, each with its connections, numbered on
- * from those of the parts before it, and which of them are free, plugged
- * into none of the payload's other parts; where each part is among the
- * others; and the shape they make together, which tells whether the
- * payload is little more than a bar or a hole, or reaches past one's end.
+ * attachToConnector): its parts, each with the connections it plugs in by,
+ * numbered on from those of the parts before it, and which of them are
+ * free, plugged into none of the payload's other parts; where each part is
+ * among the others; and the shape they make together, which tells whether
+ * the payload is little more than a bar or a hole, or reaches past one's
+ * end. A pin, axle or bar that another of its parts holds a stretch of, or
+ * a hole one goes part of the way through, plugs in by each stretch left
+ * long enough, the longest first, as a connection of its own: an axle with
+ * a gear on it goes into a hole by the axle beside the gear, or by the stub
+ * beyond it as C chooses, never with the gear in the hole.
  *
  * A part on its own is held in its own frame, however the payload has it
  * turned: R and T turn it from the way it fits best (ConnectTurn). Parts
@@ -12,12 +17,12 @@
  * one about whichever of their free connections plugs them in.
  */
 import { LDU_PER_UNIT, PLATE_HEIGHT, type Vec3 } from '../grid';
-import { engaged, placeConnector } from '../model/connections';
+import { along, engaged, placeConnector, stretchOn } from '../model/connections';
 import { brickCellBox, brickOrigin, brickTurn, placeLoose } from '../model/geometry';
 import { multiplyTurns, rotateBy, transposeTurn, turnOf, type Turn } from '../orientation';
 import type { Connector, PartDef, PartLookup } from '../parts/types';
 import type { Payload, PayloadBrick } from './payload';
-import { IDENTITY, minus, shapeOf, type Shape } from './seating';
+import { IDENTITY, length, minus, shapeOf, type Shape } from './seating';
 
 /** A box in the world, or in a payload's frame: its least and greatest corners, in world units. */
 export interface Span {
@@ -29,18 +34,26 @@ export interface Span {
 export interface HeldPart {
   readonly brick: PayloadBrick;
   readonly part: PartDef;
-  /** Its connections as its part has them, in its own frame ... */
+  /**
+   * The connections it plugs in by, in its own frame: its part's, but for
+   * a pin, axle or bar, or a hole one goes through, that the payload's
+   * other parts hold a stretch of, which plugs in by each stretch they
+   * leave free, cut to it, the best first (see freeStretches) ...
+   */
   readonly plugs: readonly Connector[];
   /** ... and in the frame the payload is held in. */
   readonly framed: readonly Connector[];
+  /** For each, which of its part's connections it is, or is a stretch of. */
+  readonly of: readonly number[];
   /** The number its first connection has among the payload's: those of the parts before it come first. */
   readonly first: number;
-  /** For each of its connections, whether it is free: plugged into none of the payload's other parts. */
+  /** For each, whether it is free: a stretch the others leave, or a connection none of them is plugged into. */
   readonly free: readonly boolean[];
   /**
    * Where its origin is in the payload's frame (world units), how it is
-   * turned there, and the box it takes there: its cells, and its shape
-   * where that reaches past them, as a part's connection sticking out may.
+   * turned there, and the box it takes there: its cells, its shape where
+   * that reaches past them, and its connections where they stick out of
+   * both, as the open stud on a bracket's side does.
    */
   readonly origin: Vec3;
   readonly turn: Turn;
@@ -71,6 +84,18 @@ export interface Motion {
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 /** How near two parts' boxes must come for a connection of one to be in one of the other's, in world units: a connection at a face lies on it. */
 const TOUCH = 0.05;
+/** The connections another part may hold a stretch of and leave the rest to plug in by: pins, axles and bars, and the holes they go through. */
+const RODS: readonly string[] = ['pin', 'axle', 'bar', 'pinhole', 'axlehole'];
+/** How long a stretch of one must be left to plug in by, in studs: less is the play parts have along each other, or too little to hold. */
+const LEAST_FREE = 0.25;
+/** How near in length two stretches are to count as as long as each other, in studs: what rounding leaves. */
+const AS_LONG = 1e-6;
+
+/** A stretch of a connection's line, from and to where along its axis from its middle, in world units. */
+export interface Interval {
+  readonly from: number;
+  readonly to: number;
+}
 
 function plus(a: Vec3, b: Vec3): Vec3 {
   return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
@@ -109,35 +134,37 @@ function holdAlone(brick: PayloadBrick, part: PartDef): Holding {
   const plugs = part.connectors ?? [];
   const shape = shapeOf(part);
   const span = spanOf(shape);
-  return { parts: [{ brick, part, plugs, framed: plugs, first: 0, free: plugs.map(() => true), origin: ZERO, turn: IDENTITY, span }], shape, span, grab: ZERO };
+  const of = plugs.map((_, index) => index);
+  return { parts: [{ brick, part, plugs, framed: plugs, of, first: 0, free: plugs.map(() => true), origin: ZERO, turn: IDENTITY, span }], shape, span, grab: ZERO };
 }
+
+/** A part held among others, before the connections the others take are cut from its own. */
+type Unfreed = Omit<HeldPart, 'of' | 'first' | 'free'>;
 
 /** Parts held together, as the payload has them. */
 function holdTogether(known: readonly { readonly brick: PayloadBrick; readonly part: PartDef }[], payload: Payload, lookup: PartLookup): Holding {
-  const firsts: number[] = [];
-  let count = 0;
-  for (const { part } of known) {
-    firsts.push(count);
-    count += part.connectors?.length ?? 0;
-  }
-  const placed = known.map(({ brick, part }, index) => {
+  const grab = { x: payload.grab.x, y: payload.grab.y * PLATE_HEIGHT, z: payload.grab.z };
+  const placed = known.map(({ brick, part }) => {
     // where it is exactly: a brick on the grid stands on whole LDraw units in the world, but not where the payload's corner is a loose part's
     const exact = brick.m ? brick : { ...brick, m: turnOf(brick.r) };
     const origin = brickOrigin(exact, lookup);
     const turn = brickTurn(exact);
     const plugs = part.connectors ?? [];
+    const framed = plugs.map((plug) => placeConnector(plug, origin, turn));
     const box = brickCellBox(exact, lookup);
     const corners = shapeOf(part).map((corner) => plus(origin, rotateBy(turn, corner)));
-    const span = unionOf(spanOf(corners), { min: { x: box.x0, y: box.y0 * PLATE_HEIGHT, z: box.z0 }, max: { x: box.x1, y: box.y1 * PLATE_HEIGHT, z: box.z1 } });
-    return { brick, part, plugs, framed: plugs.map((plug) => placeConnector(plug, origin, turn)), first: firsts[index] ?? 0, origin, turn, span, corners };
+    const span = unionOf(spanOf([...corners, ...endsOf(framed)]), { min: { x: box.x0, y: box.y0 * PLATE_HEIGHT, z: box.z0 }, max: { x: box.x1, y: box.y1 * PLATE_HEIGHT, z: box.z1 } });
+    return { brick, part, plugs, framed, origin, turn, span, corners };
   });
-  const free = freeOf(placed);
-  return {
-    parts: placed.map(({ corners: _, ...held }, index) => ({ ...held, free: free[index] ?? [] })),
-    shape: placed.flatMap(({ corners }) => corners),
-    span: placed.map(({ span }) => span).reduce(unionOf),
-    grab: { x: payload.grab.x, y: payload.grab.y * PLATE_HEIGHT, z: payload.grab.z },
-  };
+  const taken = takenOf(placed);
+  const parts: HeldPart[] = [];
+  let first = 0;
+  placed.forEach(({ corners: _, ...held }, index) => {
+    const part = freed(held, taken[index] ?? [], grab, first);
+    parts.push(part);
+    first += part.plugs.length;
+  });
+  return { parts, shape: placed.flatMap(({ corners }) => corners), span: placed.map(({ span }) => span).reduce(unionOf), grab };
 }
 
 /** The box two boxes take together. */
@@ -146,6 +173,11 @@ export function unionOf(a: Span, b: Span): Span {
     min: { x: Math.min(a.min.x, b.min.x), y: Math.min(a.min.y, b.min.y), z: Math.min(a.min.z, b.min.z) },
     max: { x: Math.max(a.max.x, b.max.x), y: Math.max(a.max.y, b.max.y), z: Math.max(a.max.z, b.max.z) },
   };
+}
+
+/** The ends of connections, which may stick out of their part's shape and cells. */
+export function endsOf(connectors: readonly Pick<Connector, 'at' | 'axis' | 'length'>[]): Vec3[] {
+  return connectors.flatMap(({ at, axis, length }) => [along(at, axis, length / 2), along(at, axis, -length / 2)]);
 }
 
 export function spanOf(corners: Shape): Span {
@@ -168,12 +200,13 @@ export function touching(a: Span, b: Span): boolean {
 }
 
 /**
- * For each part, for each of its connections, whether it is free: plugged
- * into none of the other parts'. Only parts whose boxes meet are matched,
- * found by where their boxes start along x, so a big group is quick.
+ * For each part, for each of its connections, the stretches of it the
+ * other parts' connections plugged into it take. Only parts whose boxes
+ * meet are matched, found by where their boxes start along x, so a big
+ * group is quick.
  */
-function freeOf(parts: readonly { readonly framed: readonly Connector[]; readonly span: Span }[]): boolean[][] {
-  const used = parts.map(({ framed }) => framed.map(() => false));
+function takenOf(parts: readonly { readonly framed: readonly Connector[]; readonly span: Span }[]): Interval[][][] {
+  const taken = parts.map(({ framed }) => framed.map((): Interval[] => []));
   const order = parts.flatMap((part, index) => (part.framed.length > 0 ? [{ part, index }] : [])).sort((a, b) => a.part.span.min.x - b.part.span.min.x);
   order.forEach(({ part: a, index: i }, n) => {
     for (let m = n + 1; m < order.length; m++) {
@@ -183,13 +216,73 @@ function freeOf(parts: readonly { readonly framed: readonly Connector[]; readonl
       a.framed.forEach((mine, p) =>
         next.part.framed.forEach((theirs, q) => {
           if (!engaged(mine, theirs)) return;
-          used[i]![p] = true;
-          used[next.index]![q] = true;
+          taken[i]?.[p]?.push(stretchOn(mine, theirs));
+          taken[next.index]?.[q]?.push(stretchOn(theirs, mine));
         }),
       );
     }
   });
-  return used.map((flags) => flags.map((flag) => !flag));
+  return taken;
+}
+
+/**
+ * A part as it is held, its connections numbered on from `first`: each
+ * free where the others leave it so, one for each stretch they leave free
+ * where they take some of it, cut to it (see freeStretches); the rest as
+ * its part has them, not free.
+ */
+function freed(held: Unfreed, taken: readonly (readonly Interval[])[], grab: Vec3, first: number): HeldPart {
+  const cuts = held.framed.flatMap((framed, p) => {
+    const plug = held.plugs[p];
+    if (!plug) return [];
+    const stretches = freeStretches(framed, taken[p] ?? [], grab);
+    if (stretches.length === 0) return [{ of: p, plug, framed, free: false }];
+    return stretches.map((stretch) => ({ of: p, plug: cutTo(plug, stretch), framed: cutTo(framed, stretch), free: true }));
+  });
+  return { ...held, plugs: cuts.map(({ plug }) => plug), framed: cuts.map(({ framed }) => framed), of: cuts.map(({ of }) => of), first, free: cuts.map(({ free }) => free) };
+}
+
+/**
+ * The stretches of a connection free to plug in by, best first: all of it,
+ * where none of the other parts' connections is in it; where some are, each
+ * they leave of a pin, axle or bar, or of a hole one goes through, long
+ * enough to plug in by, the longest first and, of two as long, the one
+ * nearer where the payload is held (`grab`, in the connection's frame);
+ * none otherwise.
+ */
+export function freeStretches(connector: Connector, taken: readonly Interval[], grab: Vec3): Interval[] {
+  const half = connector.length / 2;
+  if (taken.length === 0) return [{ from: -half, to: half }];
+  if (!RODS.includes(connector.kind)) return [];
+  const gaps: Interval[] = [];
+  let start = -half;
+  for (const stretch of [...taken].sort((a, b) => a.from - b.from)) {
+    gaps.push({ from: start, to: Math.min(stretch.from, half) });
+    start = Math.max(start, stretch.to);
+  }
+  gaps.push({ from: start, to: half });
+  const away = (gap: Interval): number => length(minus(along(connector.at, connector.axis, (gap.from + gap.to) / 2), grab));
+  return gaps
+    .filter((gap) => gap.to - gap.from >= LEAST_FREE)
+    .sort((a, b) => {
+      const longer = b.to - b.from - (a.to - a.from);
+      return Math.abs(longer) > AS_LONG ? longer : away(a) - away(b);
+    });
+}
+
+/** Where the middle of the whole connection a part's `index`-th plug is, or is cut from, lies in the payload's frame. */
+export function wholeMiddle(held: HeldPart, index: number): Vec3 {
+  const whole = held.part.connectors?.[held.of[index] ?? -1];
+  return whole ? placeConnector(whole, held.origin, held.turn).at : (held.framed[index]?.at ?? held.origin);
+}
+
+/** A connection cut to a stretch of it: itself, where that is all of it. */
+function cutTo(connector: Connector, stretch: Interval): Connector {
+  const half = connector.length / 2;
+  if (stretch.from <= -half && stretch.to >= half) return connector;
+  const middle = (stretch.from + stretch.to) / 2;
+  const { at, axis } = connector;
+  return { ...connector, at: { x: at.x + axis.x * middle, y: at.y + axis.y * middle, z: at.z + axis.z * middle }, length: stretch.to - stretch.from };
 }
 
 /** How the payload goes with its `anchor`-th part at `origin`, turned by `turn`. */

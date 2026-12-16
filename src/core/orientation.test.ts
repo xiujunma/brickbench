@@ -99,6 +99,20 @@ describe('orientations', () => {
 });
 
 describe('rotations at any angle', () => {
+  it('turn about an axis of any length as about the unit axis along it, and stay rotations', () => {
+    // a connection's axis a little off unit length, as one read from a file or worked out may be, and one far off it
+    for (const axis of [
+      { x: 0, y: 1.0004, z: 0 },
+      { x: 3, y: 0, z: 4 },
+    ]) {
+      const size = Math.hypot(axis.x, axis.y, axis.z);
+      const turn = turnAbout(axis, Math.PI / 3);
+      expect(isRotation(turn)).toBe(true);
+      const unitTurn = turnAbout({ x: axis.x / size, y: axis.y / size, z: axis.z / size }, Math.PI / 3);
+      turn.forEach((value, k) => expect(value).toBeCloseTo(unitTurn[k] ?? NaN, 12));
+    }
+  });
+
   it('turn about an axis, undo by their transpose, and stay rotations', () => {
     const eighth = turnAbout({ x: 0, y: 1, z: 0 }, Math.PI / 4);
     expect(isRotation(eighth)).toBe(true);

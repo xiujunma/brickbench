@@ -46,7 +46,7 @@ In the app, library parts are ordinary parts with ids like `ldraw:3001`.
 
 - **Side and bottom studs.** The index lists the studs on a part's sides and underside, where each stands and which way it faces, so parts can be built facing out from them.
 - **Technic and click hinges.** It lists the Technic and click-hinge connections LDraw's primitives draw (pin and axle holes, pins, axles, and hinges' fingers and forks), with where each runs, which way and how far, so parts plug into each other. The primitives for a hole's two faces join into one hole through the part, and an axle is told from an axle hole drawn with the same primitive by which way its surfaces face. A Technic primitive drawn more than 15% off its size (a hinge plate's small pivot is drawn with a pin's) is not taken for a Technic connection.
-- **Minifigure joints** (neck and head, waist and hips, the hips' axle and legs, shoulders and arms, wrists and hands) are set on the LDraw files every variant of those parts is drawn from (`scripts/ldraw/minifigJoints.ts`), where LDraw's own assembled minifigures put the parts, so printed torsos, heads and legs have them too.
+- **Minifigure joints** (neck and head, waist and hips, the hips' axle and legs, shoulders and arms, wrists and hands) are set on the LDraw files every variant of those parts is drawn from (`scripts/ldraw/minifigJoints.ts`), where LDraw's own assembled minifigures put the parts, so printed torsos, heads and legs have them too. So do the other arms, legs and torsos LDraw puts on classic ones (long arms and legs, wings, flippers, robot arms), heads of other moulds, by where their neck hole opens, and Friends figures' heads, arms, torsos and hips, whose joints fit only each other.
 - **Older hinge plates and turntable snaps.** The older hinge plates' fingers have primitives (`h1`, `h2`) like the click hinges', and so does the snap under a round plate, a round brick or a gear plate that turns on a flat turntable base (`stud18a`), which goes up into the ring on the base's top.
 - **Pivots.** The pivots of hinge bricks, swivelling and folding hinge plates, turntables (the rings of the flat bases among them), car roofs, canopies and hinged panels with their holders, control sticks and 1 × 8 hinge bricks are set on their parts' files (`scripts/ldraw/hingeJoints.ts`). LDraw draws both halves of most about one origin, so the pivot is the same line in both, checked against where each part's round surfaces are centred and against LDraw's assembled hinges and turntables. The way a pivot points says how its half goes onto the other at rest: the two point the same way in LDraw's assembled ones, where the second half of a 1 × 8 hinge brick is turned half round. A roof's four fingers are told from its holder's five by where along the pivot each part is drawn as a rod.
 - **Clips, handles and bars.** Clips and handles come from LDraw's clip and handle primitives, the holes bars stand in from its open-stud primitives, and bars from any whole cylinder of a bar's radius (4 LDU) and at least 8 LDU long that LDraw draws open at its ends (`4-4cyli`, `4-4cylo`), outside the cylinders studs are drawn with.
@@ -64,10 +64,10 @@ In the app, library parts are ordinary parts with ids like `ldraw:3001`.
 
 ## Checking the conversion
 
-Two opt-in tests convert real parts: one checks that every built-in part's LDraw file comes out with exactly the built-in footprint, height and origin (and is not an outdated "moved" file), the other spot-checks meshes and skipped parts:
+Opt-in tests convert real parts. One checks that every built-in part's LDraw file comes out with exactly the built-in footprint, height and origin (and is not an outdated "moved" file). Another spot-checks meshes, skipped parts and connections, and a third checks that figures go together where LDraw's own assembled ones put their parts. All their files have `verify` in the name:
 
 ```bash
-LDRAW_DIR=.ldraw-cache/ldraw bun test src/core/parts/libraryFit.verify.test.ts scripts/ldraw/library.verify.test.ts
+LDRAW_DIR=.ldraw-cache/ldraw bun test verify
 ```
 
 [Checking LDraw mappings](development.md#checking-ldraw-mappings) covers the built-in parts' LDraw numbers and origins.

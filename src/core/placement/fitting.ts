@@ -7,13 +7,13 @@
  * build area.
  */
 import { GRID_LIMIT, MAX_LAYER, PLATE_HEIGHT } from '../grid';
-import { along, dot, engaged, hasRoom, onOneLine, placeConnector, stretchOn, type Stretch, type WorldConnector } from '../model/connections';
+import { along, brickConnectors, dot, engaged, hasRoom, onOneLine, placeConnector, stretchOn, type Stretch, type WorldConnector } from '../model/connections';
 import { brickCellBox, brickOrigin, brickTurn } from '../model/geometry';
 import type { Brick } from '../model/types';
 import { rotateBy } from '../orientation';
 import { isOutOfBounds } from '../model/spatial';
 import type { Connector, PartLookup } from '../parts/types';
-import { isGroup, movedSpan, placedPart, placeOf, spanInFrame, spanOf, touching, unionOf, type Holding, type Motion, type Span } from './holding';
+import { endsOf, isGroup, movedSpan, placedPart, placeOf, spanInFrame, spanOf, touching, unionOf, type Holding, type Motion, type Span } from './holding';
 import type { PayloadBrick } from './payload';
 import { isHole, minus, shapeOf } from './seating';
 
@@ -53,13 +53,18 @@ export function spanOfBox(box: Box): Span {
   return { min: { x: box.x0, y: box.y0 * PLATE_HEIGHT, z: box.z0 }, max: { x: box.x1, y: box.y1 * PLATE_HEIGHT, z: box.z1 } };
 }
 
-/** The box a brick takes, in world units: its cells, and its shape where that reaches past them, as a connection sticking out of it may. */
-export function spanOfBrick(brick: Brick, lookup: PartLookup): Span {
+/**
+ * The box a brick takes, in world units: its cells, its shape where that
+ * reaches past them, and its connections (`connectors`, in the world, where
+ * the caller has them already) where they stick out of both.
+ */
+export function spanOfBrick(brick: Brick, lookup: PartLookup, connectors: readonly WorldConnector[] = brickConnectors(brick, lookup)): Span {
   const cells = spanOfBox(brickCellBox(brick, lookup));
   const part = lookup(brick.partId);
   if (!part) return cells;
   const [origin, turn] = [brickOrigin(brick, lookup), brickTurn(brick)];
-  return unionOf(cells, spanOf(shapeOf(part).map((corner) => along(origin, rotateBy(turn, corner), 1))));
+  const corners = shapeOf(part).map((corner) => along(origin, rotateBy(turn, corner), 1));
+  return unionOf(cells, spanOf([...corners, ...endsOf(connectors)]));
 }
 
 /**

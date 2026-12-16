@@ -509,5 +509,12 @@ function takenBy(a: FlatConnector, b: FlatConnector): boolean {
  */
 export function finishConnectors(pieces: readonly FlatConnector[]): FlatConnector[] {
   const all = allConnectors(pieces);
-  return all.filter((a) => !all.some((b) => b !== a && plugged(a, b) && takenBy(a, b)));
+  return all.filter((a) => !all.some((b) => b !== a && ((plugged(a, b) && takenBy(a, b)) || isNeckOf(a, b))));
+}
+
+/** Whether `bar` is the peg on a Friends figure's torso its head goes on, `neck` that peg's joint: a bar's size, it is no bar to hold. */
+function isNeckOf(bar: FlatConnector, neck: FlatConnector): boolean {
+  if (bar.kind !== 'bar' || neck.kind !== 'dollneck' || !coaxial(bar, neck)) return false;
+  const [b0, b1] = span(bar, neck);
+  return Math.min(b1, neck.length / 2) > Math.max(b0, -neck.length / 2);
 }

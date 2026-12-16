@@ -147,6 +147,19 @@ describe('minifigure joints', () => {
     const source = memorySource({ 's/3626bs02.dat': body, 's/3626cs02.dat': body, 'head.dat': certified('1 16 0 0 0 1 0 0 0 1 0 0 0 1 s\\3626bs02.dat\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 s\\3626cs02.dat') });
     expect(finishConnectors(flattenPart('head.dat', source).connectors).map((c) => c.kind)).toEqual(['head']);
   });
+
+  it('take the peg on a Friends figure’s torso for its head alone, though it is a bar’s size, and leave a bar elsewhere one', () => {
+    // a peg of a bar's radius, 13.5 long, its top 18.3 over the torso's origin, `x` from its middle
+    const peg = (x: number): string => `1 16 ${x} -18.3 0 4 0 0 0 13.5 0 0 0 4 4-4cyli.dat`;
+    const source = memorySource({
+      '4-4cyli.dat': certified(tube(0, 1)),
+      's/92241s01.dat': certified(peg(0)),
+      'torso.dat': certified(`1 16 0 0 0 1 0 0 0 1 0 0 0 1 s\\92241s01.dat\n${peg(30)}`),
+    });
+    const found = finishConnectors(flattenPart('torso.dat', source).connectors);
+    expect(found.map((c) => c.kind).sort()).toEqual(['bar', 'dollneck', 'dollshoulder', 'dollshoulder', 'dollwaist']);
+    expect(found.filter((c) => c.kind === 'bar').map((c) => c.at[0])).toEqual([30]);
+  });
 });
 
 describe('bars and clips', () => {

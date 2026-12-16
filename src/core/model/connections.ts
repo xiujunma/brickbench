@@ -54,7 +54,7 @@ export function brickConnectors(brick: PlacedPart, lookup: PartLookup): WorldCon
 
 /** Whether plugged-together connections turn about their axis: all but an axle in an axle hole, which locks it, and hips in a torso. */
 export function turnsFreely(a: ConnectorKind, b: ConnectorKind): boolean {
-  return !isPair(a, b, 'axle', 'axlehole') && !isPair(a, b, 'waist', 'hips');
+  return !isPair(a, b, 'axle', 'axlehole') && !isPair(a, b, 'waist', 'hips') && !isPair(a, b, 'dollwaist', 'dollhips');
 }
 
 /** Round connections, whose own turn about their axis means nothing to what plugs into them. */

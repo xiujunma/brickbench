@@ -53,8 +53,10 @@ export type SideStudEntry = readonly [number, number, number, number];
  * turntable, and a flat 4 × 4 turntable base and the round plate that
  * snaps into it; the four fingers of a car roof, a canopy or a hinged
  * panel and the five of its holder; the base and top of a folding hinge
- * plate; a control stick's base and the stick; and the tongue and yoke of
- * a 1 × 8 hinge brick's two halves.
+ * plate; a control stick's base and the stick; the tongue and yoke of a
+ * 1 × 8 hinge brick's two halves; and a Friends figure's joints, each with
+ * its partner: a torso's neck and a head, its shoulders and arms, and the
+ * socket under it and the hips' peg.
  */
 export const CONNECTOR_KINDS = [
   'pin',
@@ -96,6 +98,12 @@ export const CONNECTOR_KINDS = [
   'stick',
   'tongue',
   'yoke',
+  'dollneck',
+  'dollhead',
+  'dollshoulder',
+  'dollarm',
+  'dollwaist',
+  'dollhips',
 ] as const;
 
 /**
@@ -183,12 +191,14 @@ export interface LDrawIndexEntry {
  * a flat turntable base, and the 2 × 2 bases, version 22 door frames and
  * windows a plate lower, the stubs their hinges turn in left out of their
  * height as studs are, and baseplates with their tops at the top of their
- * cells (all read as before).
+ * cells (all read as before), version 23 Friends figures' joints, and
+ * minifigures' dual-moulded arms and legs (read as before; a library built
+ * earlier lacks them, and counts as out of date).
  */
-export const LDRAW_INDEX_VERSION = 22;
+export const LDRAW_INDEX_VERSION = 23;
 
 /** Index formats the app reads: in a version 1 library every part fills its whole box. */
-export const READABLE_INDEX_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] as const;
+export const READABLE_INDEX_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] as const;
 
 /** Most side studs an index entry lists: a brick with studs all round its sides has a few dozen. */
 export const MAX_SIDE_STUDS = 128;

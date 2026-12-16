@@ -418,6 +418,12 @@ export const YOKE_BRICK = { ...part('yoke-brick', 5, 1, 5, [{ kind: 'yoke', at: 
 /** A 1 × 1 round brick with an open stud, as LDraw 3062b: a bar-sized hole down its stud. */
 export const ROUND_BRICK = part('round-brick', 1, 1, 3, [{ kind: 'barhole', at: { x: 0, y: 1.3, z: 0 }, axis: Y, length: 0.2 }]);
 
+/** A bracket with two open studs on its front, as the library build gives the row of them on LDraw 7674: the holes down them lie a fifth of a stud out of its cells. */
+export const STUDDED_BRACKET = part('studded-bracket', 2, 1, 3, [
+  { kind: 'barhole', at: { x: -0.5, y: 0.5, z: 0.8 }, axis: Z, length: 0.2 },
+  { kind: 'barhole', at: { x: 0.5, y: 0.5, z: 0.8 }, axis: Z, length: 0.2 },
+]);
+
 /** A battle droid's torso, as LDraw 30375: bars across for its shoulders, its neck between them, and its hips, which LDraw draws it about. */
 export const DROID_TORSO = {
   ...part('droid-torso', 2, 1, 6, [
@@ -496,6 +502,7 @@ const TECHNIC = new Map(
     ANTENNA,
     SWORD,
     ROUND_BRICK,
+    STUDDED_BRACKET,
     DROID_TORSO,
     DROID_ARM,
     LINK,

@@ -134,9 +134,15 @@ export function orthonormalize(m: ArrayLike<number>): Turn {
   return [x.x + 0, x.y + 0, x.z + 0, y.x + 0, y.y + 0, y.z + 0, z.x + 0, z.y + 0, z.z + 0];
 }
 
-/** A turn by `angle` radians about a unit axis, counter-clockwise looking down the axis from its tip. */
+/**
+ * A turn by `angle` radians about an axis, counter-clockwise looking down
+ * the axis from its tip. The axis may be of any length (but none): it is
+ * made unit first, as a turn about one a little long or short would stretch
+ * what it turns.
+ */
 export function turnAbout(axis: Vec3, angle: number): Turn {
-  const { x, y, z } = axis;
+  const size = Math.hypot(axis.x, axis.y, axis.z) || 1;
+  const [x, y, z] = [axis.x / size, axis.y / size, axis.z / size];
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   const t = 1 - c;

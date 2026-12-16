@@ -8,7 +8,8 @@
  * it goes on by the one that leaves it best placed, or the one C chooses;
  * an axle goes a stud into a hole, or as much further as D pushes it.
  * Parts pasted or dragged together plug in as one, by any of their
- * connections that is not plugged into another of them (holding.ts).
+ * connections that is not plugged into another of them, or by a stretch
+ * of one that the others leave free (holding.ts).
  */
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
 import { along, brickConnectors, connectionsAround, dot, isRound, SET_JOINTS, takenOn, type Stretch, type WorldConnector } from '../model/connections';
@@ -18,7 +19,7 @@ import { multiplyTurns, rotateBy, transposeTurn, turnAbout, type Turn } from '..
 import type { Connector, PartDef, PartLookup } from '../parts/types';
 import type { Attachment } from './attach';
 import { FINGERED, haveRoom, inTheWayOf, isOutside, nearParts, NOTHING_TAKEN, onOneHinge, ROOM_ASIDE, seatsOf, spanOfBrick, twoInOne, type Room, type TakenOf } from './fitting';
-import { holdingOf, isGroup, motionOf, placedPart, type Holding, type Motion } from './holding';
+import { holdingOf, isGroup, motionOf, placedPart, wholeMiddle, type Holding, type Motion, type Span } from './holding';
 import type { Payload, PayloadBrick } from './payload';
 import type { Hit } from './ray';
 import {
@@ -170,7 +171,8 @@ interface Candidate {
 /**
  * The payload's connections that can plug it into the socket: a part's
  * own, in order; of parts held together, the free ones (see Holding), the
- * MOST_TRIED nearest where they are held.
+ * MOST_TRIED nearest where they are held, each stretch of a rod as near as
+ * the whole of it, so that the longest is tried first.
  */
 function candidates(holding: Holding, socket: WorldConnector): Candidate[] {
   const all = holding.parts.flatMap((held, part) =>
@@ -181,7 +183,10 @@ function candidates(holding: Holding, socket: WorldConnector): Candidate[] {
   );
   if (!isGroup(holding)) return all;
   // to a millionth of a stud, so connections as near as each other keep their order
-  const away = (candidate: Candidate): number => Math.round(length(minus(candidate.framed.at, holding.grab)) * 1e6);
+  const away = ({ part, index }: Candidate): number => {
+    const held = holding.parts[part];
+    return held ? Math.round(length(minus(wholeMiddle(held, index), holding.grab)) * 1e6) : 0;
+  };
   return all
     .map((candidate) => ({ candidate, away: away(candidate) }))
     .sort((a, b) => a.away - b.away)
@@ -202,11 +207,25 @@ function canPlugInto(holding: Holding, socket: WorldConnector): boolean {
  */
 type Judge = (motion: Motion, about: boolean, by: number) => number[] | null;
 
-function judgeAt(holding: Holding, socket: WorldConnector, target: Brick, lookup: PartLookup, room: Room): Judge {
-  const sockets = brickConnectors(target, lookup);
-  const targetBox = brickCellBox(target, lookup);
-  const targetSpan = spanOfBrick(target, lookup);
-  const facing = isRound(socket.kind) ? null : brickTurn(target);
+/**
+ * The brick the payload plugs into, as fitting the payload to it asks
+ * about it for every way tried: its connections in the world, the cells it
+ * takes and the box it fills (spanOfBrick), worked out once a move.
+ */
+interface Target {
+  readonly brick: Brick;
+  readonly sockets: readonly WorldConnector[];
+  readonly box: ReturnType<typeof brickCellBox>;
+  readonly span: Span;
+}
+
+function targetOf(brick: Brick, sockets: readonly WorldConnector[], lookup: PartLookup): Target {
+  return { brick, sockets, box: brickCellBox(brick, lookup), span: spanOfBrick(brick, lookup, sockets) };
+}
+
+function judgeAt(holding: Holding, socket: WorldConnector, target: Target, lookup: PartLookup, room: Room): Judge {
+  const { sockets, box: targetBox, span: targetSpan } = target;
+  const facing = isRound(socket.kind) ? null : brickTurn(target.brick);
   return (motion, about, by) => {
     const near = nearParts(holding, motion, targetSpan);
     const seated = seatsOf(holding, motion, near, sockets);
@@ -242,8 +261,8 @@ function judgeAt(holding: Holding, socket: WorldConnector, target: Brick, lookup
  * onto no hinge. Parts held together go on as one, by any of their free
  * connections (see candidates), upright as they are held.
  */
-function fitsOf(holding: Holding, socket: WorldConnector, hit: Hit, target: Brick, lookup: PartLookup, room: Room): Fit[] {
-  const sockets = brickConnectors(target, lookup);
+function fitsOf(holding: Holding, socket: WorldConnector, hit: Hit, aimed: Target, lookup: PartLookup, room: Room): Fit[] {
+  const { brick: target, sockets } = aimed;
   // the socket as its own part has it, to tell a bar that sticks out of that part, or the ends of an axle a part may hang off
   const targetPart = lookup(target.partId);
   const own =
@@ -251,7 +270,7 @@ function fitsOf(holding: Holding, socket: WorldConnector, hit: Hit, target: Bric
       ? targetPart?.connectors?.[sockets.findIndex((other) => other.kind === socket.kind && length(minus(other.at, socket.at)) < 1e-9 && Math.abs(dot(other.axis, socket.axis)) > 1 - 1e-9)]
       : undefined;
   const owner = targetPart ? shapeOf(targetPart) : undefined;
-  const judge = judgeAt(holding, socket, target, lookup, room);
+  const judge = judgeAt(holding, socket, aimed, lookup, room);
   const side = mouthOf(socket, hit.point);
   const fits: Fit[] = [];
   for (const { part, index, plug, framed } of candidates(holding, socket)) {
@@ -307,7 +326,7 @@ function bestOf(fits: readonly Fit[]): Fit | null {
 }
 
 /** Every way the payload plugs into the nearest of `sockets` that has room for it, with that socket. */
-function fitsAt(holding: Holding, sockets: readonly WorldConnector[], hit: Hit, target: Brick, lookup: PartLookup, room: Room): { readonly socket: WorldConnector; readonly fits: readonly Fit[] } | null {
+function fitsAt(holding: Holding, sockets: readonly WorldConnector[], hit: Hit, target: Target, lookup: PartLookup, room: Room): { readonly socket: WorldConnector; readonly fits: readonly Fit[] } | null {
   for (const socket of sockets) {
     const fits = fitsOf(holding, socket, hit, target, lookup, room);
     if (fits.length > 0) return { socket, fits };
@@ -406,12 +425,16 @@ function attachmentOf(bricks: readonly PayloadBrick[], lookup: PartLookup): Atta
   };
 }
 
-/** The target's connections in reach of the cursor that one of the payload's can plug into, nearest first. */
-function socketsNear(holding: Holding, target: Brick, hit: Hit, lookup: PartLookup): WorldConnector[] {
-  return brickConnectors(target, lookup)
-    .filter((socket) => canPlugInto(holding, socket))
+/**
+ * The target's connections in reach of the cursor that one of the payload's
+ * can plug into, nearest first. Those out of reach go first, as the cursor
+ * reaches few: asking which of a large group's connections plug into each
+ * of a part's would cost more than the rest of a move.
+ */
+function socketsNear(holding: Holding, sockets: readonly WorldConnector[], hit: Hit): WorldConnector[] {
+  return sockets
     .map((socket) => ({ socket, reach: reachTo(socket, hit.point) }))
-    .filter(({ socket, reach }) => reach <= reachOf(socket))
+    .filter(({ socket, reach }) => reach <= reachOf(socket) && canPlugInto(holding, socket))
     .sort((a, b) => a.reach - b.reach)
     .map(({ socket }) => socket);
 }
@@ -451,12 +474,14 @@ function takenAround(target: Brick, others: Iterable<Brick>, lookup: PartLookup)
 export function attachToConnector(hit: Hit, target: Brick, payload: Payload, turned: ConnectTurn, lookup: PartLookup, others: Iterable<Brick>): Plugging | null {
   const holding = holdingOf(payload, lookup);
   if (!holding) return null;
-  const near = socketsNear(holding, target, hit, lookup);
+  const all = brickConnectors(target, lookup);
+  const near = socketsNear(holding, all, hit);
   if (near.length === 0) return null;
+  const aimed = targetOf(target, all, lookup);
   const takenOf = takenAround(target, others, lookup);
   const room: Room = { taken: takenOf, own: true };
-  const roomy = fitsAt(holding, near, hit, target, lookup, room);
-  const found = roomy ?? fitsAt(holding, near.filter((socket) => !BRICK_JOINTS.includes(socket.kind)), hit, target, lookup, ROOM_ASIDE);
+  const roomy = fitsAt(holding, near, hit, aimed, lookup, room);
+  const found = roomy ?? fitsAt(holding, near.filter((socket) => !BRICK_JOINTS.includes(socket.kind)), hit, aimed, lookup, ROOM_ASIDE);
   if (!found) return null;
   const { socket, fits } = found;
   const ways = waysOf(holding, fits, socket);
@@ -483,8 +508,7 @@ export function attachToConnector(hit: Hit, target: Brick, payload: Payload, tur
   const further = places[deeper] ?? 0;
   const middle = further === 0 ? seat : along(seat, socket.axis, -side * further);
   const motion = motionOf(holding, best.part, along(middle, rotateBy(turn, minus(best.origin, best.middle)), 1), facing);
-  const all = brickConnectors(target, lookup);
-  const by = nearParts(holding, motion, spanOfBrick(target, lookup));
+  const by = nearParts(holding, motion, aimed.span);
   return {
     ...attachmentOf(placedBy(motion), lookup),
     // as it ends up, turned by R and T: another of its connections may have come to one that is taken, or clear of one

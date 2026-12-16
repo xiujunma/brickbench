@@ -2,13 +2,15 @@ import { describe, expect, it } from 'bun:test';
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
 import { brickConnectors, engaged } from '../model/connections';
 import { connectorLookup as lookup } from '../model/connectorTestParts';
-import { brickOriginLdu, brickTurn, isLoose, turnBricksAbout } from '../model/geometry';
+import { brickOriginLdu, brickTurn, isLoose, placeLoose, turnBricksAbout } from '../model/geometry';
 import { isOutOfBounds } from '../model/spatial';
 import { makeBrick } from '../model/testUtils';
 import type { Brick } from '../model/types';
 import { multiplyTurns, rotateBy, transposeTurn } from '../orientation';
 import { attachToConnector, type ConnectTurn } from './connect';
 import { box, hit, plug, STILL, UP } from './connectTesting';
+import { spanOfBrick } from './fitting';
+import { holdingOf } from './holding';
 import { materialize, payloadFromBricks, payloadFromPart, rotatePayload, type Payload } from './payload';
 
 /** A copy of `group` plugged into `target` at the cursor, as `turned` holds it: its bricks, whether it has room, and its ways; null where it does not plug in. */
@@ -48,6 +50,15 @@ const BACK = { x: 0, y: 0, z: -1 };
 // a Technic brick on the ground, its hole running front to back, and the mouth at its back
 const further = makeBrick({ id: 'further', partId: 'technic-brick', z: 5 });
 const furtherBack = { x: 1, y: 0.7, z: 5 };
+
+/** A bracket with two open studs on its front, and a bar standing in each. */
+function barsInBracket() {
+  const bracket = makeBrick({ id: 'bracket', partId: 'studded-bracket', z: 3 });
+  const left = plug(bracket, 'bar', { x: 0.5, y: 0.5, z: 4.45 }, FRONT, STILL, 'left') as Brick;
+  const right = plug(bracket, 'bar', { x: 1.5, y: 0.5, z: 4.45 }, FRONT, STILL, 'right', [left]) as Brick;
+  if (!pluggedInto(left, bracket) || !pluggedInto(right, bracket)) throw new Error('bars not in the bracket');
+  return { bracket, left, right };
+}
 
 /** Bare hips with a right and a left leg on them, and the point at the front of their axle; more hips at `x`, `y` (plates), with nothing on them. */
 function legsOnHips(x = 0, y = 6) {
@@ -224,6 +235,117 @@ describe('plugging a group in by its connections', () => {
     const plugged = groupAt([beam, turned], target, { x: 4.55, y: 1.2, z: 0.45 }, UP);
     if (!plugged) throw new Error('no group');
     expectSameShape(plugged.bricks, [beam, turned]);
+  });
+
+  it('plugs in by the free stretch of an axle that one of its parts holds a stretch of, and never by that stretch', () => {
+    // an axle on the ground, a bush on its right end, and a Technic brick whose hole runs front to back, its back mouth under the cursor
+    const axle = makeBrick({ id: 'axle', partId: 'axle', z: 8 });
+    const bush = plug(axle, 'bush', { x: 3.9, y: 0.3, z: 8.5 }, { x: 1, y: 0, z: 0 }, STILL, 'bush') as Brick;
+    expect(box(bush).x).toEqual([3, 4]);
+    const holder = makeBrick({ id: 'holder', partId: 'technic-brick', x: 10, z: 8 });
+    const plugged = groupAt([axle, bush], holder, { x: 11, y: 0.7, z: 8 }, BACK);
+    if (!plugged) throw new Error('no group');
+    expect(plugged.free).toBe(true);
+    const [axleCopy, bushCopy] = plugged.bricks;
+    if (!axleCopy || !bushCopy) throw new Error('two bricks');
+    expect(pluggedInto(axleCopy, holder)).toBe(true);
+    expectSameShape([axleCopy, bushCopy], [axle, bush]);
+    // the bush stays where it was on the axle, out of the brick: the axle goes in by its free end, behind the brick
+    expect(box(bushCopy).z).toEqual([5, 6]);
+    // turned end over end by T, the axle comes through the hole from the brick's front, the bush against its front face: not in it
+    const turned = groupAt([axle, bush], holder, { x: 11, y: 0.7, z: 8 }, BACK, { ...STILL, flipped: true });
+    if (!turned) throw new Error('no group');
+    const [axleThrough, bushInFront] = turned.bricks;
+    if (!axleThrough || !bushInFront) throw new Error('two bricks');
+    expect(pluggedInto(axleThrough, holder)).toBe(true);
+    expect(box(bushInFront).z).toEqual([9, 10]);
+    // it plugs in by the three studs of the axle the bush leaves free, and the bush, which the axle fills, by none
+    const held = holdingOf(payloadFromBricks([axle, bush], lookup), lookup);
+    expect(held?.parts.map((part) => part.free)).toEqual([[true], [false]]);
+    expect(held?.parts[0]?.plugs[0]?.length).toBeCloseTo(3, 9);
+  });
+
+  it('plugs in by either stretch of an axle that one of its parts holds in the middle: the longer, or the other as C chooses', () => {
+    // a bush on the axle a stud from its left end: a stud of axle free on one side of it, two on the other
+    const axle = makeBrick({ id: 'axle', partId: 'axle', z: 8 });
+    const bush = plug(axle, 'bush', { x: 1.5, y: 0.8, z: 8.5 }, UP, STILL, 'bush') as Brick;
+    expect(box(bush).x).toEqual([1, 2]);
+    // held by the end of the shorter stretch
+    const payload = payloadFromBricks([axle, bush], lookup, { x: 0.2, y: 0.3, z: 8.5 });
+    const held = holdingOf(payload, lookup);
+    expect(held?.parts[0]?.free).toEqual([true, true]);
+    expect(held?.parts[0]?.plugs.map((plugged) => plugged.length)).toEqual([2, 1]);
+    // both stretches are the axle's one connection, and the bush's is numbered on from them
+    expect(held?.parts[0]?.of).toEqual([0, 0]);
+    expect(held?.parts.map((part) => part.first)).toEqual([0, 2]);
+    // into a Technic brick's hole from behind, a stud in: by the two studs of axle, the bush a stud behind the brick
+    const holder = makeBrick({ id: 'holder', partId: 'technic-brick', x: 10, z: 8 });
+    const plugged = groupAt(payload, holder, { x: 11, y: 0.7, z: 8 }, BACK);
+    if (!plugged) throw new Error('no group');
+    expect(plugged.ways.plugs).toHaveLength(2);
+    const [axleCopy, bushCopy] = plugged.bricks;
+    if (!axleCopy || !bushCopy) throw new Error('two bricks');
+    expect(pluggedInto(axleCopy, holder)).toBe(true);
+    expect(box(bushCopy).z).toEqual([6, 7]);
+    // C: by the stud of axle on the bush's other side, the bush against the brick's back
+    const other = plugged.ways.plugs.find((way) => way !== plugged.ways.plugs[plugged.ways.at]);
+    const chosen = groupAt(payload, holder, { x: 11, y: 0.7, z: 8 }, BACK, { ...STILL, via: other });
+    if (!chosen) throw new Error('no group');
+    const [axleStub, bushBack] = chosen.bricks;
+    if (!axleStub || !bushBack) throw new Error('two bricks');
+    expect(chosen.free).toBe(true);
+    expect(pluggedInto(axleStub, holder)).toBe(true);
+    expect(box(bushBack).z).toEqual([7, 8]);
+    expectSameShape([axleStub, bushBack], [axle, bush]);
+  });
+
+  it('goes onto a pin by the half of a pin joiner’s hole that the pin in its other half leaves free, that pin pointing away', () => {
+    const joiner = makeBrick({ id: 'joiner', partId: 'pin-joiner', z: 3 });
+    const inJoiner = plug(joiner, 'pin', { x: 0.05, y: 0.5, z: 3.5 }, { x: -1, y: 0, z: 0 }, STILL, 'in-joiner') as Brick;
+    expect(box(inJoiner).x).toEqual([-1, 1]);
+    // the standing pin's top end, a stud above the beam it stands in
+    const top = box(standing).y[1] ?? 0;
+    const plugged = groupAt([joiner, inJoiner], standing, { x: 4.5, y: top, z: 1.5 }, UP, STILL, [target]);
+    if (!plugged) throw new Error('no group');
+    expect(plugged.free).toBe(true);
+    const [joinerCopy, pinCopy] = plugged.bricks;
+    if (!joinerCopy || !pinCopy) throw new Error('two bricks');
+    expect(pluggedInto(joinerCopy, standing)).toBe(true);
+    expectSameShape([joinerCopy, pinCopy], [joiner, inJoiner]);
+    // the joiner stands on the pin, its free half over the pin's top end, and the pin in its other half points up out of it
+    expect(box(pinCopy).y[0] ?? 0).toBeGreaterThan(top - 0.01);
+  });
+
+  it('takes a connection that its own part fills but for the play parts have along each other for full', () => {
+    // the beam's pin a twentieth of a stud higher in its hole, as LDraw draws an axle that much short: it leaves no more of the hole free
+    const origin = brickOriginLdu(pin, lookup);
+    const raised = placeLoose(pin, lookup, { ...origin, y: origin.y + 1 }, brickTurn(pin));
+    const held = holdingOf(payloadFromBricks([beam, raised], lookup), lookup);
+    expect(held?.parts[0]?.free).toEqual([true, false, true]);
+    expect(held?.parts[1]?.free.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('finds a bar in an open stud that stands out of its part’s cells, as on a bracket’s side, plugged in', () => {
+    const { bracket, left } = barsInBracket();
+    const held = holdingOf(payloadFromBricks([bracket, left], lookup), lookup);
+    // the left stud full, the right one free, and the bar free beyond the stud, which takes a fifth of a stud of it
+    expect(held?.parts.map((part) => part.free)).toEqual([[false, true], [true]]);
+    expect(held?.parts[1]?.plugs[0]?.length).toBeCloseTo(2.8, 9);
+  });
+
+  it('takes the box a target fills to reach to its connections, where they stand out of its cells, to find the parts of the group near it', () => {
+    const { bracket } = barsInBracket();
+    // the bracket's cells end a stud in front of its back, at z 4, and the holes down its studs reach a fifth to two fifths of a stud past that
+    const span = spanOfBrick(bracket, lookup);
+    expect(span.min.z).toBeCloseTo(3, 9);
+    expect(span.max.z).toBeCloseTo(4.4, 9);
+  });
+
+  it('takes the hips’ axle for full with a leg on it, though a leg’s joint lies along its middle alone: a leg hangs on its own side', () => {
+    const { hips, right } = legsOnHips();
+    const held = holdingOf(payloadFromBricks([hips, right], lookup), lookup);
+    // the two studs on top of the hips, free, and the axle
+    expect(held?.parts[0]?.free).toEqual([true, true, false]);
   });
 
   it('does not plug in where none of the group’s free connections mates the one under the cursor', () => {

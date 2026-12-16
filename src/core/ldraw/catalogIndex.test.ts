@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { getPart, registerLibraryParts } from '../parts/catalog';
 import { isLDrawPartId, parseLDrawIndex, toPartDef } from './catalogIndex';
-import { LDRAW_INDEX_VERSION, type LDrawIndexEntry } from './format';
+import { CONNECTOR_KINDS, LDRAW_INDEX_VERSION, type LDrawIndexEntry } from './format';
 import { categoriesOf } from './categories';
 
 const BRICK: LDrawIndexEntry = {
@@ -121,10 +121,28 @@ describe('library index', () => {
     const [readFrame, readBaseplate] = parseLDrawIndex({ version: 22, generated: '', parts: [frame, baseplate] }).parts.map((entry) => toPartDef(entry));
     expect([readFrame?.h, readFrame?.ldraw?.origin]).toEqual([18, [0, 7.2, 0]]);
     expect([readBaseplate?.h, readBaseplate?.ldraw?.origin, readBaseplate?.keywords[0]]).toEqual([1, [0, 0.4, 0], 'baseplate']);
+    // a Friends figure's torso, as version 23 lists it: the peg its head goes on, the holes its arms go into, the socket its hips go into
+    const dollTorso: LDrawIndexEntry = {
+      ...BRICK,
+      id: '92241',
+      name: 'Figure Friends Girl Torso',
+      connectors: [
+        [39, 0, 1.4, 0, 0, 1, 0, 0.4],
+        [41, -0.55, 0.5, 0, 1, 0, 0, 0.35],
+        [41, 0.55, 0.5, 0, 1, 0, 0, 0.35],
+        [43, 0, -0.4, 0.05, 0, 1, 0, 0.45],
+      ],
+    };
+    expect(toPartDef(parseLDrawIndex({ version: 23, generated: '', parts: [dollTorso] }).parts[0] as LDrawIndexEntry).connectors?.map((c) => c.kind)).toEqual([
+      'dollneck',
+      'dollshoulder',
+      'dollshoulder',
+      'dollwaist',
+    ]);
     expect(toPartDef(BRICK)).not.toHaveProperty('connectors');
     // no such kind, no axis, no length
     for (const connector of [
-      [39, 0, 0, 0, 1, 0, 0, 1],
+      [CONNECTOR_KINDS.length, 0, 0, 0, 1, 0, 0, 1],
       [0, 0, 0, 0, 0, 0, 0, 1],
       [0, 0, 0, 0, 1, 0, 0, 0],
     ]) {

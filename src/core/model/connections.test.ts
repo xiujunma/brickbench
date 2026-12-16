@@ -77,6 +77,15 @@ describe('connections of placed parts', () => {
     // heads, legs, arms and hands turn; a torso on its hips does not
     expect(turnsFreely('neck', 'head')).toBe(true);
     expect(turnsFreely('hips', 'waist')).toBe(false);
+    // a Friends figure's head on its neck, its arms at its shoulders, its torso on its hips: each with its own other half only, as a
+    // minifigure's parts go on no Friends figure
+    for (const [a, b] of [['dollneck', 'dollhead'], ['dollshoulder', 'dollarm'], ['dollwaist', 'dollhips']] as const) expect(mates(a, b)).toBe(true);
+    for (const [a, b] of [['dollneck', 'head'], ['neck', 'dollhead'], ['shoulder', 'dollarm'], ['dollshoulder', 'arm'], ['waist', 'dollhips'], ['dollhead', 'dollarm']] as const) {
+      expect(mates(a, b)).toBe(false);
+    }
+    expect(turnsFreely('dollhead', 'dollneck')).toBe(true);
+    expect(turnsFreely('dollarm', 'dollshoulder')).toBe(true);
+    expect(turnsFreely('dollhips', 'dollwaist')).toBe(false);
   });
 
   it('are plugged together when they mate, lie on one line and overlap along it', () => {
