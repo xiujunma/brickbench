@@ -34,6 +34,7 @@
  * bore, a shock absorber's in its spring, the end of a wind-up motor's
  * axle in its housing.
  */
+import { ballStems } from './balls.ts';
 import { allConnectors, BAR_RADIUS, finishConnectors, plugged, SHORTEST_BAR, SHORTEST_CLIP, type FlatConnector } from './connectors.ts';
 import type { FlatPart, FlatTriangle } from './flatten.ts';
 import { across, acrossAt, cross, dot, meet, nearAlong, nearLine, oneWay, PHASE, pointAlong, runsAlong, SAME, sub, waysOut, WAYS_OUT, type Hit, type Near, type Run, type Stretch } from './lineRays.ts';
@@ -571,7 +572,7 @@ export function pastEnds(connectors: readonly FlatConnector[], triangles: readon
  * its bars where they are bare, a clip has room round them and no clip its
  * part fills holds them, its clips that are empty, its axles where they are
  * free; each bar and axle with how far past each end a part on it may hang
- * off it (pastEnds).
+ * off it (pastEnds); each ball pointing along its stem (ballStems).
  */
 export function partConnections(part: Pick<FlatPart, 'connectors' | 'triangles'>): FlatConnector[] {
   const finished = finishConnectors(part.connectors);
@@ -580,5 +581,5 @@ export function partConnections(part: Pick<FlatPart, 'connectors' | 'triangles'>
   const filled = finished.filter((c) => !empty.includes(c));
   const holes = allConnectors(part.connectors).filter((c) => c.kind === 'axlehole' || c.kind === 'pinhole');
   const kept = freeAxles(heldBars(roomyBars(bareBars(empty, part.triangles), part.triangles), filled), part.triangles, holes);
-  return pastEnds(kept, part.triangles, holes);
+  return ballStems(pastEnds(kept, part.triangles, holes), part.triangles);
 }

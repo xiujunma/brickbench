@@ -46,26 +46,38 @@ export function distinctPieces(model: Model): number {
   return varietyCache(model, () => new Set(bricksOf(model).map((b) => `${b.partId}|${b.colorId}`)).size);
 }
 
+/** How a part is held where it plugs in, as it is asked for: with no connection chosen (`via` null), or none of the rest. */
+export interface Held {
+  readonly spin: number;
+  readonly flipped: boolean;
+  readonly via?: number | null | undefined;
+  readonly deeper?: number | undefined;
+  readonly lean?: number | undefined;
+}
+
 /**
  * A part held where it plugs in (see ConnectTurn), turned `spin` quarter
  * turns about the connection and over or not, by its connection `via`
- * (null for whichever fits best) and `deeper` places into a hole (0, a
- * stud in, as an axle goes by itself).
+ * (null for whichever fits best), `deeper` places into a hole (0, a stud
+ * in, as an axle goes by itself) and leant `lean` steps on a ball joint
+ * (0, straight out of its socket): what is as it goes by itself left out,
+ * so that two parts held alike are held equal.
  */
-export function heldAs(spin: number, flipped: boolean, via: number | null | undefined, deeper: number | undefined): ConnectTurn {
-  return { spin, flipped, ...(via === null || via === undefined ? {} : { via }), ...(deeper ? { deeper } : {}) };
+export function heldAs({ spin, flipped, via, deeper, lean }: Held): ConnectTurn {
+  return { spin, flipped, ...(via === null || via === undefined ? {} : { via }), ...(deeper ? { deeper } : {}), ...(lean ? { lean } : {}) };
 }
 
 /**
  * How the part being built is held where it plugs in (see ConnectTurn):
- * turned by R and T, by the connection of its own C chose, and as far into
- * a hole as D pushed it. A pasted copy is held as R, C and D have held it
- * since it was pasted (EditorData.pasteTurn), not as the active part is.
+ * turned by R and T, by the connection of its own C chose, as far into a
+ * hole as D pushed it, and leant on a ball joint as far as T leant it. A
+ * pasted copy is held as R, C, D and T have held it since it was pasted
+ * (EditorData.pasteTurn), not as the active part is.
  */
-export function buildTurn(state: Pick<EditorState, 'buildRotation' | 'buildVia' | 'buildDepth' | 'pastePayload' | 'pasteTurn'>): ConnectTurn {
-  const { buildRotation, buildVia, buildDepth, pastePayload, pasteTurn } = state;
+export function buildTurn(state: Pick<EditorState, 'buildRotation' | 'buildVia' | 'buildDepth' | 'buildLean' | 'pastePayload' | 'pasteTurn'>): ConnectTurn {
+  const { buildRotation, buildVia, buildDepth, buildLean, pastePayload, pasteTurn } = state;
   if (pastePayload) return pasteTurn;
-  return heldAs(spinOf(buildRotation), facingOf(buildRotation) !== '+y', buildVia, buildDepth);
+  return heldAs({ spin: spinOf(buildRotation), flipped: facingOf(buildRotation) !== '+y', via: buildVia, deeper: buildDepth, lean: buildLean });
 }
 
 export function currentModel(state: Pick<EditorState, 'history'>): Model {

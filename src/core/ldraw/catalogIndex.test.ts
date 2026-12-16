@@ -145,6 +145,22 @@ describe('library index', () => {
     const ends = toPartDef(parseLDrawIndex({ version: 23, generated: '', parts: [handled] }).parts[0] as LDrawIndexEntry).connectors ?? [];
     expect(ends.map((c) => c.overhang ?? null)).toEqual([[0.6, 0], [0, 0], null]);
     expect(ends[2]).not.toHaveProperty('overhang');
+    // a plate with a Joint-8 ball on one end and a socket on the other, as version 24 lists them: the ball pointing along its stem, the
+    // socket out of its mouth
+    const kind = (name: (typeof CONNECTOR_KINDS)[number]): number => CONNECTOR_KINDS.indexOf(name);
+    const jointed: LDrawIndexEntry = {
+      ...BRICK,
+      id: '14419',
+      name: 'Plate  1 x  2 with Socket Joint-8 with Friction and Ball Joint-8',
+      connectors: [
+        [kind('towball'), -1.5, 0.1, 0, 1, 0, 0, 0.8],
+        [kind('towsocket'), 1.5, 0.1, 0, 1, 0, 0, 0.8],
+      ],
+    };
+    expect(toPartDef(parseLDrawIndex({ version: 24, generated: '', parts: [jointed] }).parts[0] as LDrawIndexEntry).connectors?.map((c) => c.kind)).toEqual([
+      'towball',
+      'towsocket',
+    ]);
     expect(toPartDef(BRICK)).not.toHaveProperty('connectors');
     // no such kind, no axis, no length; how far past its ends a part may hang off it below nothing, or only past one
     for (const connector of [

@@ -24,7 +24,7 @@ export function isPair(a: ConnectorKind, b: ConnectorKind, p: ConnectorKind, q: 
  * the edges of another, an articulated joint's female half on its male's
  * pin, the hooks of a 2 × 2 plate with hinges round the next one's rod, and
  * a digger's bucket or a 2 × 4 hinge plate seated on a rod held in its
- * middle.
+ * middle; and a ball in a socket of its size.
  */
 const PAIRS: readonly (readonly [ConnectorKind, ConnectorKind])[] = [
   ['pin', 'pinhole'],
@@ -55,6 +55,8 @@ const PAIRS: readonly (readonly [ConnectorKind, ConnectorKind])[] = [
   ['jointmale', 'jointfemale'],
   ['linkrod', 'linkhook'],
   ['hingerod', 'hingeseat'],
+  ['towball', 'towsocket'],
+  ['technicball', 'technicsocket'],
 ];
 
 export function mates(a: ConnectorKind, b: ConnectorKind): boolean {

@@ -23,8 +23,8 @@ const MOUSE: readonly Row[] = [
 
 const KEYBOARD: readonly Row[] = [
   ['Select · Build · Paint · Erase', keys('V', 'B', 'P', 'E')],
-  ['Rotate (back); a selection on a hinge, turntable, pin, axle or minifigure joint swings 15°', keys('R', '⇧R')],
-  ['Tip over, on a side or upside down (back)', keys('T', '⇧T')],
+  ['Rotate (back); a selection on a hinge, turntable, pin, axle, minifigure joint or ball joint swings 15°', keys('R', '⇧R')],
+  ['Tip over, on a side or upside down (back); on a ball joint, lean 15° further, up to 45° (back)', keys('T', '⇧T')],
   ['Plug in by another of the part’s own connections (back): another hole of a beam onto a pin', keys('C', '⇧C')],
   ['Push an axle half a stud further into a hole (back out)', keys('D', '⇧D')],
   ['Nudge selection', keys('←', '↑', '→', '↓')],

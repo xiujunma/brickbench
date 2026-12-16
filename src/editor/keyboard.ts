@@ -86,8 +86,12 @@ function plain(controller: EditorController, event: KeyboardEvent, key: string):
       return true;
     }
     case 't':
-      // tip the part to build over; pasted groups stay upright
-      if (state.tool !== 'build' || state.pastePayload) return false;
+      // lean the part being dragged, built or pasted on the ball joint it snaps into; elsewhere tip the part to build over, and pasted groups
+      // stay upright
+      if (controller.leanGesture(event.shiftKey)) return true;
+      if (state.tool !== 'build') return false;
+      if (controller.leanBuild(event.shiftKey)) return true;
+      if (state.pastePayload) return false;
       controller.tipBuild(event.shiftKey);
       return true;
     case 'c':

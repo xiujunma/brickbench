@@ -1,18 +1,19 @@
 /**
  * Plugging parts together by their Technic and click-hinge connections: a
  * pin into a pin hole, a beam onto a pin, an axle into a hole, a gear or
- * wheel along an axle, a hinge's finger into its fork. The part being built
- * turns so its connection lines up with the one under the cursor and goes
- * exactly where that puts it, loose: at any angle, and plugged into its
- * neighbour rather than colliding with it. Of its connections that fit,
- * it goes on by the one that leaves it best placed, or the one C chooses;
- * an axle goes a stud into a hole, or as much further as D pushes it.
+ * wheel along an axle, a hinge's finger into its fork, a ball into its
+ * socket. The part being built turns so its connection lines up with the
+ * one under the cursor and goes exactly where that puts it, loose: at any
+ * angle, and plugged into its neighbour rather than colliding with it. Of
+ * its connections that fit, it goes on by the one that leaves it best
+ * placed, or the one C chooses; an axle goes a stud into a hole, or as much
+ * further as D pushes it; a part on a ball joint leans as far as T leans it.
  * Parts pasted or dragged together plug in as one, by any of their
  * connections that is not plugged into another of them, or by a stretch
  * of one that the others leave free (holding.ts).
  */
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
-import { along, brickConnectors, connectionsAround, dot, FINGERED, isRound, SET_JOINTS, takenOn, type Stretch, type WorldConnector } from '../model/connections';
+import { along, brickConnectors, connectionsAround, dot, FINGERED, isBallJoint, isRound, SET_JOINTS, takenOn, type Stretch, type WorldConnector } from '../model/connections';
 import { brickCellBox, brickTurn } from '../model/geometry';
 import type { Brick } from '../model/types';
 import { multiplyTurns, rotateBy, transposeTurn, turnAbout, type Turn } from '../orientation';
@@ -49,8 +50,9 @@ import {
 /**
  * How the part being built is held: which of its own connections it goes
  * on by (C), how R and T turn it from the way it fits best by that one,
- * quarter turns about the connection and end over end, and how far D
- * pushes an axle into a hole.
+ * quarter turns about the connection and end over end, how far D pushes an
+ * axle into a hole, and how far T leans a part on a ball joint instead of
+ * turning it over.
  */
 export interface ConnectTurn {
   readonly spin: number;
@@ -59,10 +61,18 @@ export interface ConnectTurn {
   readonly via?: number;
   /** Which of the places an axle can go into a hole it goes to (see furtherIn), from 0, a stud in; past the last there is, the last. Unset, 0. */
   readonly deeper?: number;
+  /** How many steps (LEAN_STEP) a part on a ball joint leans from straight out of its socket (see leanOf); past the last there is, the last. Unset, 0. */
+  readonly lean?: number;
 }
 
 /** How far into a hole an axle goes, of how far it could (D): the `at`-th of `of` places, from 0, a stud in. */
 export interface PlugDepths {
+  readonly at: number;
+  readonly of: number;
+}
+
+/** How far a part on a ball joint leans (T): the `at`-th of `of` leans, from 0, straight out of its socket, each a step (LEAN_STEP) further. */
+export interface PlugLeans {
   readonly at: number;
   readonly of: number;
 }
@@ -121,6 +131,27 @@ const DRAWN_ABOUT = 0.05;
 function drawnAbout(plug: Connector, part: PartDef): boolean {
   const origin = part.ldraw?.origin;
   return origin !== undefined && Math.hypot(plug.at.x - origin[0], plug.at.y - origin[1], plug.at.z - origin[2]) < DRAWN_ABOUT;
+}
+
+/** How far T leans a part on a ball joint for each press, in degrees: three presses take it to 45°. */
+export const LEAN_DEGREES = 15;
+const LEAN_STEP = (LEAN_DEGREES * Math.PI) / 180;
+/** How many ways T leans it: straight out of its socket, and 15°, 30° and 45° from that. */
+const LEANS = 4;
+/** The balls of ball joints: the other halves are their sockets. */
+const BALLS: readonly ConnectorKind[] = ['towball', 'technicball'];
+
+/**
+ * The turn that leans a part on a ball joint `lean` steps (LEAN_STEP) from
+ * straight, about the ball's middle: up, as the part lies from the joint,
+ * out of the socket's mouth for a ball's part, back from the ball for a
+ * socket's; towards X where it lies upright. From there R turns it round
+ * the socket, and with it the way it leans.
+ */
+function leanOf(plug: Connector, joint: WorldConnector, lean: number): Turn {
+  const out = BALLS.includes(plug.kind) ? joint.axis : { x: -joint.axis.x, y: -joint.axis.y, z: -joint.axis.z };
+  const up = squareTo(out);
+  return turnAbout(unit({ x: out.y * up.z - out.z * up.y, y: out.z * up.x - out.x * up.z, z: out.x * up.y - out.y * up.x }), lean * LEAN_STEP);
 }
 
 /** Joints whose halves LDraw draws the same way round, pivots and all, though they face each other about that pivot (see restTurn). */
@@ -258,7 +289,10 @@ function judgeAt(holding: Holding, socket: WorldConnector, target: Target, looku
  * then turned least. Which of its own connections a part goes on by is
  * settled here, unless C chooses another: R and T turn it about that one.
  * A hinge's or a turntable's half goes on one way, as the two are drawn
- * together (restTurn), from which R and T still turn it. A part goes into
+ * together (restTurn), from which R and T still turn it; a ball into its
+ * socket with its stem straight out of the mouth, as a socket onto a ball
+ * (endsFor), from which R turns it round the socket and T leans it
+ * (leanOf). A part goes into
  * one of the target's hinges, not into two on different lines at once:
  * fingers hold a part to one side of them, so that would lay it through
  * the target, as a hinge plate with fingers on both ends lies turned round
@@ -388,6 +422,11 @@ export function nextWay(ways: PlugWays, back: boolean): number | null {
   return ways.plugs[(ways.at + (back ? count - 1 : 1)) % count] ?? null;
 }
 
+/** The lean after the one a part on a ball joint has, a step further (T), or before it (`back`), round from the furthest to straight. */
+export function nextLean(leans: PlugLeans, back: boolean): number {
+  return (leans.at + (back ? leans.of - 1 : 1)) % leans.of;
+}
+
 /** The place an axle goes to in a hole after the one it is at, half a stud further in (D), or before it (`back`), round from the last to the first; null where it has no other. */
 export function nextDepth(depths: PlugDepths, back: boolean): number | null {
   if (depths.of < 2) return null;
@@ -397,13 +436,15 @@ export function nextDepth(depths: PlugDepths, back: boolean): number | null {
 /**
  * Where a payload plugs in, whether it has room there (false where another
  * part already is, and it has nowhere else to go), the ways it could plug
- * in there, C's to choose from, and, where it goes in by an axle into a
- * hole, how far in it goes of how far it could, D's.
+ * in there, C's to choose from; where it goes in by an axle into a hole,
+ * how far in it goes of how far it could, D's; and on a ball joint, how far
+ * it leans of how far it could, T's.
  */
 export interface Plugging extends Attachment {
   readonly free: boolean;
   readonly ways: PlugWays;
   readonly depths?: PlugDepths;
+  readonly leans?: PlugLeans;
 }
 
 /** The middle of the box the payload's parts take, placed: about which T turns it over. */
@@ -419,6 +460,20 @@ function middleOf(bricks: readonly PayloadBrick[], lookup: PartLookup): Vec3 {
 }
 
 type Box = ReturnType<typeof brickCellBox>;
+
+/**
+ * How T turns the payload from its best fit, by its connection `plug` at
+ * `socket` (see attachToConnector): end over end where it stands, where it
+ * is `flipped`, but in an open stud, open only at its top; on a ball joint,
+ * leant `lean` steps about the ball (leanOf).
+ */
+function tipOf(flipped: boolean, lean: number, holding: Holding, best: Fit, plug: Connector, socket: WorldConnector, lookup: PartLookup): Turn {
+  if (isBallJoint(socket.kind)) return leanOf(plug, socket, lean);
+  if (!flipped || socket.kind === 'barhole') return IDENTITY;
+  const motion = motionOf(holding, best.part, best.origin, best.turn);
+  const placed = holding.parts.map((_, index) => placedPart(holding, motion, index, lookup));
+  return turnAbout(overAxis(best, socket.axis, middleOf(placed, lookup)), Math.PI);
+}
 
 /** The payload's parts as they plug in: from the corner of the box they take (their least x, y and z), and where that corner goes. */
 function attachmentOf(bricks: readonly PayloadBrick[], lookup: PartLookup): Attachment {
@@ -464,10 +519,11 @@ function takenAround(target: Brick, others: Iterable<Brick>, lookup: PartLookup)
  * the best fit by the connection of its own C chose (`via`), where that one
  * plugs in there, by whichever fits best otherwise, an axle pushed further
  * into a hole by D (`deeper`), turned by R (`spin`) about the connection
- * and end over end by T (`flipped`); null when no connection of the
- * payload mates one of the target's, or the cursor is not at one. Parts
- * held together plug in as one, by any of their free connections, and
- * keep to each other as they are (see Holding).
+ * and end over end by T (`flipped`), or on a ball joint leant by T
+ * (`lean`) instead; null when no connection of the payload mates one of
+ * the target's, or the cursor is not at one. Parts held together plug in
+ * as one, by any of their free connections, and keep to each other as they
+ * are (see Holding).
  *
  * A connection that a part among `others` (the bricks already there; the
  * target among them is skipped) is plugged into is taken: the payload goes
@@ -476,9 +532,9 @@ function takenAround(target: Brick, others: Iterable<Brick>, lookup: PartLookup)
  * what is in it. With none, it depends on what the connection is. At a
  * hinge or a turntable the payload does not plug in (null), and builds on
  * the target as on any brick, as it does on one that comes ready put
- * together. At a hole, a pin, a clip or a minifigure's joint it has nowhere
- * else to go: it comes back where it would have gone, with no room there
- * (`free` false).
+ * together. At a hole, a pin, a clip, a minifigure's joint or a ball joint
+ * it has nowhere else to go: it comes back where it would have gone, with
+ * no room there (`free` false).
  */
 export function attachToConnector(hit: Hit, target: Brick, payload: Payload, turned: ConnectTurn, lookup: PartLookup, others: Iterable<Brick>): Plugging | null {
   const holding = holdingOf(payload, lookup);
@@ -501,10 +557,10 @@ export function attachToConnector(hit: Hit, target: Brick, payload: Payload, tur
   const framed = best && held ? held.framed[best.plug - held.first] : undefined;
   if (!best || !plug || !framed) return null;
   const placedBy = (motion: Motion): PayloadBrick[] => holding.parts.map((_, index) => placedPart(holding, motion, index, lookup));
-  // from the best fit, T turns the payload end over end where it stands (but in an open stud, open only at its top), and R a quarter turn about the connection for each press
-  const centre = turned.flipped ? middleOf(placedBy(motionOf(holding, best.part, best.origin, best.turn)), lookup) : best.middle;
-  const over = turned.flipped && socket.kind !== 'barhole' ? turnAbout(overAxis(best, socket.axis, centre), Math.PI) : IDENTITY;
-  const turn = multiplyTurns(turnAbout(socket.axis, (turned.spin * Math.PI) / 2), over);
+  // from the best fit, T turns the payload over or leans it (tipOf), and R a quarter turn about the connection for each press
+  const ball = isBallJoint(socket.kind);
+  const lean = ball ? Math.min(Math.max(turned.lean ?? 0, 0), LEANS - 1) : 0;
+  const turn = multiplyTurns(turnAbout(socket.axis, (turned.spin * Math.PI) / 2), tipOf(turned.flipped, lean, holding, best, plug, socket, lookup));
   const facing = multiplyTurns(turn, best.turn);
   // an axle goes into a hole the way it ends up pointing: by a free end, a stud in or as much further as D pushes it (furtherIn), away from the
   // mouth; turned to have come through the hole, as far as it goes (see seatIn)
@@ -524,5 +580,6 @@ export function attachToConnector(hit: Hit, target: Brick, payload: Payload, tur
     free: haveRoom(seatsOf(holding, motion, by, all), room) && !twoInOne(holding, motion, by, all),
     ways: { at: ways.findIndex((way) => way.plugs.includes(best.plug)), plugs: ways.map((way) => way.best.plug) },
     ...(pushes ? { depths: { at: deeper, of: places.length } } : {}),
+    ...(ball ? { leans: { at: lean, of: LEANS } } : {}),
   };
 }

@@ -77,7 +77,8 @@ describe('selectors', () => {
   it('holds the part being built as R, T, C and D turn, choose and push it, and a pasted copy as they do the copy', () => {
     const copy = { bricks: [makeBrick({ id: 'p' })], size: { w: 2, h: 3, d: 4 }, grab: { x: 1, y: 1.5, z: 2 } };
     const straight = { spin: 0, flipped: false };
-    const held = (state: { buildRotation: number; buildVia: number | null; buildDepth: number }) => buildTurn({ ...state, pastePayload: null, pasteTurn: straight });
+    const held = (state: { buildRotation: number; buildVia: number | null; buildDepth: number; buildLean?: number }) =>
+      buildTurn({ buildLean: 0, ...state, pastePayload: null, pasteTurn: straight });
     expect(held({ buildRotation: 0, buildVia: null, buildDepth: 0 })).toEqual({ spin: 0, flipped: false });
     expect(held({ buildRotation: 0, buildVia: 2, buildDepth: 0 })).toEqual({ spin: 0, flipped: false, via: 2 });
     expect(held({ buildRotation: 0, buildVia: 0, buildDepth: 0 })).toEqual({ spin: 0, flipped: false, via: 0 });
@@ -89,10 +90,13 @@ describe('selectors', () => {
     // pushed by D past a stud into a hole, it says how far; a stud in, as it goes by itself, it says nothing
     expect(held({ buildRotation: 0, buildVia: null, buildDepth: 2 })).toEqual({ spin: 0, flipped: false, deeper: 2 });
     expect(held({ buildRotation: orientationFacing('+y', 3), buildVia: 1, buildDepth: 1 })).toEqual({ spin: 3, flipped: false, via: 1, deeper: 1 });
+    // leant by T on a ball joint, it says how far; straight out of its socket, nothing
+    expect(held({ buildRotation: 0, buildVia: null, buildDepth: 0, buildLean: 2 })).toEqual({ spin: 0, flipped: false, lean: 2 });
+    expect(held({ buildRotation: orientationFacing('+y', 1), buildVia: 0, buildDepth: 1, buildLean: 1 })).toEqual({ spin: 1, flipped: false, via: 0, deeper: 1, lean: 1 });
     // a pasted copy is held as R, C and D have held it since it was pasted, not as the active part is
-    expect(buildTurn({ buildRotation: orientationFacing('-y', 1), buildVia: 2, buildDepth: 2, pastePayload: copy, pasteTurn: straight })).toEqual(straight);
-    const chosen = { spin: 3, flipped: false, via: 1, deeper: 2 };
-    expect(buildTurn({ buildRotation: 0, buildVia: null, buildDepth: 0, pastePayload: copy, pasteTurn: chosen })).toEqual(chosen);
+    expect(buildTurn({ buildRotation: orientationFacing('-y', 1), buildVia: 2, buildDepth: 2, buildLean: 3, pastePayload: copy, pasteTurn: straight })).toEqual(straight);
+    const chosen = { spin: 3, flipped: false, via: 1, deeper: 2, lean: 1 };
+    expect(buildTurn({ buildRotation: 0, buildVia: null, buildDepth: 0, buildLean: 0, pastePayload: copy, pasteTurn: chosen })).toEqual(chosen);
   });
 
   it('measures world bounds with headroom for studs', () => {

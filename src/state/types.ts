@@ -31,7 +31,11 @@ export interface Toast {
   readonly tone: ToastTone;
 }
 
-/** Which of the ways the part being built could plug in where the cursor is the preview shows (`at`, from 0), of how many; or of the places an axle could go to in a hole. */
+/**
+ * Which of the ways the part being built could plug in where the cursor is
+ * the preview shows (`at`, from 0), of how many; or of the places an axle
+ * could go to in a hole; or of the ways a part on a ball joint can lean.
+ */
 export interface PlugChoice {
   readonly at: number;
   readonly of: number;
@@ -51,13 +55,16 @@ export interface EditorData {
   readonly buildVia: number | null;
   /** How far D has pushed the part to build, an axle, into a hole: which of the places it could go to, from 0, a stud in (see ConnectTurn.deeper). */
   readonly buildDepth: number;
+  /** How far T leans the part to build where it plugs into a ball joint, in steps from 0, straight out of the socket (see ConnectTurn.lean). */
+  readonly buildLean: number;
   readonly clipboard: Payload | null;
   /** Copied bricks waiting to be placed with the build tool. */
   readonly pastePayload: Payload | null;
   /**
    * How the pasted copy is held where it plugs in: turned about the
-   * connection by R, by the connection of its own C chose and as far into
-   * a hole as D pushed it, since it was pasted (see ConnectTurn).
+   * connection by R, by the connection of its own C chose, as far into a
+   * hole as D pushed it and leant on a ball joint as far as T leant it,
+   * since it was pasted (see ConnectTurn).
    */
   readonly pasteTurn: ConnectTurn;
   /** Grid cell under the cursor, for the status bar. */
@@ -69,6 +76,8 @@ export interface EditorData {
   readonly plugChoice: PlugChoice | null;
   /** With the build preview an axle in a hole: which of the places it could go to there it shows; null otherwise. */
   readonly depthChoice: PlugChoice | null;
+  /** With the build preview on a ball joint: how far it leans, of how far it could; null otherwise. */
+  readonly leanChoice: PlugChoice | null;
   readonly toasts: readonly Toast[];
   readonly dialog: DialogId | null;
   readonly lastSavedAt: number | null;
@@ -96,6 +105,8 @@ export interface EditorActions {
   setBuildVia(via: number | null): void;
   /** Pushes the part to build (or the pasted copy), an axle, to this one of the places it could go to in a hole, from 0, a stud in. */
   setBuildDepth(depth: number): void;
+  /** Leans the part to build (or the pasted copy) this many steps on a ball joint, from 0, straight out of the socket. */
+  setBuildLean(lean: number): void;
   /** Places the build payload (active part or paste) at a grid offset. */
   /** Places the build payload (or `turned`, the same turned to meet studs facing another way) at an offset. */
   placePayload(offset: Vec3, turned?: Payload): boolean;
@@ -130,6 +141,7 @@ export interface EditorActions {
   setPlacementValid(valid: boolean | null): void;
   setPlugChoice(choice: PlugChoice | null): void;
   setDepthChoice(choice: PlugChoice | null): void;
+  setLeanChoice(choice: PlugChoice | null): void;
   toast(message: string, tone?: ToastTone): void;
   dismissToast(id: number): void;
   openDialog(dialog: DialogId): void;

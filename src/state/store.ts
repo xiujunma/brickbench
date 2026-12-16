@@ -52,6 +52,7 @@ export function initialData(): EditorData {
     buildRotation: 0,
     buildVia: null,
     buildDepth: 0,
+    buildLean: 0,
     clipboard: null,
     pastePayload: null,
     pasteTurn: STRAIGHT,
@@ -60,6 +61,7 @@ export function initialData(): EditorData {
     placementValid: null,
     plugChoice: null,
     depthChoice: null,
+    leanChoice: null,
     toasts: [],
     dialog: null,
     lastSavedAt: null,
@@ -147,8 +149,8 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
 
       setActivePart: (partId) => {
         if (!lookup(partId)) return;
-        // a connection chosen is one of the last part's, and how far it went into a hole was too
-        set({ activePartId: partId, buildVia: null, buildDepth: 0, tool: 'build', pastePayload: null, stepEditor: null });
+        // a connection chosen is one of the last part's, and how far it went into a hole and leant on a ball joint was too
+        set({ activePartId: partId, buildVia: null, buildDepth: 0, buildLean: 0, tool: 'build', pastePayload: null, stepEditor: null });
       },
 
       setActiveColor: (colorId) => {
@@ -162,7 +164,7 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
         set(({ pastePayload, pasteTurn, buildRotation }) =>
           pastePayload
             ? // on the grid about the upright, and where it plugs in about the connection
-              { pastePayload: rotatePayload(pastePayload, lookup, dir), pasteTurn: heldAs((pasteTurn.spin + dir + 4) % 4, pasteTurn.flipped, pasteTurn.via, pasteTurn.deeper) }
+              { pastePayload: rotatePayload(pastePayload, lookup, dir), pasteTurn: heldAs({ ...pasteTurn, spin: (pasteTurn.spin + dir + 4) % 4 }) }
             : // about the part's own top, whichever way that faces
               { buildRotation: compose(buildRotation, quarterTurn('y', dir)) },
         ),
@@ -174,14 +176,20 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
       setBuildVia: (via) =>
         set((s) => {
           if (!s.pastePayload) return s.buildVia === via ? s : { buildVia: via };
-          const held = heldAs(s.pasteTurn.spin, s.pasteTurn.flipped, via, s.pasteTurn.deeper);
+          const held = heldAs({ ...s.pasteTurn, via });
           return held.via === s.pasteTurn.via ? s : { pasteTurn: held };
         }),
       setBuildDepth: (depth) =>
         set((s) => {
           if (!s.pastePayload) return s.buildDepth === depth ? s : { buildDepth: depth };
-          const held = heldAs(s.pasteTurn.spin, s.pasteTurn.flipped, s.pasteTurn.via, depth);
+          const held = heldAs({ ...s.pasteTurn, deeper: depth });
           return held.deeper === s.pasteTurn.deeper ? s : { pasteTurn: held };
+        }),
+      setBuildLean: (lean) =>
+        set((s) => {
+          if (!s.pastePayload) return s.buildLean === lean ? s : { buildLean: lean };
+          const held = heldAs({ ...s.pasteTurn, lean });
+          return held.lean === s.pasteTurn.lean ? s : { pasteTurn: held };
         }),
 
       placePayload: (offset, turned) => {
@@ -236,6 +244,7 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
           buildRotation: brick.r,
           buildVia: null,
           buildDepth: 0,
+          buildLean: 0,
           tool: 'build',
           pastePayload: null,
         });
@@ -351,6 +360,7 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
       setPlacementValid: (valid) => set((s) => (s.placementValid === valid ? s : { placementValid: valid })),
       setPlugChoice: (choice) => set((s) => (s.plugChoice?.at === choice?.at && s.plugChoice?.of === choice?.of ? s : { plugChoice: choice })),
       setDepthChoice: (choice) => set((s) => (s.depthChoice?.at === choice?.at && s.depthChoice?.of === choice?.of ? s : { depthChoice: choice })),
+      setLeanChoice: (choice) => set((s) => (s.leanChoice?.at === choice?.at && s.leanChoice?.of === choice?.of ? s : { leanChoice: choice })),
 
       toast,
       dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

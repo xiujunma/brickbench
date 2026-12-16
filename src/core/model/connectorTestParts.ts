@@ -481,6 +481,19 @@ export const LINK_PLATE = part('link-plate', 2, 2, 1, [
   { kind: 'linkhook', at: { x: 0, y: 0.2, z: -1 }, axis: X, length: 1.6 },
 ]);
 
+/**
+ * A 1 × 2 plate with a towball on its +X end, of a Joint-8 plate's size:
+ * the ball 0.8 studs across, its middle 0.4 studs past the plate's end,
+ * its axis pointing back along its stem into the plate.
+ */
+export const BALL_PLATE = part('ball-plate', 2, 1, 1, [{ kind: 'towball', at: { x: 1.4, y: 0.2, z: 0 }, axis: NEG_X, length: 0.8 }]);
+
+/** A 1 × 2 plate with a towball socket on its +X end: its middle where the ball's goes, its axis out of its mouth. */
+export const SOCKET_PLATE = part('socket-plate', 2, 1, 1, [{ kind: 'towsocket', at: { x: 1.4, y: 0.2, z: 0 }, axis: X, length: 0.8 }]);
+
+/** A Technic ball joint's socket, open upwards, in a 1 × 1 block: a towball is too small for it. */
+export const TECHNIC_SOCKET = part('technic-socket', 1, 1, 3, [{ kind: 'technicsocket', at: { x: 0, y: 0.8, z: 0 }, axis: Y, length: 1.281 }]);
+
 /** A 1 × 1 round brick with an open stud, as LDraw 3062b: a bar-sized hole down its stud. */
 export const ROUND_BRICK = part('round-brick', 1, 1, 3, [{ kind: 'barhole', at: { x: 0, y: 1.3, z: 0 }, axis: Y, length: 0.2 }]);
 
@@ -608,6 +621,9 @@ const TECHNIC = new Map(
     JOINT_MALE,
     JOINT_FEMALE,
     LINK_PLATE,
+    BALL_PLATE,
+    SOCKET_PLATE,
+    TECHNIC_SOCKET,
   ].map((p) => [p.id, p]),
 );
 

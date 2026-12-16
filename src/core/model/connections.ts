@@ -74,9 +74,29 @@ export function onOneLine(a: WorldConnector, b: WorldConnector): boolean {
   return Math.abs(dot(a.axis, b.axis)) >= PARALLEL && offLine(b.at, a) <= ON_LINE;
 }
 
-/** Whether two connections are plugged together: kinds that mate, on one line, overlapping along it. */
+/**
+ * Ball joints: a towball, or a ball joint of a towball's size, and a
+ * Technic ball joint, a Bionicle's or a Constraction figure's, each with
+ * the socket it snaps into. A ball's axis points from its middle along its
+ * stem, a socket's out of its mouth, so the two point the same way where
+ * the ball goes in straight; it turns in its socket any way it is leant
+ * (see placement/connect.ts), and stays in it.
+ */
+export const BALL_JOINTS: readonly ConnectorKind[] = ['towball', 'towsocket', 'technicball', 'technicsocket'];
+
+export function isBallJoint(kind: ConnectorKind): boolean {
+  return BALL_JOINTS.includes(kind);
+}
+
+/**
+ * Whether two connections are plugged together: kinds that mate, on one
+ * line, overlapping along it; a ball in its socket, their middles
+ * together, however the ball is leant.
+ */
 export function engaged(a: WorldConnector, b: WorldConnector): boolean {
-  if (!mates(a.kind, b.kind) || !onOneLine(a, b)) return false;
+  if (!mates(a.kind, b.kind)) return false;
+  if (isBallJoint(a.kind)) return Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y, a.at.z - b.at.z) <= ON_LINE;
+  if (!onOneLine(a, b)) return false;
   const s = dot(minus(b.at, a.at), a.axis);
   return Math.min(a.length / 2, s + b.length / 2) - Math.max(-a.length / 2, s - b.length / 2) > ON_LINE;
 }

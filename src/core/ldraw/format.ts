@@ -60,7 +60,10 @@ export type SideStudEntry = readonly [number, number, number, number];
  * other half: a hinge plate's wide finger and the two at the edges of
  * another, the male and female halves of an articulated joint, the rod
  * and hooks of a 2 × 2 plate with hinges, and the rod a digger's bucket
- * or a 2 × 4 hinge plate is seated on and its seat.
+ * or a 2 × 4 hinge plate is seated on and its seat; and ball joints, each
+ * ball with the socket it snaps into: a towball, or a ball joint of a
+ * towball's size, and a Technic ball joint, a Bionicle's or a
+ * Constraction figure's.
  */
 export const CONNECTOR_KINDS = [
   'pin',
@@ -116,6 +119,10 @@ export const CONNECTOR_KINDS = [
   'linkhook',
   'hingerod',
   'hingeseat',
+  'towball',
+  'towsocket',
+  'technicball',
+  'technicsocket',
 ] as const;
 
 /**
@@ -212,12 +219,13 @@ export interface LDrawIndexEntry {
  * hand, no bar where a clip's jaws have no room round it, no axle shut in
  * its part, and how far past each end of a bar or an axle a part on it may
  * hang off it (read as before; a library built earlier lacks them, and
- * counts as out of date).
+ * counts as out of date), version 24 ball joints (read as before; a
+ * library built earlier lacks them, and counts as out of date).
  */
-export const LDRAW_INDEX_VERSION = 23;
+export const LDRAW_INDEX_VERSION = 24;
 
 /** Index formats the app reads: in a version 1 library every part fills its whole box. */
-export const READABLE_INDEX_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] as const;
+export const READABLE_INDEX_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
 
 /** Most side studs an index entry lists: a brick with studs all round its sides has a few dozen. */
 export const MAX_SIDE_STUDS = 128;

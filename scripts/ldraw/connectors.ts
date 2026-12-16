@@ -15,6 +15,7 @@
  */
 import { CONNECTOR_KINDS } from '../../src/core/ldraw/format.ts';
 import { mates } from '../../src/core/model/mates.ts';
+import { ballsOf } from './balls.ts';
 import type { Transform, V3 } from './parse.ts';
 
 export type ConnectorKind = (typeof CONNECTOR_KINDS)[number];
@@ -467,7 +468,12 @@ function once(connectors: readonly FlatConnector[]): FlatConnector[] {
  * this is how LDraw's ready-made assemblies show where their halves join.
  */
 export function allConnectors(pieces: readonly FlatConnector[]): FlatConnector[] {
-  const whole = [...pieces.filter((piece) => piece.turn === undefined), ...clipsOf(pieces.filter((piece) => piece.turn !== undefined))];
+  const isBall = (piece: FlatConnector): boolean => BALLS.includes(piece.kind);
+  const whole = [
+    ...pieces.filter((piece) => piece.turn === undefined && !isBall(piece)),
+    ...clipsOf(pieces.filter((piece) => piece.turn !== undefined)),
+    ...ballsOf(pieces.filter(isBall)),
+  ];
   const joined = once(joinRuns(whole.map(settled).filter((piece) => piece.length > 0 && isTechnicSized(piece))));
   const axleHoles = joined.filter((c) => c.kind === 'axlehole');
   const byPlace = (a: FlatConnector, b: FlatConnector): number => {
@@ -488,9 +494,18 @@ const RODS_AND_HOLDERS: readonly ConnectorKind[] = ['pin', 'pinhole', 'axle', 'a
 /** How far a connection may reach past its mate and still be wholly in it, in LDU. */
 const TAKEN_SLACK = 1;
 
-/** Whether two connections of one part are plugged into each other: kinds that mate, on one line, overlapping along it. */
+/** The balls of ball joints, the pieces of which are joined about their centres (ballsOf), not along a line. */
+const BALLS: readonly ConnectorKind[] = ['towball', 'technicball'];
+
+/**
+ * Whether two connections of one part are plugged into each other: kinds
+ * that mate, on one line, overlapping along it; a ball and its socket with
+ * their centres together, whichever way the ball is turned in it.
+ */
 export function plugged(a: FlatConnector, b: FlatConnector): boolean {
-  if (!mates(a.kind, b.kind) || !coaxial(a, b)) return false;
+  if (!mates(a.kind, b.kind)) return false;
+  if (BALLS.includes(a.kind) || BALLS.includes(b.kind)) return Math.hypot(...sub(a.at, b.at)) <= ON_LINE;
+  if (!coaxial(a, b)) return false;
   const [b0, b1] = span(b, a);
   return Math.min(a.length / 2, b1) - Math.max(-a.length / 2, b0) > ON_LINE;
 }

@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'bun:test';
+import type { Vec3 } from '../grid';
+import { brickConnectors, engaged, holdOf } from '../model/connections';
+import { connectorLookup as lookup } from '../model/connectorTestParts';
+import { makeBrick } from '../model/testUtils';
+import type { Brick } from '../model/types';
+import { attachToConnector, nextLean, type ConnectTurn } from './connect';
+import { ask, box, hit, plug, UP } from './connectTesting';
+import { payloadFromPart } from './payload';
+
+/** Whether one brick is plugged into the other by some pair of their connections. */
+function pluggedInto(a: Brick, b: Brick): boolean {
+  return brickConnectors(a, lookup).some((mine) => brickConnectors(b, lookup).some((theirs) => engaged(mine, theirs)));
+}
+
+/** The way a brick's first connection points in the world, to 0.001: a ball's stem, from its middle. */
+function pointing(brick: Brick | null): string {
+  const [first] = brick ? brickConnectors(brick, lookup) : [];
+  if (!first) return 'none';
+  return [first.axis.x, first.axis.y, first.axis.z].map((v) => Math.round(v * 1000) / 1000 + 0).join(' ');
+}
+
+/** A brick's turn, to the nearest whole: its first row, then its middle (how upright it is). */
+function turned(brick: Brick | null): string {
+  const m = brick?.m;
+  if (!m) return 'none';
+  return [m[0], m[1], m[2], m[4]].map((v) => Math.round(v ?? 0) + 0).join(' ');
+}
+
+const LEAN = Math.PI / 12;
+const leaned = (lean: number, spin = 0): ConnectTurn => ({ spin, flipped: false, lean });
+const round = (v: number): number => Math.round(v * 1000) / 1000 + 0;
+
+// the socket plate's socket, at its +X end, opens to +X: its middle 0.4 studs past the plate's end, 0.2 studs up, along the plate's middle
+const SOCKET: Vec3 = { x: 2.4, y: 0.4, z: 0.5 };
+const sockets = makeBrick({ id: 'sockets', partId: 'socket-plate' });
+
+describe('ball joints', () => {
+  it('snaps a towball into its socket middle to middle, its stem straight out of the mouth, the plates flat and in line', () => {
+    const ball = plug(sockets, 'ball-plate', SOCKET, UP);
+    expect(ball && box(ball)).toEqual({ x: [2.8, 4.8], y: [0, 0.4], z: [0, 1] });
+    expect(turned(ball)).toBe('-1 0 0 1');
+    expect(pointing(ball)).toBe('1 0 0');
+    expect(ball && pluggedInto(ball, sockets)).toBe(true);
+    // it says how far it leans, of how far T can lean it
+    const attached = attachToConnector(hit(SOCKET, UP, sockets.id), sockets, payloadFromPart(lookup('ball-plate')!, 4, 0), { spin: 0, flipped: false }, lookup, [sockets]);
+    expect(attached?.leans).toEqual({ at: 0, of: 4 });
+  });
+
+  it('puts a socket onto a towball the same way, and says nothing of leaning where no ball joint is', () => {
+    const balls = makeBrick({ id: 'balls', partId: 'ball-plate' });
+    const socket = plug(balls, 'socket-plate', SOCKET, UP);
+    expect(socket && box(socket)).toEqual({ x: [2.8, 4.8], y: [0, 0.4], z: [0, 1] });
+    expect(turned(socket)).toBe('-1 0 0 1');
+    expect(socket && pluggedInto(socket, balls)).toBe(true);
+    const beam = makeBrick({ id: 'beam', partId: 'beam' });
+    const pinned = attachToConnector(hit({ x: 0.5, y: 1, z: 1.5 }, UP, beam.id), beam, payloadFromPart(lookup('pin')!, 4, 0), { spin: 0, flipped: false, lean: 2 }, lookup, [beam]);
+    expect(pinned).not.toBeNull();
+    expect(pinned?.leans).toBeUndefined();
+  });
+
+  it('leans what goes on up from straight, 15° for each step of T, as far as 45°, about the ball, still in its socket', () => {
+    for (const step of [1, 2, 3]) {
+      const ball = plug(sockets, 'ball-plate', SOCKET, UP, leaned(step));
+      expect(pointing(ball)).toBe(`${round(Math.cos(step * LEAN))} ${round(Math.sin(step * LEAN))} 0`);
+      expect(ball?.m?.[4]).toBeCloseTo(Math.cos(step * LEAN), 9);
+      expect(ball && pluggedInto(ball, sockets)).toBe(true);
+    }
+    // no further than the last
+    expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(7)))).toBe(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(3))));
+    // a socket put onto a ball leans up from it too: its far end rises
+    const balls = makeBrick({ id: 'balls', partId: 'ball-plate' });
+    const socket = plug(balls, 'socket-plate', SOCKET, UP, leaned(1));
+    expect(socket && box(socket).y[1]).toBeGreaterThan(0.9);
+    expect(socket && pluggedInto(socket, balls)).toBe(true);
+  });
+
+  it('turns it about the socket with R, leaning or not', () => {
+    // a quarter turn rolls it onto its side about its stem
+    const rolled = plug(sockets, 'ball-plate', SOCKET, UP, { spin: 1, flipped: false });
+    expect(turned(rolled)).toBe('-1 0 0 0');
+    expect(pointing(rolled)).toBe('1 0 0');
+    // leaning, a quarter turn takes the lean round to the side
+    const aside = plug(sockets, 'ball-plate', SOCKET, UP, leaned(1, 1));
+    expect(pointing(aside)).toBe(`${round(Math.cos(LEAN))} 0 ${round(Math.sin(LEAN))}`);
+    expect(aside && pluggedInto(aside, sockets)).toBe(true);
+  });
+
+  it('goes into no socket of another size, nor one that holds a ball already, and T does not turn a ball over', () => {
+    const technic = makeBrick({ id: 'technic', partId: 'technic-socket' });
+    expect(plug(technic, 'ball-plate', { x: 0.5, y: 1.2, z: 0.5 }, UP)).toBeNull();
+    const first = plug(sockets, 'ball-plate', SOCKET, UP, undefined, 'first');
+    expect(first).not.toBeNull();
+    const second = first && ask(sockets, 'ball-plate', SOCKET, UP, { spin: 0, flipped: false }, 'second', [first]);
+    expect(second?.free).toBe(false);
+    // turned over, its stem would point into the socket: it goes on as it would without
+    expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, { spin: 0, flipped: true }))).toBe('1 0 0');
+  });
+
+  it('holds a leaning ball by its middle, and R swings what hangs on it about the socket', () => {
+    const ball = plug(sockets, 'ball-plate', SOCKET, UP, leaned(2));
+    if (!ball) throw new Error('no ball');
+    expect(holdOf([ball], [sockets, ball], lookup)).toEqual({ kind: 'joint', axis: { x: 1, y: 0, z: 0 }, pivot: { x: 2.4, y: 0.2, z: 0.5 } });
+    // a ball whose middle is off the socket's is in no socket
+    const [own] = brickConnectors(ball, lookup);
+    const [socket] = brickConnectors(sockets, lookup);
+    if (!own || !socket) throw new Error('no connections');
+    expect(engaged(own, socket)).toBe(true);
+    expect(engaged({ ...own, at: { ...own.at, y: own.at.y + 0.05 } }, socket)).toBe(false);
+  });
+
+  it('steps T round from straight to as far as it leans, and Shift+T back', () => {
+    expect(nextLean({ at: 0, of: 4 }, false)).toBe(1);
+    expect(nextLean({ at: 3, of: 4 }, false)).toBe(0);
+    expect(nextLean({ at: 0, of: 4 }, true)).toBe(3);
+    expect(nextLean({ at: 2, of: 4 }, true)).toBe(1);
+  });
+});

@@ -1,6 +1,6 @@
 import type { Vec3 } from '../core/grid';
 import type { Brick } from '../core/model/types';
-import type { ConnectTurn, PlugDepths, PlugWays } from '../core/placement/connect';
+import type { ConnectTurn, PlugDepths, PlugLeans, PlugWays } from '../core/placement/connect';
 import { materialize, payloadFromBricks, reuseIds, rotatePayload, type Payload } from '../core/placement/payload';
 import { heldAs, selectedBricks } from '../state/selectors';
 import type { SelectMode } from '../state/types';
@@ -15,14 +15,19 @@ interface DragSession {
   readonly originals: readonly Brick[];
   readonly preview: readonly Brick[] | null;
   readonly valid: boolean;
-  /** How they are held where they plug in: turned about the connection by R, by the connection C chose, as far into a hole as D pushed them. */
+  /** How they are held where they plug in: turned about the connection by R, by the connection C chose, as far into a hole as D pushed them, leant by T. */
   readonly turn: ConnectTurn;
-  /** Plugged in where they are now: the ways they could plug in there, C's to choose from, and the places in a hole they could go to, D's. */
+  /**
+   * Plugged in where they are now: the ways they could plug in there, C's
+   * to choose from, the places in a hole they could go to, D's, and on a
+   * ball joint how far they could lean, T's.
+   */
   readonly ways?: PlugWays | undefined;
   readonly depths?: PlugDepths | undefined;
+  readonly leans?: PlugLeans | undefined;
 }
 
-/** Bricks picked up to drag go on as they fit best until R, C or D hold them otherwise. */
+/** Bricks picked up to drag go on as they fit best until R, C, D or T hold them otherwise. */
 const AS_IT_FITS: ConnectTurn = { spin: 0, flipped: false };
 
 interface GestureBase {
@@ -203,8 +208,8 @@ export class PointerInput {
     const result = this.host.solveAt(x, y, session.payload, session.ids, session.turn);
     if (result) {
       const preview = materialize(result.payload ?? session.payload, result.offset, reuseIds(session.ids));
-      session = { ...session, preview, valid: result.valid, ways: result.ways, depths: result.depths };
-      this.host.showDragPreview(preview, result.valid, result.ways, result.depths);
+      session = { ...session, preview, valid: result.valid, ways: result.ways, depths: result.depths, leans: result.leans };
+      this.host.showDragPreview(preview, result.valid, result.ways, result.depths, result.leans);
     }
     this.gesture = { ...gesture, session };
   }
@@ -274,7 +279,7 @@ export class PointerInput {
     const gesture = this.gesture;
     if (gesture?.kind !== 'brick' || !gesture.session) return false;
     const { payload, turn } = gesture.session;
-    this.regrip(gesture, rotatePayload(payload, this.host.lookup, dir), heldAs((turn.spin + dir + 4) % 4, turn.flipped, turn.via, turn.deeper));
+    this.regrip(gesture, rotatePayload(payload, this.host.lookup, dir), heldAs({ ...turn, spin: (turn.spin + dir + 4) % 4 }));
     return true;
   }
 
@@ -284,7 +289,7 @@ export class PointerInput {
     if (gesture?.kind !== 'brick' || !gesture.session) return false;
     const { payload, turn, ways } = gesture.session;
     const via = this.host.chooseWay(ways, back);
-    if (via !== null) this.regrip(gesture, payload, heldAs(turn.spin, turn.flipped, via, turn.deeper));
+    if (via !== null) this.regrip(gesture, payload, heldAs({ ...turn, via }));
     return true;
   }
 
@@ -294,7 +299,17 @@ export class PointerInput {
     if (gesture?.kind !== 'brick' || !gesture.session) return false;
     const { payload, turn, depths } = gesture.session;
     const deeper = this.host.chooseDepth(depths, back);
-    if (deeper !== null) this.regrip(gesture, payload, heldAs(turn.spin, turn.flipped, turn.via, deeper));
+    if (deeper !== null) this.regrip(gesture, payload, heldAs({ ...turn, deeper }));
+    return true;
+  }
+
+  /** Leans the bricks being dragged a step further on the ball joint they are on (T), or a step back; false when nothing is being dragged. */
+  stepLean(back: boolean): boolean {
+    const gesture = this.gesture;
+    if (gesture?.kind !== 'brick' || !gesture.session) return false;
+    const { payload, turn, leans } = gesture.session;
+    const lean = this.host.chooseLean(leans, back);
+    if (lean !== null) this.regrip(gesture, payload, heldAs({ ...turn, lean }));
     return true;
   }
 

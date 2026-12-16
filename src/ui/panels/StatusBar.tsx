@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { getColor } from '../../core/colors';
+import { LEAN_DEGREES } from '../../core/placement/connect';
 import { useEditor } from '../../state/editorStore';
 import type { Tool } from '../../state/types';
 
@@ -24,6 +25,7 @@ function Hint() {
   const isBlocked = useEditor((s) => s.placementValid === false);
   const choice = useEditor((s) => s.plugChoice);
   const depth = useEditor((s) => s.depthChoice);
+  const lean = useEditor((s) => s.leanChoice);
   const colorName = useEditor((s) => getColor(s.activeColorId)?.name ?? '');
 
   // where the part being built, pasted or dragged could plug in more than one way, C steps through them
@@ -42,36 +44,43 @@ function Hint() {
         · <kbd>D</kbd> further in ({depth.at + 1} of {depth.of})
       </>
     ) : null;
+  // on a ball joint, T leans it a step further, round to straight out of the socket
+  const leaning = lean ? (
+    <>
+      {' '}
+      · <kbd>T</kbd> lean ({lean.at * LEAN_DEGREES}°)
+    </>
+  ) : null;
+  const choices = (
+    <>
+      {another}
+      {further}
+      {leaning}
+    </>
+  );
+  const plugs = Boolean(another || further || leaning);
   if (isBlocked) {
-    return (
-      <span className="status-hint is-blocked">
-        No room here: the part would overlap another brick.{another}
-        {further}
-      </span>
-    );
+    return <span className="status-hint is-blocked">No room here: the part would overlap another brick.{choices}</span>;
   }
-  if (tool === 'build' && !isPasting && (another || further)) {
+  if (tool === 'build' && !isPasting && plugs) {
     return (
       <span className="status-hint">
-        Click to plug in · <kbd>R</kbd> rotate{another}
-        {further} · <kbd>Esc</kbd> stop building
+        Click to plug in · <kbd>R</kbd> rotate{choices} · <kbd>Esc</kbd> stop building
       </span>
     );
   }
   if (isPasting) {
     return (
       <span className="status-hint">
-        Click to {another || further ? 'plug in' : 'place'} the copy · <kbd>R</kbd> rotate{another}
-        {further} · <kbd>Esc</kbd> cancel
+        Click to {plugs ? 'plug in' : 'place'} the copy · <kbd>R</kbd> rotate{choices} · <kbd>Esc</kbd> cancel
       </span>
     );
   }
   // bricks being dragged that plug in where they are: only then has the select tool ways to choose from
-  if (tool === 'select' && (another || further)) {
+  if (tool === 'select' && plugs) {
     return (
       <span className="status-hint">
-        Release to plug in · <kbd>R</kbd> rotate{another}
-        {further} · <kbd>Esc</kbd> cancel
+        Release to plug in · <kbd>R</kbd> rotate{choices} · <kbd>Esc</kbd> cancel
       </span>
     );
   }

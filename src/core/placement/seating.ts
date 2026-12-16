@@ -7,7 +7,7 @@
  * end.
  */
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
-import { along, dot, FINGERED, hasRoom, isRound, mates, playOf, type Stretch, type WorldConnector } from '../model/connections';
+import { along, dot, FINGERED, hasRoom, isBallJoint, isRound, mates, playOf, type Stretch, type WorldConnector } from '../model/connections';
 import { rotateBy, turnAbout, type Turn } from '../orientation';
 import type { Connector, PartDef } from '../parts/types';
 import type { Hit } from './ray';
@@ -325,7 +325,7 @@ export function placeOn(plug: Connector, socket: WorldConnector, hit: Hit, taken
     }
     return null;
   }
-  // a hinge's finger in its fork, a bar in a clip, or a minifigure's joint: middle to middle
+  // a hinge's finger in its fork, a bar in a clip, a minifigure's joint, or a ball in its socket: middle to middle
   return clear(0) ? socket.at : null;
 }
 
@@ -351,10 +351,13 @@ export function furtherIn(plug: Connector, socket: WorldConnector, hit: Hit, tak
  * from the cursor; a bar down an open stud, by an end that goes in
  * (barEnds); a leg along a minifigure's hips the way it does on a figure
  * standing as one (`asTarget`), on its own side of them, where T can still
- * turn it over to the other; anything else, either way.
+ * turn it over to the other; a ball's stem out of its socket's mouth, and
+ * a socket's mouth onto a ball from its stem's side; anything else, either
+ * way.
  */
 export function endsFor(plug: Connector, socket: WorldConnector, hit: Hit, shape: Shape, asTarget: 1 | -1): Vec3[] {
   const flip = (v: Vec3): Vec3 => ({ x: -v.x, y: -v.y, z: -v.z });
+  if (isBallJoint(socket.kind)) return [socket.axis];
   if (plug.kind === 'pin' && isHole(socket)) return [mouthOf(socket, hit.point) < 0 ? socket.axis : flip(socket.axis)];
   // an open stud's axis points out of it
   if (socket.kind === 'barhole') return barEnds(plug, shape).map((way) => (way > 0 ? socket.axis : flip(socket.axis)));

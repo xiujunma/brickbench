@@ -1,6 +1,6 @@
 # Connections
 
-Build a Technic pin, axle or beam, a gear or wheel, a hinge, a minifigure part, a bar or a clip at a part with a connection it fits, and it plugs in. This page says what goes where, which way a part goes on, how parts turn and swing, and where the connections come from. The [README](../README.md) covers the rest of BrickBench.
+Build a Technic pin, axle or beam, a gear or wheel, a hinge, a minifigure part, a bar, a clip or a ball joint at a part with a connection it fits, and it plugs in. This page says what goes where, which way a part goes on, how parts turn and swing, and where the connections come from. The [README](../README.md) covers the rest of BrickBench.
 
 ## What plugs into what
 
@@ -14,6 +14,7 @@ Build a Technic pin, axle or beam, a gear or wheel, a hinge, a minifigure part, 
 - **Minifigures.** A torso goes onto its hips, a head on the neck, an arm at a shoulder, a hand at a wrist, legs on the hips: the classic parts, and the long arms and legs, wings, flippers, robot arms, faun's, spring and wooden legs, and heads of other moulds that go where they do.
 - **Friends figures.** A head goes on the torso's neck, an arm at a shoulder and the torso onto its hips. Their parts don't fit a minifigure's.
 - **Bars and clips.** A bar goes into a clip, a minifigure's hand or a Friends figure's. A bar, or a part that is little more than one (a lightsaber blade, a spear, a sword by its hilt), goes down an open stud by the free end of its shaft. A clip goes along a bar, as a droid's head, arms and legs go onto its torso.
+- **Ball joints.** A towball, or a ball joint of its size (Ball Joint-8), snaps into a towball socket or a Socket Joint-8, and a Technic ball joint, or a Bionicle or Constraction one of its size, into a socket of that size. Either part goes onto the other: the ball's middle in the socket's, its stem straight out of the socket's mouth until `T` leans it. A Technic steering link's ring, open both ways, takes a towball from its underside only.
 
 Parts that only have a bar on them, such as a plate with a handle, still stack on an open stud.
 
@@ -48,7 +49,8 @@ A pasted copy of several parts, or several selected parts you drag, plug in as o
 ## Turning and swinging
 
 - `R` turns the part a quarter turn about the connection it goes on by, and `T` turns it over.
-- Select parts hanging on a hinge, turntable, pin, axle or bar, or a minifigure's head, arm, hand or leg, and `R` swings them 15° about it (`⇧R` back), as far as the ground and the build area let it.
+- Select parts hanging on a hinge, turntable, pin, axle, bar or ball joint, or a minifigure's head, arm, hand or leg, and `R` swings them 15° about it (`⇧R` back), as far as the ground and the build area let it. A part on a ball joint swings about the socket's line.
+- On a ball joint, `T` leans the part you build 15° further each time, up to 45°, then straight out of the socket again (`⇧T` back). It leans up first, or to one side where the socket points straight up or down, and `R` turns the way it leans a quarter turn round the socket. The status bar shows how far it leans. `T` leans a pasted copy or a part you drag the same way while you hold it; to lean a part already built, drag it.
 - `R` lifts whatever hangs to one side of a hinge (a car roof or a canopy, a plate on a click hinge, the top of a folding hinge plate), whichever way round it faces; a part turned over with `T` swings the other way. A part that ends in a hinge counts as round about it, so one lying on the baseplate lifts off it.
 - Parts held by an axle in an axle hole, or on two lines at once, can't swing, and a brick standing on the baseplate or on another brick's studs turns on the grid as it always has, whatever is plugged into it.
 - Parts plugged together or at an angle are placed exactly and don't collide, though none goes into the very box another stands in, and parts build on their studs at whatever angle they stand.
@@ -71,7 +73,8 @@ The connections come from the LDraw library:
 - **The pivots of hinge bricks, swivelling and folding hinge plates, turntables, car roofs and canopies with their holders, control sticks and 1 × 8 hinge bricks, and the hinges that fit only their own other half (hinge plates with a wide finger, articulated joints, 2 × 2 plates with hinges that link, digger arms and buckets):** from where their parts' round surfaces are centred, and where LDraw's own assembled ones put their halves.
 - **Minifigure and Friends figure joints:** from the files every torso, head, hips, leg, arm and hand is drawn from, placed where LDraw's own assembled figures put them; on heads of other moulds, where the hole the neck goes up into opens.
 - **Clips, handles and open studs:** from their primitives.
+- **Ball joints:** the balls from the spheres LDraw draws them with, each pointing along the stem its part joins it by; the sockets, which LDraw draws with plain shapes, set by hand on their parts and checked against their meshes.
 - **Bars, and the clips LDraw draws without a primitive:** from their shape: a whole cylinder of a bar's 3.18 mm, open or closed at one end as a whip or a cutlass's grip is, and five eighths of one, inside out.
 - **Clips their shape alone does not tell:** set by hand on their parts and checked against their meshes (the hands of Friends figures, a skateboard's wheel clips, a cannon's base, a conveyor belt's frame, a samurai's helmet, a chain tread's links, a 6 × 3 hinge panel's legs, a bar with two clips, a wheelbarrow's axle seats, a winch's bearings, an old door's clips, containers' doors, a trailer's ramp and base, a Fabuland ladder support, and the ladder's pivots, bars too short for the rule for bars).
 
-8,120 of the library's parts have connections, most of its Technic parts, wheels and minifigure parts among them. [The LDraw parts library](ldraw-library.md#studs-and-connections) says how the library build finds them, and the README lists [what isn't done yet](../README.md#not-done-yet).
+8,147 of the library's parts have connections, most of its Technic parts, wheels and minifigure parts among them. [The LDraw parts library](ldraw-library.md#studs-and-connections) says how the library build finds them, and the README lists [what isn't done yet](../README.md#not-done-yet).

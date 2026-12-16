@@ -299,6 +299,42 @@ describe('clipboard', () => {
     expect(state().pastePayload?.size).toMatchObject({ w: 2, d: 4 });
   });
 
+  it('leans the part being built on a ball joint as far as T says until another part is, and a paste as far as T leans it', () => {
+    const { store, state } = withBricks(makeBrick({ id: 'a', partId: 'plate-1x6' }));
+    expect(state().buildLean).toBe(0);
+    state().setBuildLean(2);
+    expect(state().buildLean).toBe(2);
+    // R, C and D keep it
+    state().rotateBuild(1);
+    state().setBuildVia(1);
+    state().setBuildDepth(1);
+    expect(state().buildLean).toBe(2);
+    let calls = 0;
+    store.subscribe(() => (calls += 1));
+    state().setBuildLean(2);
+    expect(calls).toBe(0);
+    // another part, or one picked up, goes in straight again
+    state().setActivePart('brick-2x2');
+    expect(state().buildLean).toBe(0);
+    state().setBuildLean(1);
+    state().eyedrop('a');
+    expect(state().buildLean).toBe(0);
+    // a pasted copy leans by itself, and R, C and D keep it; the part being built keeps its own
+    state().setBuildLean(3);
+    state().select(['a'], 'replace');
+    state().duplicateSelection();
+    expect(state().pasteTurn).toEqual({ spin: 0, flipped: false });
+    state().setBuildLean(1);
+    expect(state().pasteTurn).toEqual({ spin: 0, flipped: false, lean: 1 });
+    state().rotateBuild(1);
+    state().setBuildVia(2);
+    state().setBuildDepth(1);
+    expect(state().pasteTurn).toEqual({ spin: 1, flipped: false, via: 2, deeper: 1, lean: 1 });
+    state().setBuildLean(0);
+    expect(state().pasteTurn).toEqual({ spin: 1, flipped: false, via: 2, deeper: 1 });
+    expect(state().buildLean).toBe(3);
+  });
+
   it('holds a paste where it plugs in as R, C and D have it, and leaves the part being built as it was', () => {
     const { state } = withBricks(makeBrick({ id: 'a', partId: 'plate-1x6' }));
     state().setBuildVia(4);
@@ -403,6 +439,7 @@ describe('documents and ui state', () => {
     state().setPlacementValid(null);
     state().setPlugChoice(null);
     state().setDepthChoice(null);
+    state().setLeanChoice(null);
     expect(calls).toBe(0);
   });
 
@@ -437,6 +474,20 @@ describe('documents and ui state', () => {
     state().setDepthChoice(null);
     expect(calls).toBe(3);
     expect(state().depthChoice).toBeNull();
+  });
+
+  it('keeps how far the build preview leans on a ball joint, of how far it could', () => {
+    const { store, state } = setup();
+    state().setLeanChoice({ at: 1, of: 4 });
+    expect(state().leanChoice).toEqual({ at: 1, of: 4 });
+    let calls = 0;
+    store.subscribe(() => (calls += 1));
+    state().setLeanChoice({ at: 1, of: 4 });
+    expect(calls).toBe(0);
+    state().setLeanChoice({ at: 2, of: 4 });
+    state().setLeanChoice(null);
+    expect(calls).toBe(2);
+    expect(state().leanChoice).toBeNull();
   });
 });
 

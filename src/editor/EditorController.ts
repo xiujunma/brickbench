@@ -10,7 +10,7 @@ import { materialize, payloadFromPart, reuseIds, type Payload } from '../core/pl
 import { pickBricks, type Hit } from '../core/placement/ray';
 import { GROUND_GRIDS, gridsOf, offsetPhase } from '../core/placement/grids';
 import { attachToStuds } from '../core/placement/attach';
-import { attachToConnector, nextDepth, nextWay, type ConnectTurn, type PlugDepths, type PlugWays } from '../core/placement/connect';
+import { attachToConnector, nextDepth, nextLean, nextWay, type ConnectTurn, type PlugDepths, type PlugLeans, type PlugWays } from '../core/placement/connect';
 import { solvePlacement, type PlacementResult } from '../core/placement/solver';
 import { BrickBatches } from '../engine/brickBatches';
 import { exportGlb } from '../engine/exporters';
@@ -62,10 +62,14 @@ interface StepLayers {
   readonly shown: readonly Brick[];
 }
 
-/** Where a payload would land; and where it plugs into a connection, the ways it could plug in there and how far in it goes (see attachToConnector). */
-type Solved = PlacementResult & { readonly ways?: PlugWays; readonly depths?: PlugDepths };
+/**
+ * Where a payload would land; and where it plugs into a connection, the
+ * ways it could plug in there, how far in it goes, and on a ball joint how
+ * far it leans (see attachToConnector).
+ */
+type Solved = PlacementResult & { readonly ways?: PlugWays; readonly depths?: PlugDepths; readonly leans?: PlugLeans };
 
-/** Bricks being dragged go on as they fit best until R, C or D hold them otherwise. */
+/** Bricks being dragged go on as they fit best until R, C, D or T hold them otherwise. */
 const AS_IT_FITS: ConnectTurn = { spin: 0, flipped: false };
 
 /**
@@ -180,6 +184,7 @@ export class EditorController {
       state.buildRotation !== previous.buildRotation ||
       state.buildVia !== previous.buildVia ||
       state.buildDepth !== previous.buildDepth ||
+      state.buildLean !== previous.buildLean ||
       state.pastePayload !== previous.pastePayload ||
       state.pasteTurn !== previous.pasteTurn;
     if (modelChanged || buildChanged) this.refreshPreview();
@@ -301,7 +306,8 @@ export class EditorController {
     const plugged = under ? attachToConnector(hit, under, payload, held, this.lookup, without(model.bricks.values(), moving)) : null;
     if (plugged) {
       const bricks = materialize(plugged.payload, plugged.offset, ids ? reuseIds(ids) : ghostIds());
-      return { offset: plugged.offset, payload: plugged.payload, valid: plugged.free && bricksFit(model, bricks, this.lookup, moving), ways: plugged.ways, depths: plugged.depths };
+      const valid = plugged.free && bricksFit(model, bricks, this.lookup, moving);
+      return { offset: plugged.offset, payload: plugged.payload, valid, ways: plugged.ways, depths: plugged.depths, leans: plugged.leans };
     }
     // on studs facing out of the face under the cursor, sideways or down, the payload turns to meet them
     const attached = under ? attachToStuds(hit, under, payload, this.lookup) : null;
@@ -354,14 +360,15 @@ export class EditorController {
         state.setPlacementValid(null);
         state.setPlugChoice(null);
         state.setDepthChoice(null);
+        state.setLeanChoice(null);
         state.setCursor(null);
       } else {
         const ghostBricks = materialize(result.payload ?? payload, result.offset, ghostIds());
         this.ghosts.setLook(result.valid ? 'ghost' : 'ghost-invalid');
         this.ghosts.update(ghostBricks, allStuds(ghostBricks, this.lookup));
         state.setPlacementValid(result.valid);
-        // which way it plugs in, C's to choose, and how far into a hole an axle goes, D's
-        this.showChoices(result.ways, result.depths);
+        // which way it plugs in, C's to choose, how far into a hole an axle goes, D's, and how far it leans on a ball joint, T's
+        this.showChoices(result.ways, result.depths, result.leans);
         state.setCursor(result.offset);
       }
     } else {
@@ -369,6 +376,7 @@ export class EditorController {
       state.setPlacementValid(null);
       state.setPlugChoice(null);
       state.setDepthChoice(null);
+      state.setLeanChoice(null);
       const hit = this.pick(pointer.x, pointer.y, { ground: false });
       const brick = hit?.brickId ? this.state.history.present.bricks.get(hit.brickId) : undefined;
       this.showHover(brick ?? null);
@@ -397,6 +405,7 @@ export class EditorController {
     state.setPlacementValid(null);
     state.setPlugChoice(null);
     state.setDepthChoice(null);
+    state.setLeanChoice(null);
     state.setCursor(null);
     this.viewport.requestRender();
   }
@@ -419,19 +428,28 @@ export class EditorController {
     this.hoverBox.show(null);
   }
 
-  /** Shows bricks being dragged where they would go; plugged in, the ways they could plug in there and how far into a hole, C's and D's to choose from. */
-  showDragPreview(bricks: readonly Brick[], valid: boolean, ways?: PlugWays, depths?: PlugDepths): void {
+  /**
+   * Shows bricks being dragged where they would go; plugged in, the ways
+   * they could plug in there, how far into a hole and how far they lean on a
+   * ball joint, C's, D's and T's to choose from.
+   */
+  showDragPreview(bricks: readonly Brick[], valid: boolean, ways?: PlugWays, depths?: PlugDepths, leans?: PlugLeans): void {
     this.selection.setLook(valid ? 'selected' : 'invalid');
     this.selection.update(bricks, allStuds(bricks, this.lookup));
     this.state.setCursor(bricks[0] ? { x: bricks[0].x, y: bricks[0].y, z: bricks[0].z } : null);
-    this.showChoices(ways, depths);
+    this.showChoices(ways, depths, leans);
     this.viewport.requestRender();
   }
 
-  /** Tells the status bar which of the ways a preview could plug in it shows, and which of the places in a hole; nothing where it plugs into none. */
-  private showChoices(ways: PlugWays | undefined, depths: PlugDepths | undefined): void {
+  /**
+   * Tells the status bar which of the ways a preview could plug in it shows,
+   * which of the places in a hole, and how far it leans on a ball joint;
+   * nothing where it plugs into none.
+   */
+  private showChoices(ways: PlugWays | undefined, depths: PlugDepths | undefined, leans: PlugLeans | undefined): void {
     this.state.setPlugChoice(ways ? { at: ways.at, of: ways.plugs.length } : null);
     this.state.setDepthChoice(depths ? { at: depths.at, of: depths.of } : null);
+    this.state.setLeanChoice(leans ? { at: leans.at, of: leans.of } : null);
   }
 
   endDrag(): void {
@@ -457,6 +475,11 @@ export class EditorController {
   /** Pushes the bricks being dragged, an axle, further into a hole (D); false when nothing is being dragged. */
   depthGesture(back: boolean): boolean {
     return this.pointer.stepDepth(back);
+  }
+
+  /** Leans the bricks being dragged a step further on the ball joint they snap into (T); false when nothing is being dragged. */
+  leanGesture(back: boolean): boolean {
+    return this.pointer.stepLean(back);
   }
 
   /** Ids of bricks whose centre projects inside a screen rectangle. */
@@ -572,6 +595,30 @@ export class EditorController {
     const payload = this.buildPayload();
     const next = this.chooseDepth(pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.depths : undefined, back);
     if (next !== null) this.state.setBuildDepth(next);
+  }
+
+  /**
+   * Leans the part to build (or the pasted copy) a step further on the ball
+   * joint under the cursor (T), or a step back (`back`), round from as far
+   * as it leans to straight out of the socket; false where it is on no ball
+   * joint, for T to do what it does elsewhere.
+   */
+  leanBuild(back: boolean): boolean {
+    const pointer = this.lastPointer;
+    const payload = this.buildPayload();
+    const leans = pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.leans : undefined;
+    if (!leans) return false;
+    this.state.setBuildLean(nextLean(leans, back));
+    return true;
+  }
+
+  /** Of the ways a part on a ball joint could lean (T), the next, or the one before (`back`); null, having said why, where it is on none. */
+  chooseLean(leans: PlugLeans | undefined, back: boolean): number | null {
+    if (!leans) {
+      this.state.toast('Point it at a ball joint it snaps into, then press T to lean it.');
+      return null;
+    }
+    return nextLean(leans, back);
   }
 
   /** Of the ways a part could plug in where it is (C), the connection to plug in by next, or before (`back`); null, having said why, where there is no other. */
