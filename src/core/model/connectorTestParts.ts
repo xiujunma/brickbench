@@ -291,6 +291,29 @@ export const CLIP_PLATE = part('clip-plate', 1, 2, 1, [{ kind: 'clip', at: { x: 
 /** A 1 × 2 plate with a handle along its front, as LDraw 48336: a bar, but at the edge of a part that stacks. */
 export const HANDLE_PLATE = part('handle-plate', 2, 2, 1, [{ kind: 'bar', at: { x: 0, y: 0.3, z: 0.8 }, axis: X, length: 2 }]);
 
+/**
+ * A 1 × 2 plate with a handle on two posts, as LDraw 2540: a stretch of
+ * bar between the posts, held at both ends, and a stretch past each post,
+ * free at its end, with how far past each end a part may hang off each.
+ */
+export const POSTED_HANDLE = part('posted-handle', 2, 2, 1, [
+  { kind: 'bar', at: { x: -0.8, y: 0.3, z: 0.8 }, axis: NEG_X, length: 0.4, overhang: [0, 0.6] },
+  { kind: 'bar', at: { x: 0, y: 0.3, z: 0.8 }, axis: NEG_X, length: 0.6, overhang: [0, 0] },
+  { kind: 'bar', at: { x: 0.8, y: 0.3, z: 0.8 }, axis: NEG_X, length: 0.4, overhang: [0.6, 0] },
+]);
+
+/** A ladder's rung: a bar 0.4 studs long that the uprights either side of it hold at both ends, as LDraw 2541's. */
+export const RUNG = part('rung', 1, 1, 3, [{ kind: 'bar', at: { x: 0, y: 0.6, z: 0 }, axis: X, length: 0.4, overhang: [0, 0] }]);
+
+/** A stub of bar out of the side of a plate, held where it leaves the plate and free at its end, as the ends of LDraw 2540's handle. */
+export const BAR_STUB = {
+  ...part('bar-stub', 2, 1, 1, [{ kind: 'bar', at: { x: 0.7, y: 0.2, z: 0 }, axis: X, length: 0.4, overhang: [0, 0.6] }]),
+  extent: { min: { x: -1, y: 0, z: -0.5 }, max: { x: 0.9, y: 0.4, z: 0.5 } },
+};
+
+/** A stud of axle out of a brick's side, which holds it, and a wall of the brick half a stud past its free end, as a gearbox's. */
+export const WALLED_AXLE = part('walled-axle', 3, 1, 3, [{ kind: 'axle', at: { x: 0, y: 0.6, z: 0 }, axis: X, length: 1, overhang: [0, 0.5] }]);
+
 /** An antenna: a mast, a bar, standing on a 1 × 1 base, so only its top end is free. */
 export const ANTENNA = {
   ...part('antenna', 1, 1, 10, [{ kind: 'bar', at: { x: 0, y: 2.4, z: 0 }, axis: Y, length: 3.2 }]),
@@ -542,6 +565,10 @@ const TECHNIC = new Map(
     LEANING_HOLES,
     CLIP_PLATE,
     HANDLE_PLATE,
+    POSTED_HANDLE,
+    RUNG,
+    BAR_STUB,
+    WALLED_AXLE,
     ANTENNA,
     SWORD,
     ROUND_BRICK,

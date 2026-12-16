@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
-import { brickConnectors, engaged, type WorldConnector } from '../model/connections';
+import { along, brickConnectors, dot, engaged, type WorldConnector } from '../model/connections';
 import { brickCellBox, brickFloor, isLoose } from '../model/geometry';
 import { isOutOfBounds } from '../model/spatial';
 import { connectorLookup as lookup } from '../model/connectorTestParts';
@@ -282,16 +282,25 @@ describe('how far an axle goes into a hole', () => {
       expect(holeOn(loose, 'axle-joiner', over(3.9), UP, [])).toEqual([3, 5]);
     });
 
-    it('puts a part longer than a stretch of axle against what holds it, off its free end, and over a stretch held at both ends', () => {
+    it('puts a part longer than a stretch of axle against what holds it, off its free end, and on no stretch held at both ends', () => {
       // the short axle beyond the stop runs along X from -0.1875, its free end, to 0.7125, by the stop: a wheel's hub two studs long and a
       // joiner go against the stop, off the free end by the 1.1 studs they are longer
       const stopped = makeBrick({ id: 'stopped', partId: 'stopped-axle' });
       const shortAt = { x: 0.3, y: 0.8, z: 0.5 };
       expect(holeOn(stopped, 'hub-wheel', shortAt, UP, [])).toEqual([-1.2875, 0.7125]);
       expect(holeOn(stopped, 'axle-joiner', shortAt, UP, [])).toEqual([-1.2875, 0.7125]);
-      // a stub of axle inside its housing, along X from 1 to 2: a joiner goes over its middle, as far past either end
+      // a stub of axle inside its housing, along X from 1 to 2: a joiner, a stud longer, has no room on it
       const housing = makeBrick({ id: 'housing', partId: 'housed-axle' });
-      expect(holeOn(housing, 'axle-joiner', { x: 1.5, y: 0.8, z: 0.5 }, UP, [])).toEqual([0.5, 2.5]);
+      expect(plugAmong([], housing, 'axle-joiner', { x: 1.5, y: 0.8, z: 0.5 }, UP)).toBeNull();
+    });
+
+    it('hangs a part off an axle’s free end no further than the axle’s part leaves room past it', () => {
+      // a stud of axle along X from 1, where its part holds it, to 2, its part's wall half a stud on: a joiner would hang a stud off it, a bush
+      // goes all on
+      const walled = makeBrick({ id: 'walled', partId: 'walled-axle' });
+      const onAxle = { x: 1.8, y: 0.65, z: 0.5 };
+      expect(plugAmong([], walled, 'axle-joiner', onAxle, UP)).toBeNull();
+      expect(holeOn(walled, 'bush', onAxle, UP, [])).toEqual([1, 2]);
     });
   });
 
@@ -558,6 +567,40 @@ describe('bars and clips', () => {
     // and it is clips this goes for: a droid's torso, drawn about the bar of its hips, goes into a clip as ever, by the bar that
     // leaves it clearest of the clip's part, a shoulder's
     expect(heldBy(makeBrick({ id: 'plate', partId: 'clip-plate', y: 9 }), 'droid-torso', { x: 0.55, y: 3.95, z: 2 }, { x: 0, y: 0, z: 1 })).toEqual([0, 1]);
+  });
+
+  it('hangs a clip longer than a stretch of bar off the bar’s free end, against what holds its other, and on no stretch held at both ends', () => {
+    // a handle on two posts, its bar's line at y 3.9 and z 1.8: on the stretch from x 1.6, by a post, to 2, its free end, a minifigure's hand
+    // 0.55 long goes against the post, off the free end by the 0.15 it is longer
+    const handle = makeBrick({ id: 'handle', partId: 'posted-handle', y: 9 });
+    const hand = plug(handle, 'hand', { x: 1.85, y: 3.95, z: 1.85 }, UP);
+    const clip = hand ? brickConnectors(hand, lookup).find((c) => c.kind === 'clip') : undefined;
+    if (!clip) throw new Error('no hand');
+    // along X, as near as the hand's clip has an axis: its test part rounds it
+    expect(Math.abs(clip.axis.x)).toBeCloseTo(1, 3);
+    expect([clip.at.x - clip.length / 2, clip.at.x + clip.length / 2].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([1.6, 2.15]);
+    // a rung that the uprights hold at both ends, shorter than the hand, takes no hand; a clip as long as it, as ever
+    const rung = makeBrick({ id: 'rung', partId: 'rung', y: 9 });
+    const onRung = { x: 0.5, y: 4.25, z: 0.55 };
+    expect(plug(rung, 'hand', onRung, UP)).toBeNull();
+    expect(plug(rung, 'clip-plate', onRung, UP)).not.toBeNull();
+  });
+
+  it('lays a bar shorter than a clip in it against what holds the bar, the clip off the bar’s free end', () => {
+    // a hand up in the air; a stub of bar 0.4 long out of a plate goes into its clip, 0.55 long, flush with the clip's end at the plate
+    const hand = makeBrick({ id: 'hand', partId: 'hand', y: 5 });
+    const stub = plug(hand, 'bar-stub', { x: 0.55, y: 2.3, z: 1.45 }, UP);
+    const [bar] = stub ? brickConnectors(stub, lookup) : [];
+    const clip = brickConnectors(hand, lookup).find((c) => c.kind === 'clip');
+    if (!bar || !clip) throw new Error('no stub');
+    expect(Math.abs(dot(bar.axis, clip.axis))).toBeCloseTo(1, 3);
+    // its middle 0.075 on from the clip's towards the plate, against the bar's own axis, which points out of the plate to its free end (to a
+    // ten-thousandth, as the hand's clip has an axis)
+    const middle = along(clip.at, bar.axis, -0.075);
+    expect(bar.at.x).toBeCloseTo(middle.x, 4);
+    expect(bar.at.y).toBeCloseTo(middle.y, 4);
+    expect(bar.at.z).toBeCloseTo(middle.z, 4);
+    expect(pluggedInto(stub as Brick, hand)).toBe(true);
   });
 
   it('slides a clip along a bar, half a stud at a time', () => {

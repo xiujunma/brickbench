@@ -150,7 +150,8 @@ function holdTogether(known: readonly { readonly brick: PayloadBrick; readonly p
     const origin = brickOrigin(exact, lookup);
     const turn = brickTurn(exact);
     const plugs = part.connectors ?? [];
-    const framed = plugs.map((plug) => placeConnector(plug, origin, turn));
+    // as its part has it, in the payload's frame: how far past its ends a part may hang off it too
+    const framed = plugs.map((plug): Connector => ({ ...plug, ...placeConnector(plug, origin, turn) }));
     const box = brickCellBox(exact, lookup);
     const corners = shapeOf(part).map((corner) => plus(origin, rotateBy(turn, corner)));
     const span = unionOf(spanOf([...corners, ...endsOf(framed)]), { min: { x: box.x0, y: box.y0 * PLATE_HEIGHT, z: box.z0 }, max: { x: box.x1, y: box.y1 * PLATE_HEIGHT, z: box.z1 } });
@@ -276,13 +277,18 @@ export function wholeMiddle(held: HeldPart, index: number): Vec3 {
   return whole ? placeConnector(whole, held.origin, held.turn).at : (held.framed[index]?.at ?? held.origin);
 }
 
-/** A connection cut to a stretch of it: itself, where that is all of it. */
-function cutTo(connector: Connector, stretch: Interval): Connector {
+/**
+ * A connection cut to a stretch of it: itself, where that is all of it. No
+ * part hangs off an end it is cut at, where another of the payload's parts
+ * takes the rest (see Connector.overhang).
+ */
+export function cutTo(connector: Connector, stretch: Interval): Connector {
   const half = connector.length / 2;
   if (stretch.from <= -half && stretch.to >= half) return connector;
   const middle = (stretch.from + stretch.to) / 2;
-  const { at, axis } = connector;
-  return { ...connector, at: { x: at.x + axis.x * middle, y: at.y + axis.y * middle, z: at.z + axis.z * middle }, length: stretch.to - stretch.from };
+  const { at, axis, overhang } = connector;
+  const cut = { ...connector, at: { x: at.x + axis.x * middle, y: at.y + axis.y * middle, z: at.z + axis.z * middle }, length: stretch.to - stretch.from };
+  return overhang ? { ...cut, overhang: [stretch.from <= -half ? overhang[0] : 0, stretch.to >= half ? overhang[1] : 0] } : cut;
 }
 
 /** How the payload goes with its `anchor`-th part at `origin`, turned by `turn`. */

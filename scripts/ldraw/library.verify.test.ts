@@ -362,8 +362,9 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
     expect(kindsOf('85959.dat')).toEqual([['bar', 16]]);
     expect(kindsOf('87747.dat')).toEqual([['bar', 10]]);
     expect(kindsOf('2530.dat')).toEqual([['bar', 12]]);
-    // a decoration with two bars, one drawn as a closed cylinder without its edge lines
-    expect(kindsOf('98593.dat')).toEqual([['bar', 12.5], ['bar', 11.9]]);
+    // a decoration with two bars, one drawn as a closed cylinder without its edge lines, each up to where its shell comes too
+    // near it for a clip's jaws
+    expect(kindsOf('98593.dat')).toEqual([['bar', 9.3], ['bar', 10.3]]);
     // plates with clips; a minifigure's hand, by its pin and its grip
     expect(kindsOf('61252.dat').map(([kind]) => kind)).toEqual(['clip']);
     expect(kindsOf('63868.dat').map(([kind]) => kind)).toEqual(['clip']);
@@ -378,22 +379,33 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
   it('keeps a bar only where it is bare: drawn, and nothing of its part round it', () => {
     const barsOf = (file: string) => connectionsOf(file).filter((c) => c.kind === 'bar').map((c) => Math.round(c.length * 10) / 10);
     // a plate with a handle whose ends are free: the ends and the middle, not where it runs through its posts; a shield's grip
-    // between its ends; a lightsaber's blade out of its hilt, and the hilt's end up to the ring round it; the axles of a brick
-    // with train wheels, between brick and wheels
+    // between its ends; a lightsaber's blade out of its hilt, and the hilt's end up to the ring round it
     expect(barsOf('2540.dat')).toEqual([8, 12, 8]);
     expect(barsOf('92747.dat')).toEqual([15]);
     expect(barsOf('42114c01.dat')).toEqual([73, 11]);
-    expect(barsOf('4180c01.dat')).toEqual([18, 18]);
-    // none: a colour sensor's rod sits in a socket, a pull-back motor's axle in a channel, all but its ends
+    // none: a colour sensor's rod sits in a socket, a pull-back motor's axle in a channel, all but its ends; and a brick with
+    // train wheels has their axles in a slot too narrow for a clip's jaws to go round them
     expect(barsOf('95650.dat')).toEqual([]);
     expect(barsOf('10039.dat')).toEqual([]);
+    for (const file of ['4180c01.dat', '4180c02.dat', '4180c03.dat']) expect(`${file}: ${barsOf(file).join(' ')}`).toBe(`${file}: `);
+    // only where a clip's jaws have room round it: a wheelbarrow's upright bars between where they join it, a battle droid's hip
+    // bar in its middle, where its legs clip on, a point lever's handle above the slot it moves in; a brick's and a plate's
+    // handles whole
+    expect(barsOf('276.dat')).toEqual([50, 8.5, 50, 8.5]);
+    expect(barsOf('41889.dat')).toEqual([10, 9.1, 10]);
+    expect(barsOf('73696c01.dat')).toEqual([16]);
+    expect(barsOf('30236.dat')).toEqual([8, 12, 8]);
+    expect(barsOf('3839b.dat')).toEqual([40, 40]);
+    // as long as a short clip, out of the ball round the rest of it: a cheerleader's pom pom by its handle
+    expect(barsOf('87997.dat')).toEqual([7.5]);
     // where its part closes round it a little further out: no piston rod in a pneumatic cylinder's bore, only the hose
-    // ports, and the rod out of it when it is drawn out; no leads in a speed regulator's plugs; a Fabuland axe's handle
-    // between the rings on it; a skeleton's leg, whose rod has a collar round its middle
-    expect(barsOf('19476-f1.dat')).toEqual([10, 11]);
-    expect(barsOf('19476-f2.dat')).toEqual([122, 10, 11]);
+    // ports (one up to where it flares out at its root), and the rod out of it when it is drawn out; no leads in a speed
+    // regulator's plugs; a Fabuland axe's handle between the rings on it, clear of their flanks; a skeleton's leg, whose rod
+    // has a collar round its middle
+    expect(barsOf('19476-f1.dat')).toEqual([10, 10.8]);
+    expect(barsOf('19476-f2.dat')).toEqual([122, 10, 10.8]);
     expect(barsOf('2869c01.dat')).toEqual([]);
-    expect(barsOf('4438.dat')).toEqual([10.1, 21.3, 9.1]);
+    expect(barsOf('4438.dat')).toEqual([10, 21.1, 9]);
     expect(barsOf('6266.dat')).toEqual([]);
     // each bar kept has its own surface round it and nothing facing in round it, from one end to the other
     const bare = (file: string, bar: FlatConnector): string => {
@@ -403,7 +415,7 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
         .map(({ inwards, outwards }) => (inwards === 0 && outwards > 0 ? 'bare' : `in ${inwards.toFixed(2)} out ${outwards.toFixed(2)}`))
         .join(' ');
     };
-    for (const file of ['2540.dat', '48336.dat', '92747.dat', '42114c01.dat', '4180c01.dat', '2488.dat', '85959.dat', '2530.dat', '630.dat', '15396c01.dat', '6260c01.dat', '19476-f2.dat', '4438.dat']) {
+    for (const file of ['2540.dat', '48336.dat', '92747.dat', '42114c01.dat', '2488.dat', '85959.dat', '2530.dat', '630.dat', '15396c01.dat', '6260c01.dat', '19476-f2.dat', '4438.dat']) {
       for (const bar of connectionsOf(file).filter((c) => c.kind === 'bar')) expect(`${file} ${bar.at}: ${bare(file, bar)}`).toBe(`${file} ${bar.at}: ${'bare '.repeat(5).trim()}`);
     }
   });
@@ -415,15 +427,23 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
     expect(axlesOf('3443bc01.dat')).toEqual([]);
     expect(axlesOf('10128p01c01.dat')).toEqual([]);
     // either side of a stop on an axle; a motor's shaft out of its bearing, a linear actuator's out of its body, a pneumatic
-    // cylinder's rod out of its cap, a shock absorber's out of its cylinder, and a wind-up motor's either side of the wall it runs
-    // through
+    // cylinder's rod out of its cap when it is drawn out, and a wind-up motor's axle out of its housing
     expect(axlesOf('32209.dat')).toEqual([87.5, 18]);
     expect(axlesOf('59426.dat')).toEqual([89.5, 17.5]);
     expect(axlesOf('6216d.dat')).toEqual([19]);
     expect(axlesOf('92693c01-f1.dat')).toEqual([19.5]);
-    expect(axlesOf('127c01-f1.dat')).toEqual([91]);
-    expect(axlesOf('73129.dat')).toEqual([37]);
-    expect(axlesOf('42073c01.dat')).toEqual([19.5, 6]);
+    expect(axlesOf('127c01-f2.dat')).toEqual([72]);
+    expect(axlesOf('335c01-f2.dat')).toEqual([124]);
+    expect(axlesOf('42073c01.dat')).toEqual([19.5]);
+    expect(axlesOf('42073c02.dat')).toEqual([23.5]);
+    expect(axlesOf('61100.dat')).toEqual([19.5]);
+    // none where its part shuts it in, out of reach though nothing holds it close round it: a pneumatic cylinder's rod in its
+    // bore, a shock absorber's in its spring, a pump's in its bore and its spring, a 12V point motor's lever in its case; nor the
+    // stub of a gear's axle inside its solid
+    const shutIn = ['127c01-f1.dat', '335c01-f1.dat', '73129.dat', '41838.dat', '76138.dat', '76537.dat', '89953.dat', '89954.dat',
+      '127c02-f1.dat', '127c02-f2.dat', '127c03-f1.dat', '127c03-f2.dat', 'u9230c01.dat', '73696c01.dat', '73697c01.dat'];
+    for (const file of shutIn) expect(`${file}: ${axlesOf(file).join(' ')}`).toBe(`${file}: `);
+    expect(axlesOf('50921.dat')).toEqual([9.1]);
     // a hook's axle between the ribs on it, and a Kolhii stick's shaft either side of the rings on it, too close together for
     // anything to go on between them
     expect(axlesOf('42074.dat')).toEqual([4.7, 4.4, 5, 19.5]);
@@ -448,7 +468,7 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
       const half = axle.length / 2;
       return [-half + 0.3, -0.8 * half, 0, 0.8 * half, half - 0.3].map((s) => wallAt(file, axle, s, 6).inwards.toFixed(2)).join(' ');
     };
-    for (const file of ['32209.dat', '59426.dat', '6216d.dat', '92693c01-f1.dat', '127c01-f1.dat', '73129.dat', '42073c01.dat', '42074.dat', '44811.dat', '3705.dat', '43093.dat', '74569.dat', '50922.dat', '48083c01.dat', '32062.dat', '32580.dat']) {
+    for (const file of ['32209.dat', '59426.dat', '6216d.dat', '92693c01-f1.dat', '127c01-f2.dat', '335c01-f2.dat', '42073c01.dat', '42073c02.dat', '42074.dat', '44811.dat', '3705.dat', '43093.dat', '74569.dat', '50922.dat', '48083c01.dat', '32062.dat', '32580.dat']) {
       for (const axle of connectionsOf(file).filter((c) => c.kind === 'axle')) expect(`${file} ${axle.at}: ${clear(file, axle)}`).toBe(`${file} ${axle.at}: ${'0.00 '.repeat(5).trim()}`);
     }
   });

@@ -182,7 +182,9 @@ export function convertPart(file: string, flattener: Flattener, colours: ColourT
     const [x, y, z] = place(connector.at);
     const [ax, ay, az] = toEditor(connector.axis);
     const size = Math.hypot(ax, ay, az);
-    return [CONNECTOR_KINDS.indexOf(connector.kind), x, y, z, ax / size, ay / size, az / size, connector.length / LDU];
+    const entry = [CONNECTOR_KINDS.indexOf(connector.kind), x, y, z, ax / size, ay / size, az / size, connector.length / LDU] as const;
+    // how far past each end a part may hang off a bar or an axle: toEditor is linear, so its ends stay the ends they were
+    return connector.overhang ? [...entry, connector.overhang[0] / LDU, connector.overhang[1] / LDU] : entry;
   });
   const all = bounds(part.triangles, () => true) ?? body;
   const extent = [all.min[0] + ox, all.min[1] + oy, all.min[2] + oz, all.max[0] + ox, all.max[1] + oy, all.max[2] + oz] as const;

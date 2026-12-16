@@ -39,6 +39,17 @@ describe('converting a part', () => {
     // a hole from LDraw's -z face to its +z face, 10 LDU under the top: a peg-hole end at each face
     'holed.dat': `${BRICK}\n1 16 0 10 -8 1 0 0 0 0 1 0 -1 0 peghole.dat\n1 16 0 10 8 1 0 0 0 0 -1 0 1 0 peghole.dat`,
     'peghole.dat': ['0 Peg Hole End', '0 BFC CERTIFY CCW', '3 16 -8 0 0 8 0 0 0 2 8'].join('\n'),
+    // a stud of axle out of the brick's side, half way up: its side drawn as a wall it stands against
+    'axled.dat': `${BRICK}\n4 16 10 0 -10 10 24 -10 10 24 10 10 0 10\n1 16 10 12 0 0 20 0 -1 0 0 0 0 1 axle.dat`,
+    // an axle's primitive, a rod 8 across and 1 long up LDraw's y, its sides facing out of it
+    'axle.dat': [
+      '0 Axle',
+      '0 BFC CERTIFY CCW',
+      '4 16 4 0 -4 4 1 -4 4 1 4 4 0 4',
+      '4 16 -4 0 -4 -4 0 4 -4 1 4 -4 1 -4',
+      '4 16 -4 0 4 4 0 4 4 1 4 -4 1 4',
+      '4 16 -4 0 -4 -4 1 -4 4 1 -4 4 0 -4',
+    ].join('\n'),
   });
   const flattener = new Flattener(source);
 
@@ -58,6 +69,14 @@ describe('converting a part', () => {
     expect(result.connectors.map((entry) => entry.map((v) => Math.round(v * 1000) / 1000 + 0))).toEqual([[1, 0, 0.7, 0, 0, 0, 1, 1]]);
     const plain = convertPart('brick.dat', flattener);
     expect(plain.ok && plain.connectors).toEqual([]);
+  });
+
+  it('keeps how far past each end of a bar or an axle a part on it may hang off it, in studs', () => {
+    const result = convertPart('axled.dat', flattener);
+    if (!result.ok) throw new Error(result.reason);
+    // [axle, its middle half a stud from the middle of the footprint it widens to two studs, 0.6 up, along X, a stud long, none past
+    // the end at the brick's side and two studs, as far as any part hangs off an axle, past its free end]
+    expect(result.connectors.map((entry) => entry.map((v) => Math.round(v * 1000) / 1000 + 0))).toEqual([[2, 0.5, 0.6, 0, 1, 0, 0, 1, 0, 2]]);
   });
 
   it('measures the box its whole shape fills, studs and all', () => {

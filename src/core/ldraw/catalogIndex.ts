@@ -35,9 +35,16 @@ function isAlikeOf(alike: readonly number[], count: number): boolean {
 }
 
 const finite = z.number().finite();
-/** A connection: its kind, middle, unit axis (to within rounding) and length (see ConnectorEntry). */
+const connectorKind = z.number().int().min(0).max(CONNECTOR_KINDS.length - 1);
+const connectorLength = finite.positive().max(1000);
+/** How far a part may hang off an end of a bar or an axle, in studs: a few at most. */
+const pastEnd = finite.min(0).max(10);
+/** A connection: its kind, middle, unit axis (to within rounding) and length, and for a bar or an axle how far past each end a part on it may hang off it (see ConnectorEntry). */
 const connector = z
-  .tuple([z.number().int().min(0).max(CONNECTOR_KINDS.length - 1), finite, finite, finite, finite, finite, finite, finite.positive().max(1000)])
+  .union([
+    z.tuple([connectorKind, finite, finite, finite, finite, finite, finite, connectorLength]),
+    z.tuple([connectorKind, finite, finite, finite, finite, finite, finite, connectorLength, pastEnd, pastEnd]),
+  ])
   .refine(([, , , , ax, ay, az]) => Math.abs(Math.hypot(ax, ay, az) - 1) < 0.01, { message: 'a connection runs along no axis' });
 
 const entrySchema = z
@@ -97,9 +104,15 @@ export function isLDrawPartId(partId: string): boolean {
 const toCellBox = ([x0, y0, z0, x1, y1, z1]: SolidBox): CellBox => ({ x0, y0, z0, x1, y1, z1 });
 
 /** A connection as the editor uses it, its axis made exactly unit again after rounding. */
-function toConnector([kind, x, y, z, ax, ay, az, length]: ConnectorEntry): Connector {
+function toConnector([kind, x, y, z, ax, ay, az, length, pastNear, pastFar]: ConnectorEntry): Connector {
   const size = Math.hypot(ax, ay, az);
-  return { kind: CONNECTOR_KINDS[kind] ?? 'pinhole', at: { x, y, z }, axis: { x: ax / size, y: ay / size, z: az / size }, length };
+  return {
+    kind: CONNECTOR_KINDS[kind] ?? 'pinhole',
+    at: { x, y, z },
+    axis: { x: ax / size, y: ay / size, z: az / size },
+    length,
+    ...(pastNear !== undefined && pastFar !== undefined ? { overhang: [pastNear, pastFar] as const } : {}),
+  };
 }
 
 /** A library part as the editor sees it: the cells it fills (its whole box unless the index says less), drawn from its own mesh. */

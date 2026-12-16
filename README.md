@@ -398,9 +398,6 @@ The agent bridge:
   - ball joints;
   - two hinges whose other half isn't known: a 5 × 3 excavator bucket's and an octagonal canopy's;
   - minifigure parts that LDraw has no assembled figure or neck hole to place by: some characters' heads (a Wookiee's, a Gungan's, SpongeBob's), skeletons' arms and legs, droids' and mechanical arms, big figures' parts, and a Friends baby's head.
-- Telling that an axle inside its part, out of reach but held by nothing close round it, is not free: a shock absorber's piston rod inside its spring, a pneumatic cylinder's inside its bore, the end of a wind-up motor's axle inside its housing.
-- A bar in a slot of its part that is open along one side but too narrow for a clip's jaws (the axles of a brick with train wheels) still takes a clip.
-- A clip longer than the stretch of bar it goes onto (a minifigure's hand on the free end of a handle) overhangs it at both ends, as a part does a stretch of axle shorter than its hole that its part holds at both ends (a bush between two rings on a stick's shaft).
 - Telling apart ways that look the same where the axis of a joint or a pin keeps two connections apart (a plain torso on hips, turned half round).
 - Tipping over a pasted group (`T` tips the part you build; a pasted group turns with `R` only).
 - Several parts going down an open stud together by a bar of one of them (a copied hand holding a sword): only a part that is little more than its bar goes down one, and parts held together count as one part.

@@ -123,9 +123,13 @@ export const CONNECTOR_KINDS = [
  * its kind (an index into CONNECTOR_KINDS), its middle in the part's frame
  * (studs, from the middle of its footprint at its bottom, y up), the unit
  * axis it runs along (a pin's from its base to its tip) and its length along
- * that axis, in studs.
+ * that axis, in studs. A bar or an axle (version 23) goes on with how far
+ * past each of its ends a part on it may hang off it, in studs: past the
+ * end its axis points from, then past the end it points to.
  */
-export type ConnectorEntry = readonly [number, number, number, number, number, number, number, number];
+export type ConnectorEntry =
+  | readonly [number, number, number, number, number, number, number, number]
+  | readonly [number, number, number, number, number, number, number, number, number, number];
 
 export interface LDrawIndexEntry {
   /** LDraw part number, e.g. "3001" or "3040b". */
@@ -203,9 +207,12 @@ export interface LDrawIndexEntry {
  * a flat turntable base, and the 2 × 2 bases, version 22 door frames and
  * windows a plate lower, the stubs their hinges turn in left out of their
  * height as studs are, and baseplates with their tops at the top of their
- * cells (all read as before), version 23 Friends figures' joints, and
- * minifigures' dual-moulded arms and legs (read as before; a library built
- * earlier lacks them, and counts as out of date).
+ * cells (all read as before), version 23 Friends figures' joints,
+ * minifigures' dual-moulded arms and legs, the hinges and odd clips set by
+ * hand, no bar where a clip's jaws have no room round it, no axle shut in
+ * its part, and how far past each end of a bar or an axle a part on it may
+ * hang off it (read as before; a library built earlier lacks them, and
+ * counts as out of date).
  */
 export const LDRAW_INDEX_VERSION = 23;
 

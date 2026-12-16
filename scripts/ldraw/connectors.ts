@@ -48,6 +48,12 @@ export interface FlatConnector {
    * left out.
    */
   readonly turn?: number;
+  /**
+   * For a bar or an axle, how far past each of its ends a part on it may
+   * hang off it, in LDU: past the end its axis points from, then past the
+   * end it points to (pastEnds in bare.ts). Absent until its part is drawn.
+   */
+  readonly overhang?: readonly [number, number];
 }
 
 /** A connection set by hand on the file that draws its part: there, along that way, that long (see minifigJoints.ts, hingeJoints.ts). */
@@ -190,7 +196,7 @@ export function barPiece(file: string, matrix: Transform, inverted: boolean): Fl
 }
 
 /** How long a clip is, in LDU: 8 on a plate's or a tile's, 6 on a link of a tread, 5 either side of an islander's mask. */
-const [SHORTEST_CLIP, LONGEST_CLIP] = [5, 10];
+export const [SHORTEST_CLIP, LONGEST_CLIP] = [5, 10];
 /** How much of a turn the inside of a clip goes round a bar: five eighths, however many arcs it is drawn with. */
 const CLIP_TURN = 5 / 8;
 

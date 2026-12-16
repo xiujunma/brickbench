@@ -148,6 +148,17 @@ function isFreeEnd(bar: Connector, shape: Shape, way: 1 | -1): boolean {
   return shape.every((corner) => way * dot(minus(corner, bar.at), bar.axis) <= bar.length / 2 + FREE_END);
 }
 
+/**
+ * How far past an end of a bar or an axle (`way` 1 the end its axis points
+ * to) a part on it may hang off it, in studs: as far as the library found
+ * its own part leaves room past it; or, where it says nothing of that, as
+ * far as a part likes past an end the part (of `shape`) reaches no further
+ * past, and not at all past another.
+ */
+function roomPast(rod: Connector, shape: Shape, way: 1 | -1): number {
+  return rod.overhang?.[way > 0 ? 1 : 0] ?? (isFreeEnd(rod, shape, way) ? Infinity : 0);
+}
+
 /** Whether a bar sticks out of its part, an end of it free: a droid's shoulder, where its neck and the bar of its hips lie between the rest of it. */
 export function sticksOut(bar: Connector, shape: Shape): boolean {
   return isFreeEnd(bar, shape, 1) || isFreeEnd(bar, shape, -1);
@@ -181,20 +192,42 @@ function stopIn(socket: WorldConnector, side: 1 | -1, taken: readonly Stretch[])
 }
 
 /**
- * How far a part with a hole may hang off each end of an axle it goes onto,
- * in studs: off the end its axis points from, then off the end it points
- * to. Off a free end only, one the axle's own part reaches no further past
- * (not a stop, not a motor's housing): a part that is little more than its
- * hole, an axle joiner or a bush, as far as leaves a stud of the hole on
- * the axle, so another axle can go into the rest; another part, a wheel or
- * a gear, only as far as it must, its hole being longer than the axle.
- * `shape` is the part's, in the frame `plug` is in; `own` is the axle as
- * its own part has it, of shape `owner`. Off nothing else.
+ * How far a part may hang off each end of an axle or a bar it goes onto, in
+ * studs: off the end its axis points from, then off the end it points to.
+ * Off an end only as far as the axle's or the bar's own part leaves room
+ * past it (roomPast): not past a stop, a motor's housing or a handle's
+ * post. On an axle, a part that is little more than its hole, an axle
+ * joiner or a bush, as far as leaves a stud of the hole on the axle, so
+ * another axle can go into the rest; on either, another part, a wheel or a
+ * clip, only as far as it must, being longer than the stretch it goes on.
+ * `shape` is the part's, in the frame `plug` is in; `own` is the axle or
+ * the bar as its own part has it, of shape `owner`. Off nothing else.
  */
 export function offEnds(plug: Connector, shape: Shape, socket: WorldConnector, own: Connector | undefined, owner: Shape | undefined): readonly [number, number] {
-  if (socket.kind !== 'axle' || own === undefined || owner === undefined) return [0, 0];
-  const over = isSlimAbout(plug, shape) ? plug.length - gripOf(plug, socket) : Math.max(plug.length - socket.length, 0);
-  return [isFreeEnd(own, owner, -1) ? over : 0, isFreeEnd(own, owner, 1) ? over : 0];
+  if ((socket.kind !== 'axle' && socket.kind !== 'bar') || own === undefined || owner === undefined) return [0, 0];
+  const over = socket.kind === 'axle' && isSlimAbout(plug, shape) ? plug.length - gripOf(plug, socket) : Math.max(plug.length - socket.length, 0);
+  return [Math.min(over, roomPast(own, owner, -1)), Math.min(over, roomPast(own, owner, 1))];
+}
+
+/**
+ * How far along a clip, from its middle, the middle of a bar shorter than
+ * it goes, in studs along the clip's axis, the bar pointing `pointing`
+ * along it: so the clip hangs off the bar's ends only as far as the bar's
+ * part leaves room past them (roomPast), as evenly as that lets it, and
+ * against what holds the bar where it must. 0 for a bar as long as the clip
+ * or longer; null where its part leaves the clip too little room past its
+ * ends, by more than the play a connection has. `shape` is the bar's
+ * part's, in the frame `bar` is in.
+ */
+export function barInClip(bar: Connector, shape: Shape, pointing: 1 | -1, clip: WorldConnector): number | null {
+  const over = clip.length - bar.length;
+  if (over <= 0) return 0;
+  const [near, far] = [roomPast(bar, shape, -1), roomPast(bar, shape, 1)];
+  if (near + far < over - playOf(clip.length)) return null;
+  // how far the clip hangs off the bar's near end, where its axis points from: half of all it does where it has room, the rest off its far end;
+  // short of room by no more than the play, as far over the room past either end
+  const before = near + far >= over ? Math.min(Math.max(over / 2, over - far), near) : (over - far + near) / 2;
+  return (pointing * (2 * before - over)) / 2;
 }
 
 /** Whether a plug goes into a socket as D can push it: an axle into an axle hole or a pin hole. */
@@ -274,11 +307,11 @@ export function placeOn(plug: Connector, socket: WorldConnector, hit: Hit, taken
   }
   if (socket.kind === 'axle' || socket.kind === 'bar') {
     // along the axle or bar to where the cursor is, in half studs from its end, and off its ends as far as `off` lets it; clear of what is on it, at the
-    // nearest such place. A plug longer than the axle that may hang off neither end goes over its middle.
+    // nearest such place. A plug longer than the axle than it may hang off its ends goes on only by the play a connection has, as far off each.
     const [before, beyond] = off;
     const low = -half + reach - before;
     const high = half - reach + beyond;
-    if (low > high) return clear(0) ? socket.at : null;
+    if (low > high) return low - high <= playOf(plug.length) && clear((low + high) / 2) ? along(socket.at, socket.axis, (low + high) / 2) : null;
     const asked = Math.min(Math.max(dot(minus(hit.point, socket.at), socket.axis), low), high);
     // the k-th place, k half studs on from the one with the plug's near end at the axle's (reckoned as ever, so that no place moves by a rounding)
     const middleAt = (k: number): number => Math.min(Math.max(k * SLIDE_STEP - half + reach, low), high);

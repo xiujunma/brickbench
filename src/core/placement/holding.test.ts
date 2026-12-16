@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { Vec3 } from '../grid';
+import { connectorLookup as lookup } from '../model/connectorTestParts';
+import { makeBrick } from '../model/testUtils';
 import type { Connector } from '../parts/types';
-import { freeStretches } from './holding';
+import { cutTo, freeStretches, holdingOf } from './holding';
+import { payloadFromBricks } from './payload';
 
 /** An axle four studs long along X, its middle at the origin: from -2 to 2. */
 const AXLE: Connector = { kind: 'axle', at: { x: 0, y: 0, z: 0 }, axis: { x: 1, y: 0, z: 0 }, length: 4 };
@@ -61,5 +64,23 @@ describe('the stretches of a connection free to plug in by', () => {
   it('is none of a connection that is not a rod or a hole, once anything is in it: a clip holds one bar', () => {
     const clip: Connector = { kind: 'clip', at: { x: 0, y: 0, z: 0 }, axis: { x: 1, y: 0, z: 0 }, length: 0.4 };
     expect(freeStretches(clip, [{ from: -0.1, to: 0.1 }], AT_MIDDLE)).toEqual([]);
+  });
+});
+
+describe('how far past its ends a part may hang off a connection of the payload', () => {
+  it('is none past an end it is cut at, where another of the payload’s parts takes the rest', () => {
+    const bar: Connector = { kind: 'bar', at: AT_MIDDLE, axis: { x: 1, y: 0, z: 0 }, length: 2, overhang: [0.6, 0.3] };
+    expect(cutTo(bar, { from: -1, to: -0.2 }).overhang).toEqual([0.6, 0]);
+    expect(cutTo(bar, { from: 0.2, to: 1 }).overhang).toEqual([0, 0.3]);
+    expect(cutTo(bar, { from: -1, to: 1 })).toBe(bar);
+    // a connection that says nothing of it still says nothing
+    expect(cutTo(AXLE, { from: -2, to: 0 })).not.toHaveProperty('overhang');
+  });
+
+  it('is as its own part has it, for a part held among others', () => {
+    const handle = makeBrick({ id: 'handle', partId: 'posted-handle' });
+    const beside = makeBrick({ id: 'beside', partId: 'brick-1x1', x: 4 });
+    const held = holdingOf(payloadFromBricks([handle, beside], lookup), lookup)?.parts.find(({ part }) => part.id === 'posted-handle');
+    expect(held?.framed.map((c) => c.overhang)).toEqual([[0, 0.6], [0, 0], [0.6, 0]]);
   });
 });

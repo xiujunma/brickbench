@@ -139,12 +139,20 @@ describe('library index', () => {
       'dollshoulder',
       'dollwaist',
     ]);
+    // a plate's handle, as version 23 lists its bars: with how far past each end a part may hang off each, past the end its axis
+    // points from, then past the other; a connection listed without them says nothing of it
+    const handled: LDrawIndexEntry = { ...handle, connectors: [[16, -0.8, 0.3, 1, 1, 0, 0, 0.4, 0.6, 0], [16, 0, 0.3, 1, 1, 0, 0, 0.6, 0, 0], [16, 0.8, 0.3, 1, 1, 0, 0, 0.4]] };
+    const ends = toPartDef(parseLDrawIndex({ version: 23, generated: '', parts: [handled] }).parts[0] as LDrawIndexEntry).connectors ?? [];
+    expect(ends.map((c) => c.overhang ?? null)).toEqual([[0.6, 0], [0, 0], null]);
+    expect(ends[2]).not.toHaveProperty('overhang');
     expect(toPartDef(BRICK)).not.toHaveProperty('connectors');
-    // no such kind, no axis, no length
+    // no such kind, no axis, no length; how far past its ends a part may hang off it below nothing, or only past one
     for (const connector of [
       [CONNECTOR_KINDS.length, 0, 0, 0, 1, 0, 0, 1],
       [0, 0, 0, 0, 0, 0, 0, 1],
       [0, 0, 0, 0, 1, 0, 0, 0],
+      [16, 0, 0, 0, 1, 0, 0, 1, -0.1, 0],
+      [16, 0, 0, 0, 1, 0, 0, 1, 0.5],
     ]) {
       expect(() => parseLDrawIndex({ version: 8, generated: '', parts: [{ ...pin, connectors: [connector] }] })).toThrow(/damaged/);
     }

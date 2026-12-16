@@ -117,7 +117,11 @@ function toEntry(id: string, header: PartHeader, conversion: Extract<Conversion,
       ? {
           connectors: connectors
             .slice(0, MAX_CONNECTORS)
-            .map(([kind, x, y, z, ax, ay, az, length]): ConnectorEntry => [kind, round(x), round(y), round(z), round(ax), round(ay), round(az), round(length)]),
+            .map(([kind, x, y, z, ax, ay, az, length, ...overhang]): ConnectorEntry => {
+              const entry = [kind, round(x), round(y), round(z), round(ax), round(ay), round(az), round(length)] as const;
+              const [pastNear, pastFar] = overhang;
+              return pastNear === undefined || pastFar === undefined ? entry : [...entry, round(pastNear), round(pastFar)];
+            }),
         }
       : {}),
     // each names the first alike with it, never a later one, so those listed still name only those listed

@@ -91,6 +91,13 @@ export interface Connector {
   readonly axis: Vec3;
   /** Its length along the axis, in world units. */
   readonly length: number;
+  /**
+   * For a bar or an axle, how far past each of its ends a part on it may
+   * hang off it, in world units: past the end its axis points from, then
+   * past the end it points to. Absent, a part hangs off an end its own part
+   * reaches no further past, and off no other.
+   */
+  readonly overhang?: readonly [number, number] | undefined;
 }
 
 /** A stud on a part's side or underside: where its base sits, in world units from the part's origin, and which way it faces, both before the part turns. */

@@ -23,6 +23,7 @@ import { holdingOf, isGroup, motionOf, placedPart, wholeMiddle, type Holding, ty
 import type { Payload, PayloadBrick } from './payload';
 import type { Hit } from './ray';
 import {
+  barInClip,
   endsFor,
   furtherIn,
   IDENTITY,
@@ -291,7 +292,10 @@ function fitsOf(holding: Holding, socket: WorldConnector, hit: Hit, aimed: Targe
     const about = socket.kind === 'bar' && drawnAbout(plug, held.part) && own !== undefined && owner !== undefined && sticksOut(own, owner);
     for (const turn of turnsFor(plug, framed, socket, hit, holding.shape, target, asTarget)) {
       const by = through && !inByFreeEnd(framed, holding.shape, motionOf(holding, part, middle, turn).frame, socket, side) ? 1 : 0;
-      const seat = by ? (through ?? middle) : middle;
+      // a bar shorter than the clip it goes into lies against what holds it, the clip off its free end
+      const shift = plug.kind === 'bar' && socket.kind === 'clip' ? barInClip(framed, holding.shape, dot(rotateBy(turn, plug.axis), socket.axis) < 0 ? -1 : 1, socket) : 0;
+      if (shift === null) continue;
+      const seat = by ? (through ?? middle) : along(middle, socket.axis, shift);
       const origin = minus(seat, rotateBy(turn, plug.at));
       const score = judge(motionOf(holding, part, origin, turn), about, by);
       if (score) fits.push({ part, plug: held.first + index, turn, origin, middle: seat, score });

@@ -6,12 +6,15 @@
  * runs into its posts, or where a rod goes into a socket or into the part
  * it is pushed into, which LDraw does not draw, nor where its part closes
  * round it a little further out (a bore it runs in, a solid it runs
- * through, a ring on it). So each bar keeps the stretches of it where its
- * own round surface is drawn, no surface a bar's radius from its line
- * faces in towards it, and no round surface a little wider goes most of
- * the way round it; each at least SHORTEST_BAR long, as a plate's clip is,
- * or the whole of a bar set shorter (a ladder's pivot, which a seat as
- * short holds).
+ * through, a ring on it), or comes too near it for a clip's jaws to go
+ * round it (the slot a brick with train wheels has their axles in). So
+ * each bar keeps the stretches of it where its own round surface is drawn,
+ * no surface a bar's radius from its line faces in towards it and no round
+ * surface a little wider goes most of the way round it (bareBars), and
+ * where a clip's jaws have room (roomyBars); each at least SHORTEST_BAR
+ * long, as a plate's clip is, a stretch with room for the jaws as long as
+ * the shortest clip, or the whole of a bar set shorter (a ladder's pivot,
+ * which a seat as short holds).
  * This is how LDraw's assemblies show what their own parts leave of a bar
  * that goes on past the clip holding it, a droid's neck with its head on.
  * Clips likewise: a clip is somewhere a bar can go only where nothing of
@@ -25,10 +28,15 @@
  * it: not where an assembly's own wheel, arm or bearing is on it, at a
  * stop or a ring on it, or where it runs into its part. LDraw draws what
  * holds an axle as it likes (an axle hole, a round hole, a hub's solid, a
- * collar), so the build looks out from the axle's line all round it.
+ * collar), so the build looks out from the axle's line all round it. Nor
+ * where its part shuts it in all along, out of reach though nothing holds
+ * it close round it (isShutIn): a pneumatic cylinder's piston rod in its
+ * bore, a shock absorber's in its spring, the end of a wind-up motor's
+ * axle in its housing.
  */
-import { allConnectors, BAR_RADIUS, finishConnectors, plugged, SHORTEST_BAR, type FlatConnector } from './connectors.ts';
+import { allConnectors, BAR_RADIUS, finishConnectors, plugged, SHORTEST_BAR, SHORTEST_CLIP, type FlatConnector } from './connectors.ts';
 import type { FlatPart, FlatTriangle } from './flatten.ts';
+import { across, acrossAt, cross, dot, meet, nearAlong, nearLine, oneWay, PHASE, pointAlong, runsAlong, SAME, sub, waysOut, WAYS_OUT, type Hit, type Near, type Run, type Stretch } from './lineRays.ts';
 import type { V3 } from './parse.ts';
 
 /** How near a bar's radius a surface must be, in LDU, to be a bar's own or to wrap round one: as the verify test measures them. */
@@ -37,8 +45,6 @@ const SURFACE = 0.12;
 const ROUND = 0.5;
 /** A gap in a bar's drawing no longer than this, in LDU, leaves it whole: pieces of a bar join across such gaps (JOIN_GAP). */
 const GAP = 1;
-/** Lengths along a bar closer than this are one. */
-const SAME = 1e-6;
 /**
  * How far short of a bar's end its drawing may stop and still reach it, and
  * how much shorter than a clip a stretch of it may be and still hold one,
@@ -47,12 +53,14 @@ const SAME = 1e-6;
  * lattice parts are drawn on, so that no length on it is a borderline one.
  */
 const SLACK = 0.1;
+/** How far out from a bar's line, in LDU, a clip's jaws reach round it: anything of its part nearer leaves them no room there. */
+const JAWS = 6.5;
 /**
  * How far out from a bar's line, in LDU, a round surface about it closes
- * it when it goes most of the way round (CLOSED): a clip's jaws reach about
- * 6.5 from the line and a minifigure's hand about 7.5, so within this one
- * can't be got round the bar. The bore a pneumatic cylinder's piston rod
- * runs in is 8 from it.
+ * it when it goes most of the way round (CLOSED): a clip's jaws reach JAWS
+ * from the line and a minifigure's hand about 7.5, so within this one can't
+ * be got round the bar. The bore a pneumatic cylinder's piston rod runs in
+ * is 8 from it.
  */
 const CLOSE = 8.5;
 /** How much of a turn such surfaces must go round a bar between them to close it: half way leaves room for a clip. */
@@ -68,31 +76,6 @@ const CLOSED = 0.75;
 type Surface =
   | { readonly from: number; readonly to: number; readonly kind: 'own' | 'wraps' }
   | { readonly from: number; readonly to: number; readonly kind: 'round'; readonly degrees: readonly [number, number] };
-
-interface Stretch {
-  readonly from: number;
-  readonly to: number;
-}
-
-function sub(a: V3, b: V3): V3 {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-function dot(a: V3, b: V3): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function cross(a: V3, b: V3): V3 {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
-
-/** Two directions square to a unit axis and to each other, to measure the degrees round it from. */
-function across([x, y, z]: V3): readonly [V3, V3] {
-  const side: V3 = Math.abs(y) < 0.9 ? [z, 0, -x] : [0, -z, y];
-  const size = Math.hypot(...side);
-  const u: V3 = [side[0] / size, side[1] / size, side[2] / size];
-  return [u, cross([x, y, z], u)];
-}
 
 /** The degrees round a line a triangle covers, from the way out to its corners: from its first corner to its last, the short way round. */
 function degreesOf(radials: readonly V3[], [u, v]: readonly [V3, V3]): readonly [number, number] {
@@ -191,8 +174,7 @@ function piecesOf(bar: FlatConnector, stretches: readonly Stretch[]): FlatConnec
   return stretches.map(({ from, to }) => ({ ...bar, at: pointAlong(bar, (from + to) / 2), length: to - from }));
 }
 
-/** How many ways out of a clip's line, square to it, its fill is looked for along at each place, and in how many of them it must be found. */
-const WAYS_OUT = 16;
+/** In how many of the WAYS_OUT ways out of a clip's line, square to it, at a place along it, its fill must be found. */
 const FILLED_WAYS = 4;
 /** Where along a clip, as a share of its length from its middle, its fill is looked for: its middle, and towards either end. */
 const ALONG_CLIP = [-0.4, 0, 0.4];
@@ -203,51 +185,58 @@ const ALONG_CLIP = [-0.4, 0, 0.4];
  */
 const WELL_INSIDE = 3.5;
 
-/** Where a ray meets a triangle: how far along it; whether it meets its back (it starts inside a solid); whether the triangle is drawn to be seen from both sides, so that it can't tell. */
-interface Hit {
-  readonly far: number;
-  readonly back: boolean;
-  readonly both: boolean;
+
+/**
+ * How many of the WAYS_OUT ways out of a bar's line, in a row round it, a
+ * clip's jaws need clear of its part to go round it: the five eighths of a
+ * turn a clip goes round a bar (CLIP_TURN in connectors.ts).
+ */
+const JAW_WAYS = 10;
+/** How far apart along a bar, in LDU, its room for a clip's jaws is looked at: a triangle may come near it anywhere along it, not only at its corners. */
+const ROOM_STEP = 1;
+
+/** The most of the ways round a line given in a row that are open, going on round past the last to the first. */
+function longestRun(open: readonly boolean[]): number {
+  const shut = open.indexOf(false);
+  if (shut < 0) return open.length;
+  // from just past a shut way round to it, so that no run is cut in two
+  const round = [...open.slice(shut + 1), ...open.slice(0, shut + 1)];
+  return round.reduce(({ run, most }, isOpen) => (isOpen ? { run: run + 1, most: Math.max(most, run + 1) } : { run: 0, most }), { run: 0, most: 0 }).most;
 }
 
-/** The point `s` along a connection's line from its middle. */
-function pointAlong(connector: FlatConnector, s: number): V3 {
-  return [connector.at[0] + connector.axis[0] * s, connector.at[1] + connector.axis[1] * s, connector.at[2] + connector.axis[2] * s];
+/**
+ * Whether a clip's jaws have room round a bar at `from` on its line:
+ * JAW_WAYS of the ways out of the line in a row meet nothing of its part
+ * past the bar's own surface within JAWS, whichever way it faces. Past the
+ * bar's end (pastEnd) as along it: a rounded tip no wider than the bar
+ * leaves them room.
+ */
+function hasRoom(bar: FlatConnector, from: V3, crossing: readonly FlatTriangle[]): boolean {
+  const open = waysOut(oneWay(bar.axis), PHASE).map(
+    (way) =>
+      !crossing.some((t) => {
+        const met = meet(from, way, t);
+        return met !== null && met.far > BAR_RADIUS + SURFACE && met.far <= JAWS;
+      }),
+  );
+  return longestRun(open) >= JAW_WAYS;
 }
 
-/** The triangles that may come within `reach` of a connection's line, between its ends, by their boxes. */
-function nearLine(connector: FlatConnector, triangles: readonly FlatTriangle[], reach: number): FlatTriangle[] {
-  const ends = [pointAlong(connector, -connector.length / 2), pointAlong(connector, connector.length / 2)];
-  const lo = [0, 1, 2].map((k) => Math.min(...ends.map((e) => e[k] ?? 0)) - reach);
-  const hi = [0, 1, 2].map((k) => Math.max(...ends.map((e) => e[k] ?? 0)) + reach);
-  return triangles.filter((t) => [0, 1, 2].every((k) => Math.max(t.a[k] ?? 0, t.b[k] ?? 0, t.c[k] ?? 0) >= (lo[k] ?? 0) && Math.min(t.a[k] ?? 0, t.b[k] ?? 0, t.c[k] ?? 0) <= (hi[k] ?? 0)));
-}
-
-/** WAYS_OUT ways out of a line, square to it, evenly round it: from the first of the two directions `across` gives, turned on by `offset` of a step. */
-function waysOut(axis: V3, offset = 0): V3[] {
-  const [u, v] = across(axis);
-  return Array.from({ length: WAYS_OUT }, (_, k) => {
-    const angle = (2 * Math.PI * (k + offset)) / WAYS_OUT;
-    const [c, s] = [Math.cos(angle), Math.sin(angle)];
-    return [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
+/**
+ * A part's connections with each bar cut to where a clip's jaws have room
+ * round it (hasRoom), in its place among the others, its pieces in the
+ * order they come along it, each at least as long as the shortest clip
+ * (SHORTEST_CLIP), shorter than a bar the build finds whole may be (a pom
+ * pom's handle, the ball round the rest of it), or the whole of a bar set
+ * shorter; the others as they are.
+ */
+export function roomyBars(connectors: readonly FlatConnector[], triangles: readonly FlatTriangle[]): FlatConnector[] {
+  return connectors.flatMap((connector): FlatConnector[] => {
+    if (connector.kind !== 'bar') return [connector];
+    const runs = runsAlong(connector, nearAlong(connector, triangles, JAWS), (at, crossing) => !hasRoom(connector, at, crossing), ROOM_STEP);
+    const shortest = Math.min(SHORTEST_CLIP, connector.length) - SLACK;
+    return piecesOf(connector, runs.filter((run) => !run.closed && run.to - run.from >= shortest));
   });
-}
-
-/** How far along a ray from `from`, going `way`, it meets a triangle, and from which side (Hit); null when it misses it. */
-function meet(from: V3, way: V3, t: FlatTriangle): Hit | null {
-  const e1 = sub(t.b, t.a);
-  const e2 = sub(t.c, t.a);
-  const p = cross(way, e2);
-  const det = dot(e1, p);
-  if (Math.abs(det) < 1e-12) return null;
-  const s = sub(from, t.a);
-  const u = dot(s, p) / det;
-  if (u < 0 || u > 1) return null;
-  const q = cross(s, e1);
-  const v = dot(way, q) / det;
-  if (v < 0 || u + v > 1) return null;
-  const far = dot(e2, q) / det;
-  return far > SAME ? { far, back: !t.doubleSided && dot(cross(e1, e2), way) > 0, both: t.doubleSided } : null;
 }
 
 /**
@@ -353,22 +342,6 @@ const SHORTEST_AXLE = 4;
 /** Surfaces this near each other along a way out, in LDU, are at one place on it: an axle hole's wall and the side of the axle lying against it. */
 const TOUCHING = 0.01;
 /**
- * How far round from the first direction `across` gives the first way out
- * of an axle's line is turned, in steps: a little past half a step, so that
- * the ways meet the round surfaces LDraw draws with sixteen sides to a turn
- * near the middle of a side, clear of the edges between sides, and clear of
- * the diagonal that cuts each side into two triangles, which crosses the
- * middle of the side halfway along it.
- */
-const PHASE = 0.5 + 1 / 97;
-
-/** A line's direction, of its two, with its largest part positive: the same for an axle whichever way its connection points along it. */
-function oneWay([x, y, z]: V3): V3 {
-  const largest = [x, y, z].reduce((most, v) => (Math.abs(v) > Math.abs(most) ? v : most), 0);
-  return largest < 0 ? [-x, -y, -z] : [x, y, z];
-}
-
-/**
  * In how many ways out of an axle's line, at `from` on it, its part holds
  * it: past where each way leaves the axle's own surface (the furthest
  * surface it meets from behind within the axle's radius), the first
@@ -396,40 +369,74 @@ function heldWays(axle: FlatConnector, from: V3, crossing: readonly FlatTriangle
  * apart are one.
  */
 function freeStretches(axle: FlatConnector, triangles: readonly FlatTriangle[]): Stretch[] {
-  const half = axle.length / 2;
-  // each triangle near it with where it lies along it: a way out square to the line at s meets only those across s
-  const near = nearLine(axle, triangles, INSIDE).map((t) => {
-    const along = [t.a, t.b, t.c].map((p) => dot(sub(p, axle.at), axle.axis));
-    return { t, along, from: Math.min(...along), to: Math.max(...along) };
-  });
-  const cuts = [...new Set([-half, half, ...near.flatMap((n) => n.along).filter((s) => s > -half && s < half)])].sort((a, b) => a - b);
-  const runs: (Stretch & { readonly held: boolean })[] = [];
-  for (let k = 0; k + 1 < cuts.length; k++) {
-    const [from, to] = [cuts[k] ?? 0, cuts[k + 1] ?? 0];
-    if (to - from < SAME) continue;
-    const middle = (from + to) / 2;
-    const crossing = near.filter((n) => n.from <= middle && n.to >= middle).map((n) => n.t);
-    const held = heldWays(axle, pointAlong(axle, middle), crossing) >= HELD_WAYS;
-    const last = runs.at(-1);
-    if (last && last.held === held && from - last.to <= SAME) runs[runs.length - 1] = { ...last, to };
-    else runs.push({ from, to, held });
-  }
+  const runs = runsAlong(axle, nearAlong(axle, triangles, INSIDE), (at, crossing) => heldWays(axle, at, crossing) >= HELD_WAYS);
   // a free sliver between two holds is no gap in them: they are one, as the coils of a spring wound tight are
-  const joined: (Stretch & { readonly held: boolean })[] = [];
-  runs.forEach((run, k) => {
-    const sliver = !run.held && run.to - run.from < SLACK && runs[k - 1]?.held === true && runs[k + 1]?.held === true;
-    const last = joined.at(-1);
-    if (last && last.held === (run.held || sliver)) joined[joined.length - 1] = { ...last, to: run.to };
-    else joined.push({ ...run, held: run.held || sliver });
-  });
-  const free: Stretch[] = [];
-  for (const { from, to, held } of joined) {
-    if (held && to - from >= SLIGHT_HOLD) continue;
-    const last = free.at(-1);
-    if (last && from - last.to <= SAME) free[free.length - 1] = { from: last.from, to };
-    else free.push({ from, to });
-  }
-  return free;
+  const joined = runs.reduce<Run[]>((sofar, run, k) => {
+    const sliver = !run.closed && run.to - run.from < SLACK && runs[k - 1]?.closed === true && runs[k + 1]?.closed === true;
+    const closed = run.closed || sliver;
+    const last = sofar.at(-1);
+    return last && last.closed === closed ? [...sofar.slice(0, -1), { ...last, to: run.to }] : [...sofar, { ...run, closed }];
+  }, []);
+  return joined
+    .filter(({ from, to, closed }) => !closed || to - from < SLIGHT_HOLD)
+    .reduce<Stretch[]>((free, { from, to }) => {
+      const last = free.at(-1);
+      return last && from - last.to <= SAME ? [...free.slice(0, -1), { from: last.from, to }] : [...free, { from, to }];
+    }, []);
+}
+
+/**
+ * How far out from an axle's line, in LDU, its part walls it in when it is
+ * there in HELD_WAYS of the ways out of the line, at every place along a
+ * piece of it nothing holds (isShutIn): nothing could get at the axle to go
+ * on it there. A pneumatic cylinder's bore is 8 from its piston rod's line,
+ * a 12V point motor's case 12 from its lever's, and a wind-up motor's
+ * housing closes round its axle's end within 29.
+ */
+const SHUT_IN = 30;
+/**
+ * How long a stretch of an axle, in LDU, a spring wound round it goes most
+ * of the way round it in (HELD_WAYS of the ways out of its line): every
+ * spring on a shock absorber's piston rod comes round it in this, and is
+ * somewhere round it nearer than NO_ROOM all along it.
+ */
+const COIL_SPAN = 8;
+/** How far apart along a piece of an axle, in LDU, its part is looked for round it. */
+const SHUT_STEP = 0.5;
+
+/** The places in the middles of equal steps along a stretch, none longer than `step`. */
+function placesAlong({ from, to }: Stretch, step: number): number[] {
+  const count = Math.max(1, Math.ceil((to - from) / step - SAME));
+  return Array.from({ length: count }, (_, k) => from + ((to - from) * (k + 0.5)) / count);
+}
+
+/** How far out of an axle's line, at `from` on it, each way out of it meets its part past the axle's own surface, whichever way it faces; Infinity where it meets nothing. */
+function wallsRound(axle: FlatConnector, from: V3, crossing: readonly FlatTriangle[]): number[] {
+  return waysOut(oneWay(axle.axis), PHASE).map((way) =>
+    crossing.reduce((nearest, t) => {
+      const met = meet(from, way, t);
+      return met && met.far > AXLE_RADIUS + SURFACE && met.far < nearest ? met.far : nearest;
+    }, Infinity),
+  );
+}
+
+/**
+ * Whether its part shuts in a piece of an axle nothing holds close round
+ * it: at every place along it, the part is there within SHUT_IN in
+ * HELD_WAYS of the ways out of its line (a bore it runs in, a housing); or
+ * a spring is wound round it, somewhere round it nearer than NO_ROOM at
+ * every place along it, and in HELD_WAYS of the ways out over every
+ * COIL_SPAN of it (or over the whole of a piece shorter).
+ */
+function isShutIn(axle: FlatConnector, piece: Stretch, near: readonly Near[]): boolean {
+  const places = placesAlong(piece, SHUT_STEP);
+  const wallsAt = (s: number): number[] => wallsRound(axle, pointAlong(axle, s), acrossAt(near, s));
+  if (places.every((s) => wallsAt(s).filter((far) => far <= SHUT_IN).length >= HELD_WAYS)) return true;
+  // the ways in which something is nearer than NO_ROOM, at each place: a spring's wire, going round
+  const close = places.map((s) => wallsAt(s).flatMap((far, way) => (far <= NO_ROOM ? [way] : [])));
+  if (close.some((ways) => ways.length === 0)) return false;
+  const span = Math.min(close.length, Math.round(COIL_SPAN / SHUT_STEP));
+  return close.slice(0, close.length - span + 1).every((_, k) => new Set(close.slice(k, k + span).flat()).size >= HELD_WAYS);
 }
 
 /** Where a connection lies along another's line: from where to where along its axis, from its middle. */
@@ -442,18 +449,21 @@ function alongLine(line: FlatConnector, connector: FlatConnector): Stretch {
  * A part's connections with each axle cut to where its part leaves it free
  * (freeStretches) and where no hole of its own that it runs through holds
  * it (`holes`, its part's holes, taken or not: however the part round such
- * a hole is drawn, the hole holds it), in its place among the others, its
- * pieces in the order they come along it, each piece at least SHORTEST_AXLE
- * long; the others as they are.
+ * a hole is drawn, the hole holds it), less the pieces its part shuts in
+ * (isShutIn), in its place among the others, its pieces in the order they
+ * come along it, each piece at least SHORTEST_AXLE long; the others as they
+ * are.
  */
 export function freeAxles(connectors: readonly FlatConnector[], triangles: readonly FlatTriangle[], holes: readonly FlatConnector[] = []): FlatConnector[] {
   return connectors.flatMap((connector): FlatConnector[] => {
     if (connector.kind !== 'axle') return [connector];
     const half = connector.length / 2;
+    const near = nearAlong(connector, triangles, SHUT_IN);
     const free = holes
       .filter((hole) => plugged(connector, hole))
       .map((hole) => alongLine(connector, hole))
-      .reduce(without, freeStretches(connector, triangles));
+      .reduce(without, freeStretches(connector, triangles))
+      .filter((piece) => !isShutIn(connector, piece, near));
     const [only] = free;
     if (free.length === 1 && only && only.from <= -half + SLACK && only.to >= half - SLACK) return [connector];
     return piecesOf(connector, free.filter((s) => s.to - s.from >= SHORTEST_AXLE - SLACK));
@@ -461,9 +471,107 @@ export function freeAxles(connectors: readonly FlatConnector[], triangles: reado
 }
 
 /**
+ * How far past an end of a bar, in LDU, a clip on it may hang off it at
+ * most: further than any clip is long, a minifigure's hand, the longest,
+ * being 11.
+ */
+const BAR_PAST = 12;
+/**
+ * How far past an end of an axle, in LDU, a part on it may hang off it at
+ * most: two studs, as far as a wheel's hub two studs long hangs off the
+ * shortest axle the build keeps (SHORTEST_AXLE).
+ */
+const AXLE_PAST = 40;
+/**
+ * How far out from a bar's line, and from an axle's, in LDU, the rays that
+ * look past an end of it along it go (alongPast): past the bar's own
+ * surface, within a clip's jaws; past the axle's, within the wall round
+ * any hole that goes on it.
+ */
+const BAR_RAYS = (BAR_RADIUS + JAWS) / 2;
+const AXLE_RAYS = (AXLE_RADIUS + NO_ROOM) / 2;
+
+/** Whether its part comes nearer an axle's line than NO_ROOM at `from` on it, in any of the ways out of it, whichever way it faces: nothing that goes on the axle has room there. */
+function crowds(axle: FlatConnector, from: V3, crossing: readonly FlatTriangle[]): boolean {
+  return waysOut(oneWay(axle.axis), PHASE).some((way) =>
+    crossing.some((t) => {
+      const met = meet(from, way, t);
+      return met !== null && met.far <= NO_ROOM;
+    }),
+  );
+}
+
+/**
+ * How far past one end of a bar or an axle (`way` 1 the end its axis
+ * points to) rays along its line meet its part, in LDU, one from each of
+ * the ways out of the line (waysOut), `radius` out from it: from a hair
+ * (SLACK) before the end, so as to meet a face that lies where it ends.
+ * One that meets the back of a surface first starts inside a solid, and
+ * meets its part where it starts. Infinity where one meets nothing.
+ */
+function alongPast(rod: FlatConnector, way: 1 | -1, near: readonly FlatTriangle[], radius: number): number[] {
+  const out: V3 = [rod.axis[0] * way, rod.axis[1] * way, rod.axis[2] * way];
+  const start = pointAlong(rod, way * (rod.length / 2 - SLACK));
+  return waysOut(oneWay(rod.axis), PHASE).map((round) => {
+    const from: V3 = [start[0] + round[0] * radius, start[1] + round[1] * radius, start[2] + round[2] * radius];
+    const first = near.reduce<Hit | null>((best, t) => {
+      const met = meet(from, out, t);
+      return met && (!best || met.far < best.far) ? met : best;
+    }, null);
+    if (first === null) return Infinity;
+    return first.back ? 0 : Math.max(0, first.far - SLACK);
+  });
+}
+
+/** The furthest that `width` of the distances given, in a row round a line (going on round past the last to the first), all reach. */
+function widestReach(reach: readonly number[], width: number): number {
+  return Math.max(...reach.map((_, k) => Math.min(...Array.from({ length: width }, (_, j) => reach[(k + j) % reach.length] ?? 0))));
+}
+
+/**
+ * How far past one end of a bar or an axle (`way` 1 the end its axis
+ * points to) a part on it may hang off it, in LDU: as far as its line runs
+ * on clear of its part, a clip's jaws having room round a bar's (hasRoom),
+ * nothing of its part within NO_ROOM of an axle's (crowds); no further than
+ * a face of its part across the line, a post or a wall it runs into or a
+ * stop on it, which rays along the line meet (alongPast) in JAW_WAYS of the
+ * ways round a bar in a row, in any of those round an axle; nor than a hole
+ * of its own (`holes`) the axle runs on into; and no further than BAR_PAST
+ * or AXLE_PAST.
+ */
+function pastEnd(rod: FlatConnector, way: 1 | -1, triangles: readonly FlatTriangle[], holes: readonly FlatConnector[]): number {
+  const isBar = rod.kind === 'bar';
+  const most = isBar ? BAR_PAST : AXLE_PAST;
+  // the line on past the end, as far as a part may hang off it, pointing away from the rod
+  const line: FlatConnector = { ...rod, at: pointAlong(rod, way * (rod.length / 2 + most / 2)), axis: [rod.axis[0] * way, rod.axis[1] * way, rod.axis[2] * way], length: most };
+  const near = nearAlong(line, triangles, isBar ? JAWS : NO_ROOM);
+  const isClosed = isBar ? (at: V3, crossing: readonly FlatTriangle[]) => !hasRoom(rod, at, crossing) : (at: V3, crossing: readonly FlatTriangle[]) => crowds(rod, at, crossing);
+  const [first] = runsAlong(line, near, isClosed, ROOM_STEP);
+  const clear = first === undefined || first.closed ? 0 : first.to - first.from;
+  const faces = widestReach(alongPast(rod, way, near.map((n) => n.t), isBar ? BAR_RAYS : AXLE_RAYS), isBar ? JAW_WAYS : WAYS_OUT);
+  // where a hole of its own on the line past the end begins, from the end
+  const intoHoles = isBar ? [] : holes.filter((hole) => plugged(line, hole)).map((hole) => Math.max(0, alongLine(line, hole).from + most / 2));
+  return Math.min(clear, faces, ...intoHoles);
+}
+
+/**
+ * A part's connections with how far past each end of each bar and axle a
+ * part on it may hang off it (pastEnd), as `overhang`: past the end its
+ * axis points from, then past the end it points to; the others as they
+ * are. `holes` are its part's holes, taken or not (see freeAxles).
+ */
+export function pastEnds(connectors: readonly FlatConnector[], triangles: readonly FlatTriangle[], holes: readonly FlatConnector[] = []): FlatConnector[] {
+  return connectors.map((connector) =>
+    connector.kind === 'bar' || connector.kind === 'axle' ? { ...connector, overhang: [pastEnd(connector, -1, triangles, holes), pastEnd(connector, 1, triangles, holes)] as const } : connector,
+  );
+}
+
+/**
  * Where other parts can plug into a part: its connections (finishConnectors),
- * its bars where they are bare and no clip its part fills holds them, its
- * clips that are empty, its axles where they are free.
+ * its bars where they are bare, a clip has room round them and no clip its
+ * part fills holds them, its clips that are empty, its axles where they are
+ * free; each bar and axle with how far past each end a part on it may hang
+ * off it (pastEnds).
  */
 export function partConnections(part: Pick<FlatPart, 'connectors' | 'triangles'>): FlatConnector[] {
   const finished = finishConnectors(part.connectors);
@@ -471,5 +579,6 @@ export function partConnections(part: Pick<FlatPart, 'connectors' | 'triangles'>
   // the clips emptyClips leaves out are those its own part fills
   const filled = finished.filter((c) => !empty.includes(c));
   const holes = allConnectors(part.connectors).filter((c) => c.kind === 'axlehole' || c.kind === 'pinhole');
-  return freeAxles(heldBars(bareBars(empty, part.triangles), filled), part.triangles, holes);
+  const kept = freeAxles(heldBars(roomyBars(bareBars(empty, part.triangles), part.triangles), filled), part.triangles, holes);
+  return pastEnds(kept, part.triangles, holes);
 }
