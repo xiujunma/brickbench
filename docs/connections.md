@@ -32,6 +32,10 @@ A part with a clip at each end goes onto a bar that sticks out of its part by th
 - **Alike connections count once.** Connections that the part's whole shape makes alike count as one way, since by either it stands the same however `R` and `T` turn it: a pin goes into a hole by either of its two ends, a beam onto a pin by the hole at either end. The library build tells them by turning the part's mesh, colours and all, onto itself, so a shock absorber's two ends, or the end holes of a beam printed at one end, are two ways.
 - **Slanted connections.** At a connection that runs at a slant to the grid, such as a minifigure hand's clip, `R`'s quarter turns by one alike connection are not those by the other, so there each is a way of its own.
 
+### Several parts at once
+
+A pasted copy of several parts, or several selected parts you drag, plug in as one, by any of their connections that isn't plugged into another of them: a beam with a pin in it goes onto another pin by either hole its own pin leaves free, or into a hole by the pin's free end. The parts stay as they were among each other. They go on by the same rules as a part on its own, with all of them inside the build area and out of the ground, and as upright as you hold them. Of connections that fit as well, the one nearest where you hold the parts goes first, and `C` steps through the others, up to the eight nearest. Alike connections count once only for a part on its own.
+
 ## Room on a connection
 
 - A connection takes what it has room for and no more: a second beam goes onto a long pin against the first, a bush along an axle to the nearest place clear of what is on it, an axle into a hole no further than the pin already in it.

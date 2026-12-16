@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'bun:test';
+import { PLATE_HEIGHT, type Vec3 } from '../grid';
+import { brickConnectors, engaged } from '../model/connections';
+import { connectorLookup as lookup } from '../model/connectorTestParts';
+import { brickOriginLdu, brickTurn, isLoose, turnBricksAbout } from '../model/geometry';
+import { isOutOfBounds } from '../model/spatial';
+import { makeBrick } from '../model/testUtils';
+import type { Brick } from '../model/types';
+import { multiplyTurns, rotateBy, transposeTurn } from '../orientation';
+import { attachToConnector, type ConnectTurn } from './connect';
+import { box, hit, plug, STILL, UP } from './connectTesting';
+import { materialize, payloadFromBricks, payloadFromPart, rotatePayload, type Payload } from './payload';
+
+/** A copy of `group` plugged into `target` at the cursor, as `turned` holds it: its bricks, whether it has room, and its ways; null where it does not plug in. */
+function groupAt(group: readonly Brick[] | Payload, target: Brick, point: Vec3, normal: Vec3, turned: ConnectTurn = STILL, others: readonly Brick[] = []) {
+  const payload = 'bricks' in group ? group : payloadFromBricks(group, lookup);
+  const attached = attachToConnector(hit(point, normal, target.id), target, payload, turned, lookup, [target, ...others]);
+  if (!attached) return null;
+  let n = 0;
+  const bricks = materialize(attached.payload, attached.offset, () => `copy${n++}`);
+  return { bricks, free: attached.free, ways: attached.ways, depths: attached.depths };
+}
+
+/** How `b` lies against `a`: its turn, and where its origin is, in `a`'s own frame, to a millionth. */
+function against(a: Brick, b: Brick): { turn: number[]; at: number[] } {
+  const ta = brickTurn(a);
+  const oa = brickOriginLdu(a, lookup);
+  const ob = brickOriginLdu(b, lookup);
+  const r = (v: number): number => Math.round(v * 1e6) / 1e6 + 0;
+  const at = rotateBy(transposeTurn(ta), { x: ob.x - oa.x, y: ob.y - oa.y, z: ob.z - oa.z });
+  return { turn: multiplyTurns(transposeTurn(ta), brickTurn(b)).map(r), at: [at.x, at.y, at.z].map(r) };
+}
+
+/** Expects `b` to lie against `a` as `d` lies against `c`, to a billionth. */
+function expectSameShape([a, b]: readonly Brick[], [c, d]: readonly Brick[]): void {
+  if (!a || !b || !c || !d) throw new Error('two pairs');
+  const [now, was] = [against(a, b), against(c, d)];
+  [...now.turn, ...now.at].forEach((value, k) => expect(value).toBeCloseTo([...was.turn, ...was.at][k] ?? NaN, 9));
+}
+
+function pluggedInto(a: Brick, b: Brick): boolean {
+  return brickConnectors(a, lookup).some((mine) => brickConnectors(b, lookup).some((theirs) => engaged(mine, theirs)));
+}
+
+const FRONT = { x: 0, y: 0, z: 1 };
+const BACK = { x: 0, y: 0, z: -1 };
+
+// a Technic brick on the ground, its hole running front to back, and the mouth at its back
+const further = makeBrick({ id: 'further', partId: 'technic-brick', z: 5 });
+const furtherBack = { x: 1, y: 0.7, z: 5 };
+
+/** Bare hips with a right and a left leg on them, and the point at the front of their axle; more hips at `x`, `y` (plates), with nothing on them. */
+function legsOnHips(x = 0, y = 6) {
+  const hips = makeBrick({ id: 'hips', partId: 'bare-hips', y: 6 });
+  const front = { x: 1, y: 6 * PLATE_HEIGHT + 0.44, z: 1 };
+  const right = plug(hips, 'leg-right', front, FRONT, STILL, 'right') as Brick;
+  const left = plug(hips, 'leg-left', front, FRONT, STILL, 'left', [right]) as Brick;
+  const other = makeBrick({ id: 'other', partId: 'bare-hips', x, y });
+  return { hips, right, left, other, atOther: { x: x + 1, y: y * PLATE_HEIGHT + 0.44, z: 1 } };
+}
+
+// a beam with a pin standing in its middle hole, and another beam two studs off with a pin standing in its own middle hole
+const beam = makeBrick({ id: 'beam', partId: 'beam' });
+const pin = plug(beam, 'pin', { x: 0.55, y: 1.2, z: 1.45 }, UP, STILL, 'pin') as Brick;
+const target = makeBrick({ id: 'target', partId: 'beam', x: 4 });
+const standing = plug(target, 'pin', { x: 4.55, y: 1.2, z: 1.45 }, UP, STILL, 'standing') as Brick;
+
+describe('plugging a group in by its connections', () => {
+  it('plugs a beam with a pin in it into another beam by the pin’s free end, the two as they were together', () => {
+    // over the other beam's end hole, from above: the pin goes in tip first, so the group comes upside down onto it
+    const plugged = groupAt([beam, pin], target, { x: 4.55, y: 1.2, z: 0.45 }, UP);
+    if (!plugged) throw new Error('no group');
+    expect(plugged.free).toBe(true);
+    const [beamCopy, pinCopy] = plugged.bricks;
+    if (!beamCopy || !pinCopy) throw new Error('two bricks');
+    expect(beamCopy.partId).toBe('beam');
+    expect(pinCopy.partId).toBe('pin');
+    expect(isLoose(beamCopy) && isLoose(pinCopy)).toBe(true);
+    expect(pluggedInto(pinCopy, target)).toBe(true);
+    expect(against(beamCopy, pinCopy)).toEqual(against(beam, pin));
+    // by the pin's free end, the only one of the group's connections that goes into a hole: the beam's holes do not, and the pin's
+    // other end is in the beam
+    expect(plugged.ways.plugs).toHaveLength(1);
+    expect(beamCopy.m?.[4]).toBeCloseTo(-1, 9);
+  });
+
+  it('goes onto a pin by a hole its own pin leaves free, the one it fills not among them, and C chooses which', () => {
+    const onPin = { x: 4.9, y: 1.6, z: 1.5 };
+    const side = { x: 1, y: 0, z: 0 };
+    const plugged = groupAt([beam, pin], standing, onPin, side);
+    if (!plugged) throw new Error('no group');
+    expect(plugged.free).toBe(true);
+    // by either end hole of the beam (its first and third connections), never by its middle one, which its pin fills
+    expect([...plugged.ways.plugs].sort()).toEqual([0, 2]);
+    expect(plugged.ways.at).toBe(0);
+    const [beamCopy, pinCopy] = plugged.bricks;
+    if (!beamCopy || !pinCopy) throw new Error('two bricks');
+    expect(pluggedInto(beamCopy, standing)).toBe(true);
+    expect(against(beamCopy, pinCopy)).toEqual(against(beam, pin));
+    // C puts it on by the other end hole: the beam lies two studs along from where it did, still flat, a stud above the first beam
+    const other = plugged.ways.plugs[1];
+    const chosen = groupAt([beam, pin], standing, onPin, side, { ...STILL, via: other });
+    if (!chosen) throw new Error('no group');
+    expect(chosen.ways.at).toBe(1);
+    const [byOther] = chosen.bricks;
+    if (!byOther) throw new Error('no beam');
+    expect(box(byOther).y).toEqual(box(beamCopy).y);
+    expect(Math.abs(box(byOther).z[0]! - box(beamCopy).z[0]!)).toBeCloseTo(2, 9);
+    expect(against(byOther, chosen.bricks[1] as Brick)).toEqual(against(beam, pin));
+  });
+
+  it('goes on by the free connection nearest where it is held, of those that fit as well', () => {
+    const onPin = { x: 4.9, y: 1.6, z: 1.5 };
+    const side = { x: 1, y: 0, z: 0 };
+    // dragged by the beam's far end, over its third hole: by that hole first, and C goes to the other
+    const held = payloadFromBricks([beam, pin], lookup, { x: 0.5, y: 1.2, z: 2.5 });
+    expect(groupAt(held, standing, onPin, side)?.ways).toEqual({ at: 0, plugs: [2, 0] });
+  });
+
+  it('turns the group a quarter about the connection with R', () => {
+    const onPin = { x: 4.9, y: 1.6, z: 1.5 };
+    const side = { x: 1, y: 0, z: 0 };
+    const still = groupAt([beam, pin], standing, onPin, side)?.bricks[0];
+    const turned = groupAt([beam, pin], standing, onPin, side, { spin: 1, flipped: false })?.bricks[0];
+    if (!still || !turned) throw new Error('no group');
+    // lying along z, then along x, about the pin's upright axis
+    expect(box(still).z[1]! - box(still).z[0]!).toBeCloseTo(3, 9);
+    expect(box(turned).x[1]! - box(turned).x[0]!).toBeCloseTo(3, 9);
+    expect(box(turned).y).toEqual(box(still).y);
+  });
+
+  it('turns only about the connection with R, however R has turned the copy itself', () => {
+    // R turns a pasted copy too, for where it goes onto studs: plugged in, it goes as it did, then turned by R about the connection
+    const onPin = { x: 4.9, y: 1.6, z: 1.5 };
+    const side = { x: 1, y: 0, z: 0 };
+    const copy = payloadFromBricks([beam, pin], lookup);
+    for (const spin of [0, 1, 2, 3]) {
+      const turned = { spin, flipped: false };
+      const plugged = groupAt(copy, standing, onPin, side, turned);
+      if (!plugged) throw new Error('no group');
+      for (const dir of [1, -1] as const) expect(groupAt(rotatePayload(copy, lookup, dir), standing, onPin, side, turned)?.bricks).toEqual(plugged.bricks);
+    }
+  });
+
+  it('puts a part onto its connection as it goes on alone, however the group has that part turned', () => {
+    // a right leg the copy has turned a quarter, a beam beside it: onto bare hips by the leg, which faces as the hips do, as a leg on its own would
+    const hips = makeBrick({ id: 'hips', partId: 'bare-hips', x: 10, y: 12 });
+    const front = { x: 11, y: 12 * PLATE_HEIGHT + 0.44, z: 1 };
+    const alone = plug(hips, 'leg-right', front, FRONT, STILL, 'alone') as Brick;
+    const leg = makeBrick({ id: 'leg', partId: 'leg-right', r: 1 });
+    const beside = makeBrick({ id: 'beside', partId: 'beam', x: 3 });
+    const plugged = groupAt([leg, beside], hips, front, FRONT);
+    const legCopy = plugged?.bricks[0];
+    if (!legCopy) throw new Error('no leg');
+    brickTurn(legCopy).forEach((value, k) => expect(value).toBeCloseTo(brickTurn(alone)[k] ?? NaN, 9));
+    const [at, was] = [brickOriginLdu(legCopy, lookup), brickOriginLdu(alone, lookup)];
+    for (const axis of ['x', 'y', 'z'] as const) expect(at[axis]).toBeCloseTo(was[axis], 6);
+    expect(plugged?.free).toBe(true);
+  });
+
+  it('has no room for two pins in one place, which would go into one hole', () => {
+    const pinPart = lookup('pin');
+    if (!pinPart) throw new Error('pin');
+    const single = payloadFromPart(pinPart, 4, 0);
+    const pair = { ...single, bricks: [...single.bricks, ...single.bricks] };
+    const plugged = groupAt(pair, target, { x: 4.55, y: 1.2, z: 1.45 }, UP);
+    expect(plugged?.free).toBe(false);
+    expect(plugged?.bricks.every((brick) => pluggedInto(brick, target))).toBe(true);
+  });
+
+  it('moves a pair of legs onto other hips, each on its own side of the axle as before', () => {
+    const { hips, right, left, other, atOther } = legsOnHips(10, 12);
+    const plugged = groupAt([right, left], other, atOther, FRONT);
+    if (!plugged) throw new Error('no legs');
+    expect(plugged.free).toBe(true);
+    const [rightCopy, leftCopy] = plugged.bricks;
+    if (!rightCopy || !leftCopy) throw new Error('two legs');
+    expect(pluggedInto(rightCopy, other) && pluggedInto(leftCopy, other)).toBe(true);
+    expectSameShape([other, rightCopy], [hips, right]);
+    expectSameShape([other, leftCopy], [hips, left]);
+  });
+
+  it('has no room where two of its parts go into a connection that holds one of them, as a second right leg on one axle', () => {
+    // a right leg, and another where the left leg hangs: both would hang on the hips' axle, pointing the same way
+    const { right, left, other, atOther } = legsOnHips(10, 12);
+    const twin = { ...right, id: 'twin', x: left.x, y: left.y, z: left.z };
+    const plugged = groupAt([right, twin], other, atOther, FRONT);
+    expect(plugged?.free).toBe(false);
+    // as each would go there on its own: the first on the hips' axle, and the other beside it where it has no room
+    const [first] = plugged?.bricks ?? [];
+    if (!first) throw new Error('no legs');
+    expect(pluggedInto(first, other)).toBe(true);
+  });
+
+  it('stays upright as it is held, however the part it goes on by is turned among the others', () => {
+    // a Technic brick with a pin in its hole, sticking out at its front, turned half round about its axis: round, it is in as well either way
+    const technic = makeBrick({ id: 'technic', partId: 'technic-brick' });
+    const spun = plug(technic, 'pin', { x: 1, y: 0.7, z: 1 }, FRONT, { spin: 2, flipped: false }, 'spun') as Brick;
+    const plugged = groupAt([technic, spun], further, furtherBack, BACK);
+    const [brickCopy, pinCopy] = plugged?.bricks ?? [];
+    if (!brickCopy || !pinCopy) throw new Error('no group');
+    expect(pluggedInto(pinCopy, further)).toBe(true);
+    expect(brickTurn(brickCopy)[4]).toBeCloseTo(1, 9);
+  });
+
+  it('turns over sooner than put a part of it into the ground, however far that part is from the connection', () => {
+    // the Technic brick up a brick's height, its pin sticking out at the front, and a brick on the ground behind it, clear of the target
+    // wherever the group goes
+    const high = makeBrick({ id: 'high', partId: 'technic-brick', y: 3 });
+    const pinned = plug(high, 'pin', { x: 1, y: 1.9, z: 1 }, FRONT, STILL, 'pinned') as Brick;
+    const low = makeBrick({ id: 'low', partId: 'brick-2x4', z: -3 });
+    // into the hole of a Technic brick on the ground: upright the low brick would go under the ground, so the group goes on upside down
+    const plugged = groupAt([high, pinned, low], further, furtherBack, BACK);
+    if (!plugged) throw new Error('no group');
+    expect(plugged.bricks.some((brick) => isOutOfBounds(brick, lookup))).toBe(false);
+    expect(brickTurn(plugged.bricks[0] as Brick)[4]).toBeCloseTo(-1, 9);
+    expect(pluggedInto(plugged.bricks[1] as Brick, further)).toBe(true);
+  });
+
+  it('keeps its parts as they were among each other where the corner of its box is a turned part’s, between LDraw units', () => {
+    // the pin turned a twelfth about its own upright axis, so its box reaches past the beam's by an odd fraction of a stud
+    const [turned] = turnBricksAbout([pin], lookup, UP, Math.PI / 6, { x: 0.5, y: 0, z: 1.5 });
+    if (!turned) throw new Error('no pin');
+    const plugged = groupAt([beam, turned], target, { x: 4.55, y: 1.2, z: 0.45 }, UP);
+    if (!plugged) throw new Error('no group');
+    expectSameShape(plugged.bricks, [beam, turned]);
+  });
+
+  it('does not plug in where none of the group’s free connections mates the one under the cursor', () => {
+    // two beams side by side: holes go into no hole
+    const twin = makeBrick({ id: 'twin', partId: 'beam', x: 1 });
+    expect(groupAt([beam, twin], target, { x: 4.55, y: 1.2, z: 0.45 }, UP)).toBeNull();
+  });
+});

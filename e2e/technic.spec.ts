@@ -187,6 +187,56 @@ test.describe('Technic, hinges and minifigures', () => {
     [moved?.x, moved?.y, moved?.z].forEach((v, k) => expect(v ?? NaN).toBeCloseTo(draggedByMiddle[k] ?? NaN, 3));
   });
 
+  test('plugs a pasted beam with a pin in it onto that pin, by a hole its own pin leaves free, the two as they were', async ({ page }) => {
+    // starts the editor and searches the library twice
+    test.slow();
+    await freshEditor(page);
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await expect(page.locator('#library-category')).toBeVisible();
+
+    // a beam lying flat with a pin standing in one of its holes
+    await chooseLibraryPart(page, '32523');
+    const centre = await viewportCentre(page);
+    await page.mouse.click(centre.x, centre.y);
+    await chooseLibraryPart(page, '3673');
+    const hole = await findSpot(page, centre, /X\s*-?\d+\.[19](?!\d).*Y\s*0\b|Z\s*-?\d+\.[19](?!\d)/);
+    expect(hole).not.toBeNull();
+    await page.mouse.click(hole?.x ?? 0, hole?.y ?? 0);
+    await expect(counts(page)).toHaveText('2 bricks');
+    const [beam, pin] = await savedBricks(page, 2);
+
+    // the two copied together: over the pin's standing end the copy goes onto it by one of the two holes its own pin leaves free,
+    // C choosing which
+    await page.keyboard.press('v');
+    await page.keyboard.press('Control+a');
+    await expect(counts(page)).toHaveText('2 bricks · 2 selected');
+    await page.keyboard.press('Control+d');
+    await expect(page.locator('.paste-banner')).toBeVisible();
+    const onPin = await findSpot(page, hole ?? centre, /Y\s*2\.5(?!\d)/);
+    expect(onPin).not.toBeNull();
+    const hint = page.locator('.status-hint');
+    const coords = page.locator('.status-coords');
+    /** Where the copy is, as the status bar shows it: the corner of the box its parts take. */
+    const shown = async (): Promise<number[]> => ((await coords.textContent()) ?? '').match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+    await expect(hint).toContainText('Click to plug in the copy');
+    await expect(hint).toContainText('by another connection (1 of 2)');
+    const byOne = await shown();
+    await page.keyboard.press('c');
+    await expect(hint).toContainText('(2 of 2)');
+    await expect.poll(shown).not.toEqual(byOne);
+    const byOther = await shown();
+    await page.mouse.click(onPin?.x ?? 0, onPin?.y ?? 0);
+    await expect(counts(page)).toHaveText('4 bricks · 2 selected');
+    const [, , beamCopy, pinCopy] = await savedBricks(page, 4);
+    expect(beamCopy?.partId).toBe('ldraw:32523');
+    expect(pinCopy?.partId).toBe('ldraw:3673');
+    // flat on the pin a stud above the first beam, turned as it is, its own pin standing in it as the first pin stands in the first beam
+    [beamCopy?.x, beamCopy?.y, beamCopy?.z].forEach((v, k) => expect(v ?? NaN).toBeCloseTo(byOther[k] ?? NaN, 3));
+    expect(beamCopy?.y).toBe(2.5);
+    [1, 0, 0, 0, 1, 0, 0, 0, 1].forEach((v, k) => expect(beamCopy?.m?.[k] ?? NaN).toBeCloseTo(v, 6));
+    for (const axis of ['x', 'y', 'z'] as const) expect((pinCopy?.[axis] ?? NaN) - (beamCopy?.[axis] ?? NaN)).toBeCloseTo((pin?.[axis] ?? NaN) - (beam?.[axis] ?? NaN), 3);
+  });
+
   test('pushes an axle a stud into an axle joiner and D further, and meets it with another in a joiner on its end', async ({ page }) => {
     // starts the editor, searches the library four times and looks for four places along an axle
     test.setTimeout(300_000);

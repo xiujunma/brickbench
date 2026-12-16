@@ -392,16 +392,11 @@ describe('plugging a click hinge together', () => {
 });
 
 describe('what does not plug in', () => {
-  it('leaves parts without a connection to match, cursors away from one, and groups to the studs', () => {
+  it('leaves parts without a connection to match, and cursors away from one, to the studs', () => {
     expect(plug(beam, 'brick-2x4', { x: 0.55, y: 1.2, z: 1.45 }, UP)).toBeNull();
     expect(plug(beam, 'pin', { x: 0.5, y: 1.2, z: 0.05 }, UP)).toBeNull();
     // a hole's mouth, not its whole length: the side of the beam is not a way in
     expect(plug(beam, 'pin', { x: 1, y: 0.5, z: 1.5 }, { x: 1, y: 0, z: 0 })).toBeNull();
-    const pinPart = lookup('pin');
-    if (!pinPart) throw new Error('pin');
-    const single = payloadFromPart(pinPart, 4, 0);
-    const pair = { ...single, bricks: [...single.bricks, ...single.bricks] };
-    expect(attachToConnector(hit({ x: 0.55, y: 1.2, z: 1.45 }, UP, 'beam'), beam, pair, STILL, lookup, [beam])).toBeNull();
   });
 });
 
