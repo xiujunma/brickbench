@@ -298,6 +298,36 @@ describe('clipboard', () => {
     state().rotateBuild(1);
     expect(state().pastePayload?.size).toMatchObject({ w: 2, d: 4 });
   });
+
+  it('holds a paste where it plugs in as R, C and D have it, and leaves the part being built as it was', () => {
+    const { state } = withBricks(makeBrick({ id: 'a', partId: 'plate-1x6' }));
+    state().setBuildVia(4);
+    state().setBuildDepth(1);
+    state().select(['a'], 'replace');
+    state().duplicateSelection();
+    expect(state().pasteTurn).toEqual({ spin: 0, flipped: false });
+    // R turns it about the connection it plugs in by as well as on the grid; C and D choose for it
+    state().rotateBuild(-1);
+    state().setBuildVia(2);
+    state().setBuildDepth(3);
+    expect(state().pasteTurn).toEqual({ spin: 3, flipped: false, via: 2, deeper: 3 });
+    state().rotateBuild(1);
+    state().rotateBuild(1);
+    expect(state().pasteTurn.spin).toBe(1);
+    // whichever fits best again, and a stud in
+    state().setBuildVia(null);
+    state().setBuildDepth(0);
+    expect(state().pasteTurn).toEqual({ spin: 1, flipped: false });
+    // the part being built keeps its own
+    expect(state().buildVia).toBe(4);
+    expect(state().buildDepth).toBe(1);
+    expect(state().buildRotation).toBe(0);
+    // the next paste starts as it fits best
+    state().setBuildVia(2);
+    state().setTool('select');
+    state().paste();
+    expect(state().pasteTurn).toEqual({ spin: 0, flipped: false });
+  });
 });
 
 describe('single-brick tools', () => {

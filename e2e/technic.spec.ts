@@ -106,6 +106,87 @@ test.describe('Technic, hinges and minifigures', () => {
     [top?.x, top?.y, top?.z].forEach((v, k) => expect(v ?? NaN).toBeCloseTo(byMiddle[k] ?? NaN, 3));
   });
 
+  test('plugs a pasted copy, and a beam dragged into place, onto a pin by the hole C chooses', async ({ page }) => {
+    // starts the editor and searches the library three times
+    test.slow();
+    await freshEditor(page);
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await expect(page.locator('#library-category')).toBeVisible();
+
+    // a beam lying flat with a pin standing in one of its holes, and another beam on the ground away from them
+    await chooseLibraryPart(page, '32523');
+    const centre = await viewportCentre(page);
+    await page.mouse.click(centre.x, centre.y);
+    await chooseLibraryPart(page, '3673');
+    const hole = await findSpot(page, centre, /X\s*-?\d+\.[19](?!\d).*Y\s*0\b|Z\s*-?\d+\.[19](?!\d)/);
+    expect(hole).not.toBeNull();
+    await page.mouse.click(hole?.x ?? 0, hole?.y ?? 0);
+    await chooseLibraryPart(page, '32523');
+    const aside = { x: centre.x - 160, y: centre.y + 110 };
+    await page.mouse.click(aside.x, aside.y);
+    await expect(counts(page)).toHaveText('3 bricks');
+
+    const hint = page.locator('.status-hint');
+    const coords = page.locator('.status-coords');
+    /** Where the preview is, as the status bar shows it. */
+    const shown = async (): Promise<number[]> => ((await coords.textContent()) ?? '').match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+
+    // a copy of the beam aside, over the pin's standing end, goes onto it by an end hole, and by its middle one once C chooses that
+    await page.keyboard.press('v');
+    await page.mouse.click(aside.x, aside.y);
+    await expect(counts(page)).toHaveText('3 bricks · 1 selected');
+    await page.keyboard.press('Control+d');
+    await expect(page.locator('.paste-banner')).toBeVisible();
+    const onPin = await findSpot(page, hole ?? centre, /Y\s*2\.5(?!\d)/);
+    expect(onPin).not.toBeNull();
+    await expect(hint).toContainText('Click to plug in the copy');
+    await expect(hint).toContainText('by another connection (1 of 2)');
+    const byEnd = await shown();
+    await page.keyboard.press('c');
+    await expect(hint).toContainText('(2 of 2)');
+    await expect.poll(shown).not.toEqual(byEnd);
+    const byMiddle = await shown();
+    // R turns it a quarter turn about the pin, ⇧R back
+    await page.keyboard.press('r');
+    await expect.poll(shown).not.toEqual(byMiddle);
+    await page.keyboard.press('Shift+R');
+    await expect.poll(shown).toEqual(byMiddle);
+    await page.mouse.click(onPin?.x ?? 0, onPin?.y ?? 0);
+    await expect(counts(page)).toHaveText('4 bricks · 1 selected');
+    const copy = (await savedBricks(page, 4))[3];
+    expect(copy?.partId).toBe('ldraw:32523');
+    [copy?.x, copy?.y, copy?.z].forEach((v, k) => expect(v ?? NaN).toBeCloseTo(byMiddle[k] ?? NaN, 3));
+
+    // the copy undone, the beam aside dragged over the pin goes onto it by an end hole, and by its middle one once C, pressed while
+    // it is held, chooses that
+    await page.keyboard.press('Control+z');
+    await savedBricks(page, 3);
+    await page.mouse.move(aside.x, aside.y);
+    await page.mouse.down();
+    await page.mouse.move(onPin?.x ?? 0, onPin?.y ?? 0, { steps: 10 });
+    expect(await findSpot(page, onPin ?? centre, /Y\s*2\.5(?!\d)/)).not.toBeNull();
+    await expect(hint).toContainText('Release to plug in');
+    await expect(hint).toContainText('by another connection (1 of 2)');
+    const draggedByEnd = await shown();
+    await page.keyboard.press('c');
+    await expect(hint).toContainText('(2 of 2)');
+    await expect.poll(shown).not.toEqual(draggedByEnd);
+    const draggedByMiddle = await shown();
+    const [dx = 0, dy = 0, dz = 0] = draggedByMiddle.map((v, k) => v - (draggedByEnd[k] ?? 0));
+    expect(Math.abs(dx) + Math.abs(dz)).toBeCloseTo(1, 6);
+    expect(dy).toBe(0);
+    await page.keyboard.press('r');
+    await expect.poll(shown).not.toEqual(draggedByMiddle);
+    await page.keyboard.press('Shift+R');
+    await expect.poll(shown).toEqual(draggedByMiddle);
+    await page.mouse.up();
+    // the autosave held three bricks before the move too: it has the move once the beam is loose, plugged onto the pin
+    await expect.poll(async () => (await savedBricks(page, 3))[2]?.m).toBeDefined();
+    const moved = (await savedBricks(page, 3))[2];
+    expect(moved?.partId).toBe('ldraw:32523');
+    [moved?.x, moved?.y, moved?.z].forEach((v, k) => expect(v ?? NaN).toBeCloseTo(draggedByMiddle[k] ?? NaN, 3));
+  });
+
   test('pushes an axle a stud into an axle joiner and D further, and meets it with another in a joiner on its end', async ({ page }) => {
     // starts the editor, searches the library four times and looks for four places along an axle
     test.setTimeout(300_000);

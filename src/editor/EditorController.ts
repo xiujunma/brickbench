@@ -65,6 +65,9 @@ interface StepLayers {
 /** Where a payload would land; and where it plugs into a connection, the ways it could plug in there and how far in it goes (see attachToConnector). */
 type Solved = PlacementResult & { readonly ways?: PlugWays; readonly depths?: PlugDepths };
 
+/** Bricks being dragged go on as they fit best until R, C or D hold them otherwise. */
+const AS_IT_FITS: ConnectTurn = { spin: 0, flipped: false };
+
 /**
  * Connects the store to the 3D scene: keeps the instanced model, selection,
  * previews and ground in sync with state, and turns pointer and keyboard
@@ -177,7 +180,8 @@ export class EditorController {
       state.buildRotation !== previous.buildRotation ||
       state.buildVia !== previous.buildVia ||
       state.buildDepth !== previous.buildDepth ||
-      state.pastePayload !== previous.pastePayload;
+      state.pastePayload !== previous.pastePayload ||
+      state.pasteTurn !== previous.pasteTurn;
     if (modelChanged || buildChanged) this.refreshPreview();
   }
 
@@ -280,9 +284,11 @@ export class EditorController {
   /**
    * Solves where a payload would land under the cursor. Pass the ids of bricks
    * being dragged: they are ignored for collisions and keep their grab point
-   * under the cursor.
+   * under the cursor. Where it plugs into a connection it is held as
+   * `turned` has it; without, the part being built or the pasted copy as R,
+   * T, C and D have it (buildTurn), and bricks being dragged as they fit best.
    */
-  solveAt(clientX: number, clientY: number, payload: Payload, ids: readonly string[] | null): Solved | null {
+  solveAt(clientX: number, clientY: number, payload: Payload, ids: readonly string[] | null, turned?: ConnectTurn): Solved | null {
     const moving = new Set(ids ?? []);
     const hit = this.pick(clientX, clientY, { ground: true, exclude: moving });
     if (!hit) return null;
@@ -290,9 +296,9 @@ export class EditorController {
     const ray = ids ? this.viewport.rayFromClient(clientX, clientY) : undefined;
     const under = hit.brickId === null ? undefined : model.bricks.get(hit.brickId);
     // at a pin, hole, axle or hinge under the cursor, a part with one to match plugs into it, where no other part already is: held
-    // as R, T and C have it; a part being moved, by whichever of its connections fits best
-    const turned: ConnectTurn = ids ? { spin: 0, flipped: false } : buildTurn(this.state);
-    const plugged = under ? attachToConnector(hit, under, payload, turned, this.lookup, without(model.bricks.values(), moving)) : null;
+    // as R, T, C and D have it
+    const held = turned ?? (ids ? AS_IT_FITS : buildTurn(this.state));
+    const plugged = under ? attachToConnector(hit, under, payload, held, this.lookup, without(model.bricks.values(), moving)) : null;
     if (plugged) {
       const bricks = materialize(plugged.payload, plugged.offset, ids ? reuseIds(ids) : ghostIds());
       return { offset: plugged.offset, payload: plugged.payload, valid: plugged.free && bricksFit(model, bricks, this.lookup, moving), ways: plugged.ways, depths: plugged.depths };
@@ -354,10 +360,8 @@ export class EditorController {
         this.ghosts.setLook(result.valid ? 'ghost' : 'ghost-invalid');
         this.ghosts.update(ghostBricks, allStuds(ghostBricks, this.lookup));
         state.setPlacementValid(result.valid);
-        // C chooses for the part being built, not for a pasted copy
-        state.setPlugChoice(result.ways && !state.pastePayload ? { at: result.ways.at, of: result.ways.plugs.length } : null);
-        // and D how far an axle goes into a hole
-        state.setDepthChoice(result.depths && !state.pastePayload ? { at: result.depths.at, of: result.depths.of } : null);
+        // which way it plugs in, C's to choose, and how far into a hole an axle goes, D's
+        this.showChoices(result.ways, result.depths);
         state.setCursor(result.offset);
       }
     } else {
@@ -415,11 +419,19 @@ export class EditorController {
     this.hoverBox.show(null);
   }
 
-  showDragPreview(bricks: readonly Brick[], valid: boolean): void {
+  /** Shows bricks being dragged where they would go; plugged in, the ways they could plug in there and how far into a hole, C's and D's to choose from. */
+  showDragPreview(bricks: readonly Brick[], valid: boolean, ways?: PlugWays, depths?: PlugDepths): void {
     this.selection.setLook(valid ? 'selected' : 'invalid');
     this.selection.update(bricks, allStuds(bricks, this.lookup));
     this.state.setCursor(bricks[0] ? { x: bricks[0].x, y: bricks[0].y, z: bricks[0].z } : null);
+    this.showChoices(ways, depths);
     this.viewport.requestRender();
+  }
+
+  /** Tells the status bar which of the ways a preview could plug in it shows, and which of the places in a hole; nothing where it plugs into none. */
+  private showChoices(ways: PlugWays | undefined, depths: PlugDepths | undefined): void {
+    this.state.setPlugChoice(ways ? { at: ways.at, of: ways.plugs.length } : null);
+    this.state.setDepthChoice(depths ? { at: depths.at, of: depths.of } : null);
   }
 
   endDrag(): void {
@@ -435,6 +447,16 @@ export class EditorController {
 
   rotateGesture(dir: 1 | -1): boolean {
     return this.pointer.rotate(dir);
+  }
+
+  /** Plugs the bricks being dragged in by another of their connections (C); false when nothing is being dragged. */
+  connectGesture(back: boolean): boolean {
+    return this.pointer.stepConnection(back);
+  }
+
+  /** Pushes the bricks being dragged, an axle, further into a hole (D); false when nothing is being dragged. */
+  depthGesture(back: boolean): boolean {
+    return this.pointer.stepDepth(back);
   }
 
   /** Ids of bricks whose centre projects inside a screen rectangle. */
@@ -527,47 +549,51 @@ export class EditorController {
   }
 
   /**
-   * Plugs the part to build in by the next of the ways it could plug in at
-   * the connection under the cursor (C), or the one before (`back`), each
-   * by another of its own connections; says why not where there is no other.
+   * Plugs the part to build (or the pasted copy) in by the next of the ways
+   * it could plug in at the connection under the cursor (C), or the one
+   * before (`back`), each by another of its own connections; says why not
+   * where there is no other.
    */
   stepConnection(back: boolean): void {
-    const state = this.state;
     const pointer = this.lastPointer;
     const payload = this.buildPayload();
-    const ways = pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.ways : undefined;
-    if (!ways) {
-      state.toast('Point the part at a pin, hole, axle, bar, clip, hinge or joint it plugs into, then press C.');
-      return;
-    }
-    const next = nextWay(ways, back);
-    if (next === null) {
-      state.toast('It plugs in there only one way.');
-      return;
-    }
-    state.setBuildVia(next);
+    const next = this.chooseWay(pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.ways : undefined, back);
+    if (next !== null) this.state.setBuildVia(next);
   }
 
   /**
-   * Pushes the axle to build half a stud further into the hole under the
-   * cursor (D), or pulls it half a stud back out (`back`), round from as
-   * far as it goes to a stud in; says why not where it goes in only so far.
+   * Pushes the axle to build (or the pasted copy) half a stud further into
+   * the hole under the cursor (D), or pulls it half a stud back out
+   * (`back`), round from as far as it goes to a stud in; says why not where
+   * it goes in only so far.
    */
   stepDepth(back: boolean): void {
-    const state = this.state;
     const pointer = this.lastPointer;
     const payload = this.buildPayload();
-    const depths = pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.depths : undefined;
+    const next = this.chooseDepth(pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.depths : undefined, back);
+    if (next !== null) this.state.setBuildDepth(next);
+  }
+
+  /** Of the ways a part could plug in where it is (C), the connection to plug in by next, or before (`back`); null, having said why, where there is no other. */
+  chooseWay(ways: PlugWays | undefined, back: boolean): number | null {
+    if (!ways) {
+      this.state.toast('Point the part at a pin, hole, axle, bar, clip, hinge or joint it plugs into, then press C.');
+      return null;
+    }
+    const next = nextWay(ways, back);
+    if (next === null) this.state.toast('It plugs in there only one way.');
+    return next;
+  }
+
+  /** Of the places an axle could go to in the hole it is in (D), the next, or the one before (`back`); null, having said why, where there is no other. */
+  chooseDepth(depths: PlugDepths | undefined, back: boolean): number | null {
     if (!depths) {
-      state.toast('Point an axle at a hole it goes into, then press D.');
-      return;
+      this.state.toast('Point an axle at a hole it goes into, then press D.');
+      return null;
     }
     const next = nextDepth(depths, back);
-    if (next === null) {
-      state.toast('It goes in no further there.');
-      return;
-    }
-    state.setBuildDepth(next);
+    if (next === null) this.state.toast('It goes in no further there.');
+    return next;
   }
 
   dispose(): void {

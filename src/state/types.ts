@@ -6,6 +6,7 @@ import type { Brick, Model } from '../core/model/types';
 import type { InstructionPlan, PlanContext, StepRef } from '../core/instructions/plan';
 import type { Edited } from '../core/instructions/planEdits';
 import type { StepOptions } from '../core/instructions/steps';
+import type { ConnectTurn } from '../core/placement/connect';
 import type { Payload } from '../core/placement/payload';
 
 export type Tool = 'select' | 'build' | 'paint' | 'erase';
@@ -53,6 +54,12 @@ export interface EditorData {
   readonly clipboard: Payload | null;
   /** Copied bricks waiting to be placed with the build tool. */
   readonly pastePayload: Payload | null;
+  /**
+   * How the pasted copy is held where it plugs in: turned about the
+   * connection by R, by the connection of its own C chose and as far into
+   * a hole as D pushed it, since it was pasted (see ConnectTurn).
+   */
+  readonly pasteTurn: ConnectTurn;
   /** Grid cell under the cursor, for the status bar. */
   readonly cursor: Vec3 | null;
   readonly hoverBrickId: string | null;
@@ -81,12 +88,13 @@ export interface EditorActions {
   setActivePart(partId: string): void;
   /** Sets the paint colour and recolours the selection, if any. */
   setActiveColor(colorId: number): void;
+  /** Turns the part to build a quarter turn about its top, or a pasted copy about the upright and about the connection it plugs in by. */
   rotateBuild(dir: 1 | -1): void;
   /** Tips the part to build over a quarter turn about a level world axis; pasted groups stay as they are. */
   tipBuild(axis: 'x' | 'z', dir: 1 | -1): void;
-  /** Plugs the part to build in by this one of its own connections (its index among them), or by whichever fits best (null). */
+  /** Plugs the part to build (or the pasted copy) in by this one of its own connections (its index among them), or by whichever fits best (null). */
   setBuildVia(via: number | null): void;
-  /** Pushes the part to build, an axle, to this one of the places it could go to in a hole, from 0, a stud in. */
+  /** Pushes the part to build (or the pasted copy), an axle, to this one of the places it could go to in a hole, from 0, a stud in. */
   setBuildDepth(depth: number): void;
   /** Places the build payload (active part or paste) at a grid offset. */
   /** Places the build payload (or `turned`, the same turned to meet studs facing another way) at an offset. */

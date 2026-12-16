@@ -27,7 +27,7 @@ A part with more than one connection that fits goes on by the one that leaves it
 
 A part with a clip at each end goes onto a bar that sticks out of its part by the clip LDraw draws it about: a droid's arm goes onto a droid's shoulder by its own shoulder's clip, hanging from it.
 
-`C` plugs it in by another of its connections instead (`⇧C` back): a beam onto a pin by its middle hole, not an end one, or a droid's arm by its hand's clip. The status bar says which of how many ways the preview shows.
+`C` plugs it in by another of its connections instead (`⇧C` back): a beam onto a pin by its middle hole, not an end one, or a droid's arm by its hand's clip. The status bar says which of how many ways the preview shows. `C` chooses for a pasted copy too, and for a part you drag into place, while you hold it, as `D` and `R` do.
 
 - **Alike connections count once.** Connections that the part's whole shape makes alike count as one way, since by either it stands the same however `R` and `T` turn it: a pin goes into a hole by either of its two ends, a beam onto a pin by the hole at either end. The library build tells them by turning the part's mesh, colours and all, onto itself, so a shock absorber's two ends, or the end holes of a beam printed at one end, are two ways.
 - **Slanted connections.** At a connection that runs at a slant to the grid, such as a minifigure hand's clip, `R`'s quarter turns by one alike connection are not those by the other, so there each is a way of its own.

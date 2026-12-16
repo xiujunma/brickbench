@@ -26,9 +26,9 @@ function Hint() {
   const depth = useEditor((s) => s.depthChoice);
   const colorName = useEditor((s) => getColor(s.activeColorId)?.name ?? '');
 
-  // where the part being built could plug in more than one way, C steps through them; not for a pasted copy
+  // where the part being built, pasted or dragged could plug in more than one way, C steps through them
   const another =
-    choice && choice.of > 1 && !isPasting ? (
+    choice && choice.of > 1 ? (
       <>
         {' '}
         · <kbd>C</kbd> by another connection ({choice.at + 1} of {choice.of})
@@ -36,7 +36,7 @@ function Hint() {
     ) : null;
   // where it is an axle that could go further into a hole, or less far, D steps through the places it could go to
   const further =
-    depth && depth.of > 1 && !isPasting ? (
+    depth && depth.of > 1 ? (
       <>
         {' '}
         · <kbd>D</kbd> further in ({depth.at + 1} of {depth.of})
@@ -61,7 +61,17 @@ function Hint() {
   if (isPasting) {
     return (
       <span className="status-hint">
-        Click to place the copy · <kbd>R</kbd> rotate · <kbd>Esc</kbd> cancel
+        Click to {another || further ? 'plug in' : 'place'} the copy · <kbd>R</kbd> rotate{another}
+        {further} · <kbd>Esc</kbd> cancel
+      </span>
+    );
+  }
+  // bricks being dragged that plug in where they are: only then has the select tool ways to choose from
+  if (tool === 'select' && (another || further)) {
+    return (
+      <span className="status-hint">
+        Release to plug in · <kbd>R</kbd> rotate{another}
+        {further} · <kbd>Esc</kbd> cancel
       </span>
     );
   }

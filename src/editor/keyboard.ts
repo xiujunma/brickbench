@@ -91,13 +91,15 @@ function plain(controller: EditorController, event: KeyboardEvent, key: string):
       controller.tipBuild(event.shiftKey);
       return true;
     case 'c':
-      // plug the part to build in by another of its connections; a pasted copy goes on as it fits best, choosing none
-      if (state.tool !== 'build' || state.pastePayload) return false;
+      // plug the part being dragged, built or pasted in by another of its connections
+      if (controller.connectGesture(event.shiftKey)) return true;
+      if (state.tool !== 'build') return false;
       controller.stepConnection(event.shiftKey);
       return true;
     case 'd':
-      // push the axle to build further into a hole, or back out; a pasted copy goes in as far as it does by itself
-      if (state.tool !== 'build' || state.pastePayload) return false;
+      // push the axle being dragged, built or pasted further into a hole, or back out
+      if (controller.depthGesture(event.shiftKey)) return true;
+      if (state.tool !== 'build') return false;
       controller.stepDepth(event.shiftKey);
       return true;
     case 'delete':

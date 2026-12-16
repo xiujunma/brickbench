@@ -1,7 +1,8 @@
 import type { Vec3 } from '../core/grid';
 import type { Brick } from '../core/model/types';
+import type { ConnectTurn, PlugDepths, PlugWays } from '../core/placement/connect';
 import { materialize, payloadFromBricks, reuseIds, rotatePayload, type Payload } from '../core/placement/payload';
-import { selectedBricks } from '../state/selectors';
+import { heldAs, selectedBricks } from '../state/selectors';
 import type { SelectMode } from '../state/types';
 import type { EditorController } from './EditorController';
 
@@ -14,7 +15,15 @@ interface DragSession {
   readonly originals: readonly Brick[];
   readonly preview: readonly Brick[] | null;
   readonly valid: boolean;
+  /** How they are held where they plug in: turned about the connection by R, by the connection C chose, as far into a hole as D pushed them. */
+  readonly turn: ConnectTurn;
+  /** Plugged in where they are now: the ways they could plug in there, C's to choose from, and the places in a hole they could go to, D's. */
+  readonly ways?: PlugWays | undefined;
+  readonly depths?: PlugDepths | undefined;
 }
+
+/** Bricks picked up to drag go on as they fit best until R, C or D hold them otherwise. */
+const AS_IT_FITS: ConnectTurn = { spin: 0, flipped: false };
 
 interface GestureBase {
   readonly pointerId: number;
@@ -187,14 +196,15 @@ export class PointerInput {
         originals: moving,
         preview: null,
         valid: false,
+        turn: AS_IT_FITS,
       };
       this.host.beginDrag();
     }
-    const result = this.host.solveAt(x, y, session.payload, session.ids);
+    const result = this.host.solveAt(x, y, session.payload, session.ids, session.turn);
     if (result) {
       const preview = materialize(result.payload ?? session.payload, result.offset, reuseIds(session.ids));
-      session = { ...session, preview, valid: result.valid };
-      this.host.showDragPreview(preview, result.valid);
+      session = { ...session, preview, valid: result.valid, ways: result.ways, depths: result.depths };
+      this.host.showDragPreview(preview, result.valid, result.ways, result.depths);
     }
     this.gesture = { ...gesture, session };
   }
@@ -259,15 +269,40 @@ export class PointerInput {
     return gesture.kind !== 'camera';
   }
 
-  /** Turns the bricks being dragged; returns false when nothing is being dragged. */
+  /** Turns the bricks being dragged, on the grid and about the connection they plug in by; returns false when nothing is being dragged. */
   rotate(dir: 1 | -1): boolean {
     const gesture = this.gesture;
     if (gesture?.kind !== 'brick' || !gesture.session) return false;
-    const payload = rotatePayload(gesture.session.payload, this.host.lookup, dir);
-    this.gesture = { ...gesture, session: { ...gesture.session, payload } };
-    const current = this.gesture;
-    if (current.kind === 'brick') this.dragTo(current, this.last.x, this.last.y);
+    const { payload, turn } = gesture.session;
+    this.regrip(gesture, rotatePayload(payload, this.host.lookup, dir), heldAs((turn.spin + dir + 4) % 4, turn.flipped, turn.via, turn.deeper));
     return true;
+  }
+
+  /** Plugs the bricks being dragged in by the next of their connections that plug in where they are (C), or the one before; false when nothing is being dragged. */
+  stepConnection(back: boolean): boolean {
+    const gesture = this.gesture;
+    if (gesture?.kind !== 'brick' || !gesture.session) return false;
+    const { payload, turn, ways } = gesture.session;
+    const via = this.host.chooseWay(ways, back);
+    if (via !== null) this.regrip(gesture, payload, heldAs(turn.spin, turn.flipped, via, turn.deeper));
+    return true;
+  }
+
+  /** Pushes the bricks being dragged, an axle, half a stud further into the hole they are in (D), or back out; false when nothing is being dragged. */
+  stepDepth(back: boolean): boolean {
+    const gesture = this.gesture;
+    if (gesture?.kind !== 'brick' || !gesture.session) return false;
+    const { payload, turn, depths } = gesture.session;
+    const deeper = this.host.chooseDepth(depths, back);
+    if (deeper !== null) this.regrip(gesture, payload, heldAs(turn.spin, turn.flipped, turn.via, deeper));
+    return true;
+  }
+
+  /** Holds the bricks being dragged anew, as `payload` and `turn` have them, where the pointer is. */
+  private regrip(gesture: Extract<Gesture, { kind: 'brick' }>, payload: Payload, turn: ConnectTurn): void {
+    const session = gesture.session;
+    if (!session) return;
+    this.dragTo({ ...gesture, session: { ...session, payload, turn } }, this.last.x, this.last.y);
   }
 
   dispose(): void {

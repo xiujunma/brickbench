@@ -13,8 +13,9 @@ import { addBricks, emptyModel, recolorBricks, removeBricks, replaceBricks } fro
 import type { Model } from '../core/model/types';
 import { DEFAULT_PART_ID } from '../core/parts/catalog';
 import type { PartLookup } from '../core/parts/types';
+import type { ConnectTurn } from '../core/placement/connect';
 import { materialize, payloadFromBricks, payloadFromPart, rotatePayload, type Payload } from '../core/placement/payload';
-import { bricksFit, selectedBricks } from './selectors';
+import { bricksFit, heldAs, selectedBricks } from './selectors';
 import { planContext, resolvedPlan, selectionOnShow } from './stepEditor';
 import type { DialogId, EditorData, EditorState, SelectMode, ToastTone } from './types';
 
@@ -30,6 +31,9 @@ const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 function closeImportReport(dialog: DialogId | null): DialogId | null {
   return dialog === 'import-report' ? null : dialog;
 }
+
+/** A part held where it plugs in as it fits best, by whichever of its connections, a stud into a hole. */
+const STRAIGHT: ConnectTurn = { spin: 0, flipped: false };
 
 export interface StoreDeps {
   readonly lookup: PartLookup;
@@ -50,6 +54,7 @@ export function initialData(): EditorData {
     buildDepth: 0,
     clipboard: null,
     pastePayload: null,
+    pasteTurn: STRAIGHT,
     cursor: null,
     hoverBrickId: null,
     placementValid: null,
@@ -154,18 +159,30 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
       },
 
       rotateBuild: (dir) =>
-        set((s) =>
-          s.pastePayload
-            ? { pastePayload: rotatePayload(s.pastePayload, lookup, dir) }
+        set(({ pastePayload, pasteTurn, buildRotation }) =>
+          pastePayload
+            ? // on the grid about the upright, and where it plugs in about the connection
+              { pastePayload: rotatePayload(pastePayload, lookup, dir), pasteTurn: heldAs((pasteTurn.spin + dir + 4) % 4, pasteTurn.flipped, pasteTurn.via, pasteTurn.deeper) }
             : // about the part's own top, whichever way that faces
-              { buildRotation: compose(s.buildRotation, quarterTurn('y', dir)) },
+              { buildRotation: compose(buildRotation, quarterTurn('y', dir)) },
         ),
 
       tipBuild: (axis, dir) =>
         set((s) => (s.pastePayload ? s : { buildRotation: compose(quarterTurn(axis, dir), s.buildRotation) })),
 
-      setBuildVia: (via) => set((s) => (s.buildVia === via ? s : { buildVia: via })),
-      setBuildDepth: (depth) => set((s) => (s.buildDepth === depth ? s : { buildDepth: depth })),
+      // for a pasted copy, its own; the part being built keeps its
+      setBuildVia: (via) =>
+        set((s) => {
+          if (!s.pastePayload) return s.buildVia === via ? s : { buildVia: via };
+          const held = heldAs(s.pasteTurn.spin, s.pasteTurn.flipped, via, s.pasteTurn.deeper);
+          return held.via === s.pasteTurn.via ? s : { pasteTurn: held };
+        }),
+      setBuildDepth: (depth) =>
+        set((s) => {
+          if (!s.pastePayload) return s.buildDepth === depth ? s : { buildDepth: depth };
+          const held = heldAs(s.pasteTurn.spin, s.pasteTurn.flipped, s.pasteTurn.via, depth);
+          return held.deeper === s.pasteTurn.deeper ? s : { pasteTurn: held };
+        }),
 
       placePayload: (offset, turned) => {
         const payload = turned ?? buildPayload();
@@ -276,7 +293,7 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
       paste: () => {
         const { clipboard } = get();
         if (!clipboard) return false;
-        set({ pastePayload: clipboard, tool: 'build', selection: EMPTY_SELECTION });
+        set({ pastePayload: clipboard, pasteTurn: STRAIGHT, tool: 'build', selection: EMPTY_SELECTION });
         return true;
       },
 

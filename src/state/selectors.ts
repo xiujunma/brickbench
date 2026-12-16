@@ -47,16 +47,25 @@ export function distinctPieces(model: Model): number {
 }
 
 /**
+ * A part held where it plugs in (see ConnectTurn), turned `spin` quarter
+ * turns about the connection and over or not, by its connection `via`
+ * (null for whichever fits best) and `deeper` places into a hole (0, a
+ * stud in, as an axle goes by itself).
+ */
+export function heldAs(spin: number, flipped: boolean, via: number | null | undefined, deeper: number | undefined): ConnectTurn {
+  return { spin, flipped, ...(via === null || via === undefined ? {} : { via }), ...(deeper ? { deeper } : {}) };
+}
+
+/**
  * How the part being built is held where it plugs in (see ConnectTurn):
  * turned by R and T, by the connection of its own C chose, and as far into
- * a hole as D pushed it. A pasted copy goes on as it fits best: R and T
- * turn the copy, not how it plugs in, and the connection chosen, like the
- * turn and the depth, is the active part's.
+ * a hole as D pushed it. A pasted copy is held as R, C and D have held it
+ * since it was pasted (EditorData.pasteTurn), not as the active part is.
  */
-export function buildTurn(state: Pick<EditorState, 'buildRotation' | 'buildVia' | 'buildDepth' | 'pastePayload'>): ConnectTurn {
-  const { buildRotation, buildVia, buildDepth, pastePayload } = state;
-  if (pastePayload) return { spin: 0, flipped: false };
-  return { spin: spinOf(buildRotation), flipped: facingOf(buildRotation) !== '+y', ...(buildVia === null ? {} : { via: buildVia }), ...(buildDepth > 0 ? { deeper: buildDepth } : {}) };
+export function buildTurn(state: Pick<EditorState, 'buildRotation' | 'buildVia' | 'buildDepth' | 'pastePayload' | 'pasteTurn'>): ConnectTurn {
+  const { buildRotation, buildVia, buildDepth, pastePayload, pasteTurn } = state;
+  if (pastePayload) return pasteTurn;
+  return heldAs(spinOf(buildRotation), facingOf(buildRotation) !== '+y', buildVia, buildDepth);
 }
 
 export function currentModel(state: Pick<EditorState, 'history'>): Model {

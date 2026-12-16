@@ -94,6 +94,7 @@ On Windows and Linux, use Ctrl in place of ⌘.
 - **`T`** tips the part you build away from you.
 - **`C`** plugs the part in by another of its connections: another hole of a beam onto a pin, the other clip of a droid's arm. The status bar shows which of how many.
 - **`D`** pushes an axle half a stud further each time, as far as the hole's far face or the axle's own end. The status bar shows how far of how far it could go.
+- `R`, `C` and `D` work the same for a pasted copy, and for a part you're dragging into place while you hold it.
 
 ## Building instructions
 
@@ -401,7 +402,6 @@ The agent bridge:
 - A bar in a slot of its part that is open along one side but too narrow for a clip's jaws (the axles of a brick with train wheels) still takes a clip.
 - A clip longer than the stretch of bar it goes onto (a minifigure's hand on the free end of a handle) overhangs it at both ends, as a part does a stretch of axle shorter than its hole that its part holds at both ends (a bush between two rings on a stick's shaft).
 - Plugging a group in by its connections (one part at a time plugs in).
-- Choosing which connection plugs in a part you drag into place or a pasted copy, or how far it goes into a hole: each goes on as it fits best, an axle a stud in; `C` and `D` choose for the part you build.
 - Telling apart ways that look the same where the axis of a joint or a pin keeps two connections apart (a plain torso on hips, turned half round).
 - Tipping over a pasted group (`T` tips the part you build; a pasted group turns with `R` only).
 - Accounts in the desktop app (it shares models by file for now).
