@@ -7,13 +7,16 @@
  * face by face. Each is set on the file that draws it: its middle on
  * the line it holds a bar along, a bar's radius from the inside of the
  * clip, the way that line runs and how long the clip is along it. With
- * them, a bar the rule for bars (a whole cylinder) does not find where a
- * clip found here would otherwise seem free: a shaft drawn in pieces round
- * the hole through it. The library verify test checks each against the
- * part's shape: surface a bar's radius from the line, half to three
- * quarters of the way round it and facing in for a clip, all the way
- * round and facing out for a bar, from one end to the other and no
- * further. Each is in its file's LDraw frame.
+ * them, bars the rule for bars (a whole cylinder at least 8 LDU long) does
+ * not find: a shaft drawn in pieces round the hole through it, where a
+ * clip found here would otherwise seem free, and a Fabuland ladder's
+ * pivots, 4 LDU long, which its support's seats hold (partConnections
+ * keeps a bar set shorter whole where it is bare from end to end). The
+ * library verify test checks each against the part's shape: surface a
+ * bar's radius from the line, half to three quarters of the way round it
+ * and facing in for a clip, all the way round and facing out for a bar,
+ * from one end to the other and no further. Each is in its file's LDraw
+ * frame.
  */
 import { setJoint as joint, type FlatConnector } from './connectors.ts';
 import type { V3 } from './parse.ts';
@@ -97,6 +100,25 @@ export const CLIP_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> = {
   // a samurai's helmet and a dragon helmet, whose clips hold a crest: a horn
   '30175.dat': [clip([0, -6, -18], ACROSS)],
   '6122.dat': [clip([0, -19.4, -12.6], ACROSS)],
+  // a 6 × 3 hinge panel stands on two legs, each a clip three quarters round, open downwards, onto a bar along its foot; its printed
+  // ones are drawn from the same shape
+  's/2440s01.dat': [clip([0, 10, -18], ALONG, 4), clip([0, 10, 18], ALONG, 4)],
   // a link of a chain tread, whose two clips, six long, go onto the bar of the next link
   '69910.dat': [clip([-11, 0, -30], ACROSS, 6), clip([11, 0, -30], ACROSS, 6)],
+  // a bar with two clips side by side on top, each open upwards
+  '48457.dat': [clip([-10, -46.25, 0], ACROSS, 7.5), clip([10, -46.25, 0], ACROSS, 7.5)],
+  // a wheelbarrow, whose axle goes through its sides into a half-round seat each side, under its tray
+  '276.dat': [clip([-33.5, 10, 0], ACROSS, 4), clip([33.5, 10, 0], ACROSS, 4)],
+  // a Fabuland ladder support, its two half-round seats; and the ladder's pivots that rest in them, closed cylinders either side
+  '3999.dat': [clip([16, -52, -18], ALONG, 4), clip([16, -52, 18], ALONG, 4)],
+  '4000.dat': [joint('bar', [0, 0, -18.5], ALONG, 4), joint('bar', [0, 0, 18.5], ALONG, 4)],
+  // the base of a winch, the bearings its drum's axle lies in: half-round, in its outer and inner walls either side
+  '3750.dat': [clip([-38, 18, 0], ACROSS, 4), clip([-22, 18, 0], ACROSS, 4), clip([22, 18, 0], ACROSS, 4), clip([38, 18, 0], ACROSS, 4)],
+  // an old 1 × 9 × 11 door hangs by two half-round clips up its edge, each drawn from this file
+  's/2596s01.dat': [clip(AT_ORIGIN, UPRIGHT)],
+  // the clip a container's door hangs by on an upright bar: half round, between two jaws
+  's/64454s03.dat': [clip([0, -3.5, 0], UPRIGHT, 7)],
+  // a trailer's ramp, by its two clips onto a bar; and the half-round seats under a trailer's base an axle is pressed up into
+  '727.dat': [clip([-34, 0, 0], ACROSS, 4), clip([34, 0, 0], ACROSS, 4)],
+  '968.dat': [clip([-18, 8, -30], ACROSS, 4), clip([18, 8, -30], ACROSS, 4)],
 };

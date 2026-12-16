@@ -54,9 +54,13 @@ export type SideStudEntry = readonly [number, number, number, number];
  * snaps into it; the four fingers of a car roof, a canopy or a hinged
  * panel and the five of its holder; the base and top of a folding hinge
  * plate; a control stick's base and the stick; the tongue and yoke of a
- * 1 × 8 hinge brick's two halves; and a Friends figure's joints, each with
+ * 1 × 8 hinge brick's two halves; a Friends figure's joints, each with
  * its partner: a torso's neck and a head, its shoulders and arms, and the
- * socket under it and the hips' peg.
+ * socket under it and the hips' peg; and hinges that fit only their own
+ * other half: a hinge plate's wide finger and the two at the edges of
+ * another, the male and female halves of an articulated joint, the rod
+ * and hooks of a 2 × 2 plate with hinges, and the rod a digger's bucket
+ * or a 2 × 4 hinge plate is seated on and its seat.
  */
 export const CONNECTOR_KINDS = [
   'pin',
@@ -104,6 +108,14 @@ export const CONNECTOR_KINDS = [
   'dollarm',
   'dollwaist',
   'dollhips',
+  'widefinger',
+  'edgefingers',
+  'jointmale',
+  'jointfemale',
+  'linkrod',
+  'linkhook',
+  'hingerod',
+  'hingeseat',
 ] as const;
 
 /**

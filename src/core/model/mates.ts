@@ -18,8 +18,13 @@ export function isPair(a: ConnectorKind, b: ConnectorKind, p: ConnectorKind, q: 
  * among them a car roof's or a canopy's four fingers between its holder's
  * five, the two plates of a folding hinge plate, a control stick in its
  * base, and the tongue of a 1 × 8 hinge brick's one half in the yoke of the
- * other; and a Friends figure's head on its neck, arms at its shoulders and
- * torso on its hips, none of which fit a minifigure's.
+ * other; a Friends figure's head on its neck, arms at its shoulders and
+ * torso on its hips, none of which fit a minifigure's; and hinges that fit
+ * only their own other half: a hinge plate's wide finger between the two at
+ * the edges of another, an articulated joint's female half on its male's
+ * pin, the hooks of a 2 × 2 plate with hinges round the next one's rod, and
+ * a digger's bucket or a 2 × 4 hinge plate seated on a rod held in its
+ * middle.
  */
 const PAIRS: readonly (readonly [ConnectorKind, ConnectorKind])[] = [
   ['pin', 'pinhole'],
@@ -46,6 +51,10 @@ const PAIRS: readonly (readonly [ConnectorKind, ConnectorKind])[] = [
   ['dollneck', 'dollhead'],
   ['dollshoulder', 'dollarm'],
   ['dollwaist', 'dollhips'],
+  ['widefinger', 'edgefingers'],
+  ['jointmale', 'jointfemale'],
+  ['linkrod', 'linkhook'],
+  ['hingerod', 'hingeseat'],
 ];
 
 export function mates(a: ConnectorKind, b: ConnectorKind): boolean {

@@ -1,7 +1,8 @@
 /**
- * Where the older hinges and the turntables turn, set on the LDraw files
- * that draw their halves: LDraw draws their pivots with plain shapes, so
- * no primitive marks them. Each pair's halves are drawn about the same
+ * Where the older hinges and the turntables turn, and the hinges that fit
+ * only their own other half, set on the LDraw files that draw their
+ * halves: LDraw draws their pivots with plain shapes, so no primitive
+ * marks them. Each pair's halves are drawn about the same
  * origin (or one set a known way off it), as LDraw's own assembled hinges
  * and turntables show (3937c01, 73983, 3680c01, 3403c01, 30516c01,
  * 61485c01, 3149ec01, 73587a, 652c01), so both halves' pivots are the same
@@ -121,4 +122,25 @@ export const HINGE_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> = 
   // draws both the same way round; in its complete one (652c01) the second is turned half round
   '652.dat': [joint('tongue', [40, -5, 0], ALONG, 20)],
   '653.dat': [joint('yoke', [40, -5, 0], [0, 0, -1], 20)],
+  // hinge plates whose fingers are none of the others': one 12 LDU wide, and two at the edges that it goes between, about a pivot where
+  // the older hinge plates' is
+  'u1125.dat': [joint('widefinger', [30, 4, 0], ALONG, 20)],
+  'u1126.dat': [joint('edgefingers', [30, 4, 0], ALONG, 20)],
+  // forklift rails stand on two hinge plates' three fingers side by side, drawn as LDraw draws a 1 × 2 hinge plate's (4275b): each takes
+  // the two fingers of one 1 × 2 hinge plate or hinge tile
+  '4518a.dat': [joint('fingers3', [-10, 0, 0], ACROSS, 20), joint('fingers3', [10, 0, 0], ACROSS, 20)],
+  // an articulated joint: an upright pin through the male's knuckle, beyond the end of its plate, and the female's knuckles over and
+  // under it. LDraw draws both the same way round; sets have them in line, the female turned half round, which is how it goes on at rest
+  '3639.dat': [joint('jointmale', [0, 4, -60], DOWN, 40)],
+  '3640.dat': [joint('jointfemale', [0, 4, -60], DOWN, 40)],
+  // a 2 × 2 plate with hinges, which links into a chain: a thin rod between knuckles across one end, and hooks across the other that go
+  // round the next one's rod, 40 LDU on
+  '271.dat': [joint('linkrod', [0, 4, -20], ACROSS, 40), joint('linkhook', [0, 4, 20], ACROSS, 32)],
+  // the rods of a 2 × 4 hinge plate with a bucket holder and of a digger's arm, held in their middles (the arm's note says where its
+  // bucket goes); and the seats that go on them, of a 2 × 4 hinge plate and of two buckets
+  '3315.dat': [joint('hingerod', [0, 4, -56], ACROSS, 40)],
+  '3314.dat': [joint('hingerod', [79.572, -38.97, 0], ALONG, 40)],
+  '3597.dat': [joint('hingeseat', [0, -4, -24], ACROSS, 40)],
+  '784.dat': [joint('hingeseat', AT_ORIGIN, ALONG, 40)],
+  '2347.dat': [joint('hingeseat', AT_ORIGIN, ACROSS, 40)],
 };

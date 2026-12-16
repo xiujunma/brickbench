@@ -7,7 +7,7 @@
  * build area.
  */
 import { GRID_LIMIT, MAX_LAYER, PLATE_HEIGHT } from '../grid';
-import { along, brickConnectors, dot, engaged, hasRoom, onOneLine, placeConnector, stretchOn, type Stretch, type WorldConnector } from '../model/connections';
+import { along, brickConnectors, dot, engaged, FINGERED, hasRoom, onOneLine, placeConnector, stretchOn, type Stretch, type WorldConnector } from '../model/connections';
 import { brickCellBox, brickOrigin, brickTurn } from '../model/geometry';
 import type { Brick } from '../model/types';
 import { rotateBy } from '../orientation';
@@ -16,9 +16,6 @@ import type { Connector, PartLookup } from '../parts/types';
 import { endsOf, isGroup, movedSpan, placedPart, placeOf, spanInFrame, spanOf, touching, unionOf, type Holding, type Motion, type Span } from './holding';
 import type { PayloadBrick } from './payload';
 import { isHole, minus, shapeOf } from './seating';
-
-/** Hinges whose fingers hold a part to one side of their pivot: click hinges, and the older hinge plates. */
-export const FINGERED: readonly string[] = ['finger', 'fork', 'fingers2', 'fingers3'];
 
 /** The stretches of one of the target's connections that parts already plugged into it take. */
 export type TakenOf = (socket: WorldConnector) => readonly Stretch[];

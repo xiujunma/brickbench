@@ -243,11 +243,12 @@ function pluggedInto(own: readonly Own[], other: Brick, lookup: PartLookup): Plu
  * The joints of the older hinges and of the turntables: a hinge brick's top
  * in its base, a turntable's top on its base, a car roof on its holder, the
  * two plates of a folding hinge plate, a control stick in its base, the
- * halves of a 1 × 8 hinge brick. LDraw draws them with plain shapes, so
- * each is set by hand on the file that draws its half
- * (scripts/ldraw/hingeJoints.ts): at rest one half goes onto the other as
- * those are drawn. The halves are parts to build on in their own right,
- * and sit in or over each other's cells.
+ * halves of a 1 × 8 hinge brick and of an articulated joint. LDraw draws
+ * them with plain shapes, so each is set by hand on the file that draws its
+ * half (scripts/ldraw/hingeJoints.ts): at rest one half goes onto the other
+ * as those are drawn (see restTurn in placement/connect.ts). The halves are
+ * parts to build on in their own right, and sit in or over each other's
+ * cells.
  */
 export const SET_JOINTS: readonly ConnectorKind[] = [
   'hingebase',
@@ -268,6 +269,22 @@ export const SET_JOINTS: readonly ConnectorKind[] = [
   'stick',
   'tongue',
   'yoke',
+  'jointmale',
+  'jointfemale',
+];
+
+/**
+ * Hinges whose fingers or knuckles hold a part to one side of their pivot:
+ * click hinges, the older hinge plates, and the hinges that fit only their
+ * own other half (a hinge plate's wide finger and the two at the edges of
+ * another, an articulated joint's halves, the rod and hooks of a 2 × 2
+ * plate with hinges, and a digger's rod and the seats on it). Their fingers
+ * stand out at the part's edge, so the cursor must come as near them as to
+ * a pin (reachOf in placement/seating.ts).
+ */
+export const FINGERED: readonly ConnectorKind[] = [
+  'finger', 'fork', 'fingers2', 'fingers3',
+  'widefinger', 'edgefingers', 'jointmale', 'jointfemale', 'linkrod', 'linkhook', 'hingerod', 'hingeseat',
 ];
 
 /** How far a part's top may rise above its cells, in plates: the library build fits parts into cells so (scripts/ldraw/fit.ts). */

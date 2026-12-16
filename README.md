@@ -396,8 +396,7 @@ The agent bridge:
 
 - **Connections LDraw draws with plain shapes,** which the library build can't find:
   - ball joints;
-  - the hinges still left: the articulated hinge plates, digger buckets and their holders, forklift rails, a few windscreens that hold a roof by two or three fingers;
-  - a few more clips of half a turn, which LDraw draws as it does grooves and sockets, or of odd shapes (a wheelbarrow's, a trailer's ramp, old doors and containers, a bar with two clips, a hair piece with one, the slit ring at the end of a fishing rod);
+  - two hinges whose other half isn't known: a 5 × 3 excavator bucket's and an octagonal canopy's;
   - minifigure parts that LDraw has no assembled figure or neck hole to place by: some characters' heads (a Wookiee's, a Gungan's, SpongeBob's), skeletons' arms and legs, droids' and mechanical arms, big figures' parts, and a Friends baby's head.
 - Telling that an axle inside its part, out of reach but held by nothing close round it, is not free: a shock absorber's piston rod inside its spring, a pneumatic cylinder's inside its bore, the end of a wind-up motor's axle inside its housing.
 - A bar in a slot of its part that is open along one side but too narrow for a clip's jaws (the axles of a brick with train wheels) still takes a clip.

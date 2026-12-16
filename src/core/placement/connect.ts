@@ -12,13 +12,13 @@
  * of one that the others leave free (holding.ts).
  */
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
-import { along, brickConnectors, connectionsAround, dot, isRound, SET_JOINTS, takenOn, type Stretch, type WorldConnector } from '../model/connections';
+import { along, brickConnectors, connectionsAround, dot, FINGERED, isRound, SET_JOINTS, takenOn, type Stretch, type WorldConnector } from '../model/connections';
 import { brickCellBox, brickTurn } from '../model/geometry';
 import type { Brick } from '../model/types';
 import { multiplyTurns, rotateBy, transposeTurn, turnAbout, type Turn } from '../orientation';
-import type { Connector, PartDef, PartLookup } from '../parts/types';
+import type { Connector, ConnectorKind, PartDef, PartLookup } from '../parts/types';
 import type { Attachment } from './attach';
-import { FINGERED, haveRoom, inTheWayOf, isOutside, nearParts, NOTHING_TAKEN, onOneHinge, ROOM_ASIDE, seatsOf, spanOfBrick, twoInOne, type Room, type TakenOf } from './fitting';
+import { haveRoom, inTheWayOf, isOutside, nearParts, NOTHING_TAKEN, onOneHinge, ROOM_ASIDE, seatsOf, spanOfBrick, twoInOne, type Room, type TakenOf } from './fitting';
 import { holdingOf, isGroup, motionOf, placedPart, wholeMiddle, type Holding, type Motion, type Span } from './holding';
 import type { Payload, PayloadBrick } from './payload';
 import type { Hit } from './ray';
@@ -122,6 +122,9 @@ function drawnAbout(plug: Connector, part: PartDef): boolean {
   return origin !== undefined && Math.hypot(plug.at.x - origin[0], plug.at.y - origin[1], plug.at.z - origin[2]) < DRAWN_ABOUT;
 }
 
+/** Joints whose halves LDraw draws the same way round, pivots and all, though they face each other about that pivot (see restTurn). */
+const FACING_ON_PIVOT: readonly ConnectorKind[] = ['jointmale', 'jointfemale'];
+
 /**
  * How the half of a hinge or a turntable goes onto its other half, there
  * already, at rest (see SET_JOINTS): turned as that half is, and from there
@@ -131,11 +134,13 @@ function drawnAbout(plug: Connector, part: PartDef): boolean {
  * base stands, lies on its side or hangs upside down. Where their pivots
  * point opposite ways, one half goes on turned half round: the halves of a
  * 1 × 8 hinge brick, which LDraw draws the same way round though they face
- * each other.
+ * each other. So do the halves of an articulated joint (FACING_ON_PIVOT),
+ * whose pin stands upright: they lie in line, as sets have them.
  */
 function restTurn(plug: Connector, socket: WorldConnector, target: Brick): Turn {
   const facing = brickTurn(target);
-  return multiplyTurns(facing, turnTaking(plug.axis, rotateBy(transposeTurn(facing), socket.axis)));
+  const lined = multiplyTurns(facing, turnTaking(plug.axis, rotateBy(transposeTurn(facing), socket.axis)));
+  return FACING_ON_PIVOT.includes(socket.kind) ? multiplyTurns(turnAbout(socket.axis, Math.PI), lined) : lined;
 }
 
 /**

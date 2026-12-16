@@ -175,7 +175,10 @@ export function partLocalBoxes(part: PartDef): Aabb[] {
  * all to one side of it. Such a part is round there (shapeOf), and R turns
  * it up about the pivot (liftingWay in connections.ts).
  */
-export const ROUND_PIVOTS: readonly ConnectorKind[] = ['finger', 'fork', 'fingers2', 'fingers3', 'hingetop', 'fingers4', 'fingers5', 'foldbase', 'foldtop', 'stick', 'tongue', 'yoke'];
+export const ROUND_PIVOTS: readonly ConnectorKind[] = [
+  'finger', 'fork', 'fingers2', 'fingers3', 'hingetop', 'fingers4', 'fingers5', 'foldbase', 'foldtop', 'stick', 'tongue', 'yoke',
+  'widefinger', 'edgefingers', 'jointmale', 'jointfemale', 'linkrod', 'linkhook', 'hingerod', 'hingeseat',
+];
 
 /**
  * How much further a part's box may reach beyond a pivot than its knuckle

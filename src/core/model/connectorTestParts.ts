@@ -415,6 +415,49 @@ const HINGE_BRICK_EXTENT = { min: { x: -2.5, y: 0, z: -0.5 }, max: { x: 2, y: 1.
 export const TONGUE_BRICK = { ...part('tongue-brick', 5, 1, 5, [{ kind: 'tongue', at: { x: 1.5, y: 1.45, z: 0 }, axis: NEG_Z, length: 1 }]), extent: HINGE_BRICK_EXTENT };
 export const YOKE_BRICK = { ...part('yoke-brick', 5, 1, 5, [{ kind: 'yoke', at: { x: 1.5, y: 1.45, z: 0 }, axis: Z, length: 1 }]), extent: HINGE_BRICK_EXTENT };
 
+/**
+ * Hinge plates whose fingers are none of the others', as LDraw u1125 and
+ * u1126: a 1 × 2 plate with one finger three fifths of a stud wide, and one
+ * with a finger at each edge that it goes between, about a pivot where the
+ * older hinge plates' is.
+ */
+export const WIDE_FINGER = { ...part('wide-finger', 3, 1, 1, [{ kind: 'widefinger', at: { x: 1, y: 0.2, z: 0 }, axis: NEG_Z, length: 1 }]), extent: FINGERS_EXTENT };
+export const EDGE_FINGERS = { ...part('edge-fingers', 3, 1, 1, [{ kind: 'edgefingers', at: { x: 1, y: 0.2, z: 0 }, axis: NEG_Z, length: 1 }]), extent: FINGERS_EXTENT };
+
+/**
+ * A 2 × 4 hinge plate with a digger bucket holder, and the 2 × 4 hinge
+ * plate that goes on it, as LDraw 3315 and 3597: a rod across the holder
+ * at the end of the first, half way up it, held in its middle; three seats
+ * across the second, near one end and above its top, that go on it.
+ */
+export const ROD_PLATE = part('rod-plate', 2, 5, 1, [{ kind: 'hingerod', at: { x: 0, y: 0.2, z: 2.3 }, axis: X, length: 2 }]);
+export const SEAT_PLATE = {
+  ...part('seat-plate', 2, 4, 3, [{ kind: 'hingeseat', at: { x: 0, y: 0.6, z: 1.2 }, axis: X, length: 2 }]),
+  extent: { min: { x: -1, y: 0, z: -2 }, max: { x: 1, y: 1.1, z: 2 } },
+};
+
+/**
+ * The halves of a 2 × 4 hinge plate with an articulated joint, as LDraw
+ * 3639 and 3640: an upright pin through the male's knuckle, beyond the end
+ * of its plate, and the female's knuckles over and under it. LDraw draws
+ * both the same way round: the female goes on turned half round.
+ */
+export const JOINT_MALE = part('joint-male', 2, 5, 5, [{ kind: 'jointmale', at: { x: 0, y: 1, z: 2.5 }, axis: NEG_Y, length: 2 }]);
+export const JOINT_FEMALE = {
+  ...part('joint-female', 2, 6, 5, [{ kind: 'jointfemale', at: { x: 0, y: 1, z: 2 }, axis: NEG_Y, length: 2 }]),
+  extent: { min: { x: -1, y: 0, z: -3 }, max: { x: 1, y: 2, z: 2.5 } },
+};
+
+/**
+ * A 2 × 2 plate with hinges, as LDraw 271, which links into a chain: a
+ * thin rod between knuckles across one end, and hooks across the other
+ * that go round the next one's rod.
+ */
+export const LINK_PLATE = part('link-plate', 2, 2, 1, [
+  { kind: 'linkrod', at: { x: 0, y: 0.2, z: 1 }, axis: X, length: 2 },
+  { kind: 'linkhook', at: { x: 0, y: 0.2, z: -1 }, axis: X, length: 1.6 },
+]);
+
 /** A 1 × 1 round brick with an open stud, as LDraw 3062b: a bar-sized hole down its stud. */
 export const ROUND_BRICK = part('round-brick', 1, 1, 3, [{ kind: 'barhole', at: { x: 0, y: 1.3, z: 0 }, axis: Y, length: 0.2 }]);
 
@@ -531,6 +574,13 @@ const TECHNIC = new Map(
     STICK,
     TONGUE_BRICK,
     YOKE_BRICK,
+    WIDE_FINGER,
+    EDGE_FINGERS,
+    ROD_PLATE,
+    SEAT_PLATE,
+    JOINT_MALE,
+    JOINT_FEMALE,
+    LINK_PLATE,
   ].map((p) => [p.id, p]),
 );
 

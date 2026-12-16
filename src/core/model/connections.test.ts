@@ -67,6 +67,17 @@ describe('connections of placed parts', () => {
     expect(mates('hingetop', 'foldbase')).toBe(false);
     expect(mates('stick', 'barhole')).toBe(false);
     expect(mates('tongue', 'tongue')).toBe(false);
+    // hinges that fit only their own other half: a hinge plate's wide finger between another's two at its edges, the halves of an
+    // articulated joint, the hooks of a 2 × 2 plate with hinges round the next one's rod, a digger's rod in a bucket's seat
+    for (const [a, b] of [['widefinger', 'edgefingers'], ['jointfemale', 'jointmale'], ['linkhook', 'linkrod'], ['hingeseat', 'hingerod']] as const) {
+      expect(mates(a, b)).toBe(true);
+      expect(turnsFreely(a, b)).toBe(true);
+    }
+    // a wide finger fills the gaps three fingers leave for two; a digger's rod is held in its middle, where a clip would go
+    expect(mates('widefinger', 'fingers3')).toBe(false);
+    expect(mates('edgefingers', 'fingers2')).toBe(false);
+    expect(mates('hingerod', 'clip')).toBe(false);
+    expect(mates('linkhook', 'bar')).toBe(false);
     // a bar in a clip, or in a minifigure's hand, which turns in it
     expect(mates('clip', 'bar')).toBe(true);
     expect(mates('barhole', 'bar')).toBe(true);
@@ -222,7 +233,9 @@ describe('what a group hangs by', () => {
     };
     // a click hinge's finger on its fork, a hinge plate's two fingers in another's three, half a 1 × 8 hinge brick, a roof, a folding top
     // ... and a plate with fingers on both ends, by those on its far end, the second of its two connections
-    for (const [holder, hinged] of [['fork', 'finger'], ['fingers-3', 'fingers-2'], ['tongue-brick', 'yoke-brick'], ['roof-plate', 'roof'], ['fold-base', 'fold-top'], ['fingers-2', 'fingers-both'], ['fingers-3', 'fingers-both']] as const) {
+    // ... and a hinge plate's wide finger, a seat on a digger's rod, and a 2 × 2 plate with hinges hooked onto the next
+    const pairs = [['fork', 'finger'], ['fingers-3', 'fingers-2'], ['tongue-brick', 'yoke-brick'], ['roof-plate', 'roof'], ['fold-base', 'fold-top'], ['fingers-2', 'fingers-both'], ['fingers-3', 'fingers-both']] as const;
+    for (const [holder, hinged] of [...pairs, ['edge-fingers', 'wide-finger'], ['rod-plate', 'seat-plate'], ['link-plate', 'link-plate']] as const) {
       for (let r = 0; r < 4; r++) {
         const { hold, off } = hangs(holder, hinged, r);
         // a step of R about the hold's axis takes the part's middle up: the upright part of axis × (pivot to middle)

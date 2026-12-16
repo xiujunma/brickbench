@@ -92,6 +92,13 @@ describe('where a bar is bare', () => {
     expect(stretches(bareBars([bar(0, 40)], [...round({ y0: 0, y1: 40 }), ...round({ y0: 7.8, y1: 40, inwards: true })]))).toEqual([]);
   });
 
+  it('keeps a bar set shorter than a clip whole where it is bare from end to end, and nothing of it where it is not', () => {
+    // a ladder's pivot, four long: a seat as short holds it
+    expect(bareBars([bar(0, 4)], round({ y0: 0, y1: 4 }))).toEqual([bar(0, 4)]);
+    // half of it in a hole, the rest too short for anything
+    expect(bareBars([bar(0, 4)], [...round({ y0: 0, y1: 4 }), ...round({ y0: 2, y1: 4, inwards: true })])).toEqual([]);
+  });
+
   it('keeps only where its own surface is drawn, across gaps in it of no more than an LDU', () => {
     // drawn no further than 30: the rest is inside its part, out of sight
     expect(stretches(bareBars([bar(0, 40)], round({ y0: 0, y1: 30 })))).toEqual(['0..30']);

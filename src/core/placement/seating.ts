@@ -7,7 +7,7 @@
  * end.
  */
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
-import { along, dot, hasRoom, isRound, mates, playOf, type Stretch, type WorldConnector } from '../model/connections';
+import { along, dot, FINGERED, hasRoom, isRound, mates, playOf, type Stretch, type WorldConnector } from '../model/connections';
 import { rotateBy, turnAbout, type Turn } from '../orientation';
 import type { Connector, PartDef } from '../parts/types';
 import type { Hit } from './ray';
@@ -57,7 +57,7 @@ export function isHole(connector: { readonly kind: string }): boolean {
 /** How near the cursor must be to a connection to plug into it (see MOUTH_REACH). */
 export function reachOf(socket: WorldConnector): number {
   if (isHole(socket)) return MOUTH_REACH;
-  return isRound(socket.kind) || ['finger', 'fork', 'fingers2', 'fingers3', 'clip'].includes(socket.kind) ? REACH : JOINT_REACH;
+  return isRound(socket.kind) || FINGERED.includes(socket.kind) || socket.kind === 'clip' ? REACH : JOINT_REACH;
 }
 
 /**

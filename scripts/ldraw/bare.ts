@@ -9,7 +9,9 @@
  * through, a ring on it). So each bar keeps the stretches of it where its
  * own round surface is drawn, no surface a bar's radius from its line
  * faces in towards it, and no round surface a little wider goes most of
- * the way round it; each at least SHORTEST_BAR long, as a plate's clip is.
+ * the way round it; each at least SHORTEST_BAR long, as a plate's clip is,
+ * or the whole of a bar set shorter (a ladder's pivot, which a seat as
+ * short holds).
  * This is how LDraw's assemblies show what their own parts leave of a bar
  * that goes on past the clip holding it, a droid's neck with its head on.
  * Clips likewise: a clip is somewhere a bar can go only where nothing of
@@ -175,7 +177,8 @@ export function bareBars(connectors: readonly FlatConnector[], triangles: readon
   return connectors.flatMap((connector): FlatConnector[] => {
     if (connector.kind !== 'bar') return [connector];
     const half = connector.length / 2;
-    const kept = bareStretches(half, surfacesRound(connector, triangles)).filter((s) => s.to - s.from >= SHORTEST_BAR - SLACK);
+    const shortest = Math.min(SHORTEST_BAR, connector.length) - SLACK;
+    const kept = bareStretches(half, surfacesRound(connector, triangles)).filter((s) => s.to - s.from >= shortest);
     return piecesOf(connector, kept);
   });
 }

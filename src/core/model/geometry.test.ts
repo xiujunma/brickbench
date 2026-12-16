@@ -238,10 +238,10 @@ describe('how low a loose part reaches', () => {
     const [tipped] = fingers ? turnBricksAbout([stood], hinges, { x: 0, y: 0, z: 1 }, Math.PI / 6, fingers.at) : [];
     if (!tipped) throw new Error('not tipped');
     expect(brickFloor(tipped, hinges) * PLATE_HEIGHT).toBeCloseTo(0.2 - 1.8 * Math.sin(Math.PI / 6) - 0.2 * Math.cos(Math.PI / 6), 6);
-    // so with the two fingers of a hinge plate and a folding plate's top, which lie on the ground by the round of their hinge; and with
-    // the finger of a click hinge and half a 1 × 8 hinge brick, whose hinges are well up them
+    // so with the fingers of hinge plates (two, three, one wide or two at the edges) and a folding plate's top, which lie on the ground by
+    // the round of their hinge; and with the finger of a click hinge and half a 1 × 8 hinge brick, whose hinges are well up them
     const under = (height: number): number => height * (1 - Math.cos(Math.PI / 12));
-    const flats = [['fingers-2', 0], ['fingers-3', 0], ['fold-top', 0], ['fold-base', 0], ['finger', under(0.7)], ['fork', under(0.7)], ['yoke-brick', under(1.45)], ['tongue-brick', under(1.45)]] as const;
+    const flats = [['fingers-2', 0], ['fingers-3', 0], ['wide-finger', 0], ['edge-fingers', 0], ['fold-top', 0], ['fold-base', 0], ['finger', under(0.7)], ['fork', under(0.7)], ['yoke-brick', under(1.45)], ['tongue-brick', under(1.45)]] as const;
     for (const [partId, low] of flats) {
       const flat = { ...makeBrick({ id: 'flat', partId }), m: IDENTITY };
       const [joint] = hinges(partId)?.connectors ?? [];
@@ -255,7 +255,11 @@ describe('how low a loose part reaches', () => {
   });
 
   it('never takes a part for more than its box: the round about a pivot stays inside it, however the part is turned', () => {
-    const ids = ['roof', 'roof-tile', 'roof-plate', 'roof-holder', 'fold-base', 'fold-top', 'stick', 'tongue-brick', 'yoke-brick', 'finger', 'fork', 'fingers-2', 'fingers-3', 'fingers-both', 'finger-on-top', 'hinge-top', 'hinge-top-2x2'];
+    // hinged parts of every kind, among them those that fit only their own other half
+    const ids = [
+      'roof', 'roof-tile', 'roof-plate', 'roof-holder', 'fold-base', 'fold-top', 'stick', 'tongue-brick', 'yoke-brick', 'finger', 'fork', 'fingers-2', 'fingers-3', 'fingers-both',
+      'finger-on-top', 'hinge-top', 'hinge-top-2x2', 'wide-finger', 'edge-fingers', 'rod-plate', 'seat-plate', 'joint-male', 'joint-female', 'link-plate',
+    ];
     const turns = [0, 1, 2, 3, 4, 5].flatMap((k) => [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2 }, { x: 0.6, y: 0.8, z: 0 }].map((axis) => turnAbout(axis, (k * Math.PI) / 3 + 0.2)));
     for (const id of ids) {
       const part = hinges(id);

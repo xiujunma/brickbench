@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { decodePartMesh, encodePartMesh } from '../../src/core/ldraw/format.ts';
 import { readColourTable } from './colours.ts';
-import { finishConnectors, HINGE_PRIMITIVES, ROD_PRIMITIVES, type FlatConnector } from './connectors.ts';
+import { BAR_RADIUS, finishConnectors, HINGE_PRIMITIVES, ROD_PRIMITIVES, type FlatConnector } from './connectors.ts';
 import { CLIP_JOINTS } from './clipJoints.ts';
 import { HINGE_JOINTS } from './hingeJoints.ts';
 import { convertPart } from './convert.ts';
@@ -193,11 +193,14 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
 
   it('sets the older hinges and the turntables turning where their parts’ round surfaces are centred, and where LDraw’s assembled ones put their halves', () => {
     for (const [file, joints] of Object.entries(HINGE_JOINTS)) {
-      // a file with two pivots (a canopy extender's fingers at one end, its holder's at the other, both across it) turns about those two lines
+      // a file with two pivots (a canopy extender's fingers at one end, its holder's at the other, both across it) turns about those two
+      // lines; one with two hinges side by side on one line (the foot of forklift rails), about that one. A bucket is drawn with larger
+      // rounds along its seat than its seat: that is the line its bar-sized ones turn about
       const [first] = joints;
       if (!first) throw new Error(file);
-      const set = joints.map((joint) => lineThrough(joint.at, joint.axis)).sort();
-      expect(`${file} ${pivotsOf(file, first.axis).slice(0, joints.length).sort().join(' | ')}`).toBe(`${file} ${set.join(' | ')}`);
+      const set = [...new Set(joints.map((joint) => lineThrough(joint.at, joint.axis)))].sort();
+      const radius = file === '2347.dat' ? BAR_RADIUS : undefined;
+      expect(`${file} ${pivotsOf(file, first.axis, radius).slice(0, set.length).sort().join(' | ')}`).toBe(`${file} ${set.join(' | ')}`);
     }
     // LDraw's own assembled hinges and turntables: each brings its two halves' joints together, pointing the same way, which is how one
     // half goes onto the other at rest. A complete 1 × 8 hinge brick's second half is turned half round, a complete control stick's
@@ -506,9 +509,9 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
       }
     }
     const set = Object.entries(CLIP_JOINTS).flatMap(([file, joints]) => joints.map((joint) => `${file} ${joint.kind}`));
-    expect(set.filter((joint) => joint.endsWith(' clip'))).toHaveLength(62);
-    // the one bar: the shaft of a bar with a clip that has a hole through it, drawn in pieces
-    expect(set.filter((joint) => !joint.endsWith(' clip'))).toEqual(['48729b.dat bar']);
+    expect(set.filter((joint) => joint.endsWith(' clip'))).toHaveLength(80);
+    // the bars: the shaft of a bar with a clip that has a hole through it, drawn in pieces, and a Fabuland ladder's two pivots
+    expect(set.filter((joint) => !joint.endsWith(' clip'))).toEqual(['48729b.dat bar', '4000.dat bar', '4000.dat bar']);
     // a super battle droid's hips and a droid's shoulders, which LDraw draws as closed cylinders, the rule for bars finds
     const barsAt = (file: string) => joinsOf(file).filter((j) => j.kind === 'bar').map((j) => `${j.at.map((v) => Math.round(v * 100) / 100 + 0)} ${j.length}`);
     expect(barsAt('41889.dat')).toContain('0,0,0 22.5');
@@ -522,7 +525,10 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
     // base, a conveyor belt's frame, a motorcycle's body and an arch; the hands of Friends figures' arms, left and right, female
     // and male, and of their torsos with arms; a short curved arm with a hand, and the cloud and the creature drawn with two of
     // it; a samurai's helmet and a dragon helmet, which hold a crest, the one with a dragon plume on its crest its clip still
-    // free; a link of a chain tread, which clips onto the next one's bar
+    // free; a link of a chain tread, which clips onto the next one's bar; a 6 × 3 hinge panel's two legs, which clip onto a bar, plain,
+    // printed and with a sticker; a bar with two clips, a wheelbarrow, a Fabuland ladder support, a winch's base, an old door, the
+    // doors of two containers, a trailer's ramp and a trailer's base, and none left on a wheelbarrow with its wheels, a ladder on its
+    // support or a winch with its drum, which fill theirs
     const clips: Readonly<Record<string, number>> = {
       '48729a': 1, '48729b': 1, '59230': 2, '53989': 1, '10058': 1, '30376': 1, '41890': 1, '64796': 1, '42687': 1, '66788': 1, '28660': 1,
       '30529': 1, '30529p01': 1, '30529p02': 1, '4491a': 1, '4491b': 2, '30082': 1, '59229': 1, '30127': 1, '30127p01': 1, '6020': 2, '30095': 4,
@@ -530,6 +536,9 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
       '45917': 2, '2527': 4, '633': 6, '30187': 1, '30041': 2, '2145': 2,
       '92244': 1, '92245': 1, '92246': 1, '92247': 1, '92456': 2, '11408': 2, '73161': 2, '73141': 2, '92815': 2, '92816': 2,
       '24129': 1, '27039': 2, '24133': 2, '30175': 1, '6122': 1, '6122c01': 1, '69910': 2,
+      '2440': 2, '2440p01': 2, '2440p69': 2, '2440d01': 2,
+      '48457': 2, '276': 2, '3999': 2, '3750c01': 4, '2596': 2, '65067': 2, '64454': 2, '727': 2, '968': 2,
+      '276c01': 0, '4000c01': 0, '73037': 0,
     };
     for (const [id, count] of Object.entries(clips)) expect(`${id} ${freeClips(`${id}.dat`).length}`).toBe(`${id} ${count}`);
     expect(freeOf('48729b.dat')).toBe('bar clip');
