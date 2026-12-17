@@ -41,6 +41,7 @@
 }
 
 .topbar-github {
+  flex: none;
   color: var(--ink-2);
   margin-right: 2px;
 }
@@ -391,5 +392,12 @@
   .topbar {
     gap: 6px;
     padding: 0 8px;
+  }
+}
+
+/* phones: no room in the top bar for the GitHub link; About, in Help, links to the source */
+@media (max-width: 560px) {
+  .topbar-github {
+    display: none;
   }
 }
