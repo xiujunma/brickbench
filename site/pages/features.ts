@@ -1,5 +1,5 @@
 import { buildButton, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
-import { APP_HAS_ACCOUNTS, INSTALLERS_SIGNED, PATTERNS_URL, readme, SIGNING_ISSUE_URL } from '../lib/config';
+import { APP_HAS_ACCOUNTS, doc, INSTALLERS_SIGNED, PATTERNS_URL, readme, SIGNING_ISSUE_URL } from '../lib/config';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
@@ -48,7 +48,7 @@ ${sectionNav('On this page', [
         <li><strong>Tools you know.</strong> Build, select and move, paint and erase, with copy and paste, 200 steps of undo and autosave.</li>
         <li><strong>Light that looks real.</strong> Shadow gathers where bricks meet, and File › Photo renders a path-traced photo of the model.</li>
       </ul>
-      <p><a class="text-link" href="${readme('controls')}">Every mouse action and key</a></p>
+      <p><a class="text-link" href="${doc('controls.md')}">Every mouse action and key</a></p>
     </div>
     <figure class="shot">
       ${picture(context, {
@@ -105,7 +105,7 @@ ${sectionNav('On this page', [
         <li>A parts list with what you have and what is missing, and the missing parts as a BrickLink wanted list or a Rebrickable list</li>
         <li>Checked against Rebrickable’s lists for 3,145 sets from 2018 on, about 98% of the parts matched before printed parts joined the library, and most of the rest were prints; what is left is listed, with the reason</li>
       </ul>
-      <p><a class="text-link" href="${readme('building-with-the-parts-you-own')}">How parts lists are matched</a></p>
+      <p><a class="text-link" href="${doc('owned-parts.md')}">How parts lists are matched</a></p>
     </div>
     <figure class="ledger-figure">
       <table class="ledger">

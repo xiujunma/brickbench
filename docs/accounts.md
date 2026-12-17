@@ -1,0 +1,11 @@
+# Accounts and the gallery
+
+Where the site is hosted with its API (see [Hosting](hosting.md#accounts-and-the-gallery)), you can sign in with GitHub or Google. Signing in is never needed to build; it keeps models online and lets you share them. app.brickbench.app doesn't run the API yet, so it has no accounts or gallery.
+
+- **File › Save online** keeps the open model online, with a picture of it, and saves over that copy each time after. Open it on any computer you sign in on from **File › Your models online…**, which also publishes models to the gallery, takes them out again, copies their links and deletes them. Each account keeps up to 100 models, in 25 MB (a model of a few hundred bricks takes some 20 kB, its picture included).
+- **Saves never pass each other unseen.** Each save follows on from the one you opened, so if the model was saved from somewhere else in the meantime, BrickBench asks before saving, and keeps both.
+- **The gallery** (**Gallery** in the top bar, or **File › Gallery…**) shows published models, the latest first, with a search by name. Anyone can open one, which opens a copy to build on: saving it online keeps a copy of your own. A model's link (`#gallery=…`) opens it straight away. Saving a published model again updates it in the gallery.
+- **Reports and moderation.** Signed-in builders can report a model as offensive, spam, copied or something else. Moderators (the accounts named in `ADMINS`) see a **Reported** view in the gallery, the most reported models first. There they take models out of the gallery, keep them or delete them, and stop accounts saving, publishing and reporting (their models leave the gallery with them) or let them back in. A stopped account that deletes itself loses its models, but its GitHub or Google account number is kept, so signing in again does not start it afresh.
+- **Your account** (from your name in the top bar) changes the name the gallery shows, signs out, or deletes the account with all its models.
+
+The desktop app has no accounts yet: it builds on your computer, and you share its models by file. [Developing BrickBench](development.md#the-accounts-and-gallery-api) says how the API works and how to run it on your computer.

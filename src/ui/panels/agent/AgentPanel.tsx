@@ -15,7 +15,7 @@ const SUGGESTIONS = [
 ];
 
 /** Where to read about the desktop app, the only place the agent works. */
-const DESKTOP_APP_URL = 'https://github.com/xiujunma/brickbench#desktop-app';
+const DESKTOP_APP_URL = 'https://github.com/xiujunma/brickbench/blob/main/docs/desktop.md';
 
 function StatusLine({ link }: { readonly link: AgentLink }) {
   const status = useAgentLink((s) => s.status);

@@ -1,6 +1,6 @@
 /** The frame every page shares: the document head, the header and the footer. */
 import { brandMark, buildButton, icon, type SiteContext } from './components';
-import { ABOUT, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL, X_URL } from './config';
+import { ABOUT, doc, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL, X_URL } from './config';
 import { html, raw, type Html } from './html';
 
 export type NavKey = 'features' | 'agents' | 'download';
@@ -100,9 +100,9 @@ function footer(context: SiteContext): Html {
       ${column('Learn', [
         ['/#faq', 'Questions and answers'],
         [readme('getting-started'), 'Run it from source'],
-        [readme('controls'), 'Mouse and keys'],
+        [doc('controls.md'), 'Mouse and keys'],
         [PATTERNS_URL, 'Part patterns'],
-        [readme('building-with-an-ai-agent'), 'Agent set-up in detail'],
+        [doc('agents.md'), 'Agent set-up in detail'],
       ])}
       ${column('Project', [
         [REPO_URL, 'Source on GitHub'],

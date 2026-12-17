@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { appUrlFrom, DEFAULT_APP_URL, readme, REPO_URL } from './config';
+import { appUrlFrom, DEFAULT_APP_URL, doc, readme, REPO_URL } from './config';
 
 describe('appUrlFrom', () => {
   it('is app.brickbench.app unless the build says otherwise', () => {
@@ -20,6 +20,10 @@ describe('appUrlFrom', () => {
 
 describe('readme', () => {
   it('links to a heading of the README on GitHub', () => {
-    expect(readme('desktop-app')).toBe(`${REPO_URL}#desktop-app`);
+    expect(readme('getting-started')).toBe(`${REPO_URL}#getting-started`);
+  });
+
+  it('links to a page under docs/', () => {
+    expect(doc('controls.md')).toBe(`${REPO_URL}/blob/main/docs/controls.md`);
   });
 });

@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in BrickBench does the wrong thing
+title: ""
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. A small model and the steps to get there are usually enough to find it.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, and what BrickBench did instead.
+      placeholder: I opened a Studio file and the roof bricks came in one plate too high.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From a new model if you can, so the steps start from a known place.
+      placeholder: |
+        1. File › Open… and choose cottage.io
+        2. Select the roof
+        3. Press R
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happened
+      options:
+        - Browser, at app.brickbench.app
+        - Browser, running from this repository
+        - Desktop app, macOS
+        - Desktop app, Windows
+        - Desktop app, Linux
+        - Building from source
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From Help › Privacy and Credits in the desktop app, or the release you downloaded. For the browser, the date is enough if you don't have a version.
+      placeholder: 0.1.2
+  - type: textarea
+    id: model
+    attributes:
+      label: A model that shows it
+      description: Attach a .brickbench.json, .ldr, .mpd or .io if the bug is in a particular model. You can drag the file onto the issue after you create it.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Browser, graphics card, or a screenshot, if it helps.
