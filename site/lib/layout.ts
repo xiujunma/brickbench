@@ -126,6 +126,8 @@ function jsonForScript(value: unknown): string {
 export function documentFor(page: Page, context: SiteContext, shell: Shell): string {
   const canonical = `${SITE_URL}${page.path}`;
   const structured = page.structuredData?.(context);
+  const image = `${SITE_URL}/og.jpg`;
+  const imageAlt = 'BrickBench: a garden cottage built from bricks in the BrickBench editor';
   const document = html`<!doctype html>
 <html lang="en-GB">
 <head>
@@ -141,11 +143,15 @@ ${page.hidden ? html`<meta name="robots" content="noindex">` : html`<link rel="c
 <meta property="og:title" content="${page.title}">
 <meta property="og:description" content="${page.description}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${SITE_URL}/og.jpg">
+<meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="BrickBench: a garden cottage built from bricks in the BrickBench editor">
+<meta property="og:image:alt" content="${imageAlt}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${page.title}">
+<meta name="twitter:description" content="${page.description}">
+<meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${imageAlt}">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">

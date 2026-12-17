@@ -117,6 +117,14 @@ describe('the built site', () => {
       expect(parsed.title).toBe(page.title);
       expect(parsed.meta.get('description')).toBe(page.description);
       expect(parsed.meta.get('og:image')).toBe(`${SITE_URL}/og.jpg`);
+      expect(parsed.meta.get('og:image:width')).toBe('1200');
+      expect(parsed.meta.get('og:image:height')).toBe('630');
+      expect(parsed.meta.get('og:url')).toBe(`${SITE_URL}${page.path}`);
+      expect(parsed.meta.get('twitter:card')).toBe('summary_large_image');
+      expect(parsed.meta.get('twitter:title')).toBe(page.title);
+      expect(parsed.meta.get('twitter:description')).toBe(page.description);
+      expect(parsed.meta.get('twitter:image')).toBe(`${SITE_URL}/og.jpg`);
+      expect(parsed.meta.get('twitter:image:alt')).toBe(parsed.meta.get('og:image:alt'));
       expect(parsed.meta.get('og:locale')).toBe('en_GB');
       expect(parsed.h1s).toBe(1);
       if (page.hidden) {

@@ -25,14 +25,40 @@ function straight(text: string): string {
 }
 
 const APP_TITLE = 'BrickBench: free 3D brick builder in your browser';
+const APP_DESCRIPTION = `${DEFINITION}: over ${thousands(FACTS.allParts)} parts, building instructions and time-lapse videos, in your browser. No account needed.`;
+const SHARE_IMAGE = `${DEFAULT_APP_URL}/social-preview.png`;
+const SHARE_ALT = 'BrickBench logo: free, open-source 3D brick builder';
+
+/** Width and height from a PNG's IHDR, which starts at byte 16. */
+function pngSize(bytes: Buffer): readonly [number, number] {
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
 
 describe('the browser app’s shell', () => {
   it('describes BrickBench as the site does, with the part count the site quotes', () => {
-    const description = `${DEFINITION}: over ${thousands(FACTS.allParts)} parts, building instructions and time-lapse videos, in your browser. No account needed.`;
-    expect(APP_SHELL).toContain(`<meta name="description" content="${description}" />`);
-    expect(APP_SHELL).toContain(`<meta property="og:description" content="${description}" />`);
+    expect(APP_SHELL).toContain(`<meta name="description" content="${APP_DESCRIPTION}" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:description" content="${APP_DESCRIPTION}" />`);
     expect(APP_SHELL).toContain(`<title>${APP_TITLE}</title>`);
     expect(APP_SHELL).toContain(`<meta property="og:title" content="${APP_TITLE}" />`);
+  });
+
+  it('shows a large picture when the app is shared, at an absolute address the build serves', () => {
+    expect(APP_SHELL).toContain(`<meta property="og:type" content="website" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:url" content="${DEFAULT_APP_URL}/" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image" content="${SHARE_IMAGE}" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image:width" content="1280" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image:height" content="640" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image:alt" content="${SHARE_ALT}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:card" content="summary_large_image" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:title" content="${APP_TITLE}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:description" content="${APP_DESCRIPTION}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:image" content="${SHARE_IMAGE}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:image:alt" content="${SHARE_ALT}" />`);
+    expect(APP_SHELL).not.toContain('<meta name="twitter:card" content="summary" />');
+    const served = readFileSync(join(ROOT, 'public', 'social-preview.png'));
+    const source = readFileSync(join(ROOT, 'docs', 'social-preview.png'));
+    expect(Buffer.compare(served, source)).toBe(0);
+    expect(pngSize(served)).toEqual([1280, 640]);
   });
 
   it('offers no AI agent, since agents build only in the desktop app', () => {
