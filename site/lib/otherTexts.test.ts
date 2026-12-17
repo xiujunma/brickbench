@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { AGENT_FOLDERS, MAC_COMMAND, MCP_CONFIG, WINDOWS_JSON_PATHS } from '../pages/agents';
 import { AGENT_DESTINATIONS } from '../pages/shared';
-import { APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION } from './config';
+import { APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, REPO_URL, SITE_URL } from './config';
 import { FACTS, thousands } from './facts';
 
 const ROOT = join(import.meta.dir, '..', '..');
@@ -18,6 +18,8 @@ const README = readFileSync(join(ROOT, 'README.md'), 'utf8');
 const FEATURES = readFileSync(join(ROOT, 'docs', 'features.md'), 'utf8');
 const AGENTS = readFileSync(join(ROOT, 'docs', 'agents.md'), 'utf8');
 const ABOUT_DIALOG = readFileSync(join(ROOT, 'src', 'ui', 'dialogs', 'AboutDialog.tsx'), 'utf8');
+const SITE_LINKS = readFileSync(join(ROOT, 'src', 'ui', 'siteLinks.ts'), 'utf8');
+const TOP_BAR = readFileSync(join(ROOT, 'src', 'ui', 'panels', 'TopBar.tsx'), 'utf8');
 
 /** The README writes its apostrophes straight. */
 function straight(text: string): string {
@@ -63,6 +65,17 @@ describe('the browser app’s shell', () => {
 
   it('offers no AI agent, since agents build only in the desktop app', () => {
     expect(APP_SHELL).not.toMatch(/AI agent/i);
+  });
+
+  it('links to the website and the source, from the top bar and from About', () => {
+    expect(SITE_LINKS).toContain(`export const HOME_URL = '${SITE_URL}'`);
+    expect(SITE_LINKS).toContain(`export const REPO_URL = '${REPO_URL}'`);
+    expect(TOP_BAR).toContain('aria-label="BrickBench home page"');
+    expect(TOP_BAR).toContain('aria-label="GitHub"');
+    expect(ABOUT_DIALOG).toContain('href={HOME_URL}');
+    expect(ABOUT_DIALOG).toContain('brickbench.app');
+    expect(ABOUT_DIALOG).toContain('href={REPO_URL}');
+    expect(ABOUT_DIALOG).toContain('source is on GitHub');
   });
 });
 

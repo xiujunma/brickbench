@@ -35,6 +35,14 @@
   align-items: center;
   gap: 8px;
   flex: none;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-s);
+}
+
+.topbar-github {
+  color: var(--ink-2);
+  margin-right: 2px;
 }
 
 .brand-mark {
@@ -357,8 +365,14 @@
 @media (max-width: 860px) {
   .wordmark,
   .save-status,
-  .status-hint {
+  .status-hint,
+  .topbar-github-label {
     display: none;
+  }
+
+  .topbar-github {
+    width: 32px;
+    padding: 0;
   }
 
   /* keep toasts clear of the tool dock at the bottom of small screens */

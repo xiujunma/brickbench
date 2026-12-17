@@ -3,6 +3,7 @@ import { useAccount } from '../../state/account';
 import { useEditor } from '../../state/editorStore';
 import { partLibrary } from '../../state/library';
 import { Dialog } from '../components/Dialog';
+import { HOME_URL, REPO_URL } from '../siteLinks';
 
 const LDRAW_LIBRARY = 'https://library.ldraw.org';
 const CC_BY_4 = 'https://creativecommons.org/licenses/by/4.0/';
@@ -25,7 +26,17 @@ export function AboutDialog() {
   return (
     <Dialog id="about" title="About BrickBench" open={isOpen} onClose={() => close('about')}>
       <div className="about">
-        <p className="about-lead">BrickBench (brickbench.app) is a free, open-source 3D brick builder, in your browser or as a desktop app, under the MIT licence.</p>
+        <p className="about-lead">
+          BrickBench (
+          <a href={HOME_URL} target="_blank" rel="noopener noreferrer">
+            brickbench.app
+          </a>
+          ) is a free, open-source 3D brick builder, in your browser or as a desktop app, under the MIT licence. The{' '}
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+            source is on GitHub
+          </a>
+          .
+        </p>
         <section aria-labelledby="about-privacy">
           <h3 id="about-privacy">Your models stay with you</h3>
           <ul>

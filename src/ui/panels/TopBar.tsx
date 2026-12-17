@@ -20,6 +20,7 @@ import { useAccount } from '../../state/account';
 import { saveOnline, signOut } from '../../state/online';
 import { BrandMark, Icon } from '../components/Icon';
 import { Menu, MenuItem } from '../components/Menu';
+import { HOME_URL, REPO_URL } from '../siteLinks';
 import { cssVars, shortcut } from '../platform';
 import { AGENT_TOGGLE_ID } from '../focusTargets';
 import { useAgentLink } from './agent/useAgent';
@@ -281,12 +282,16 @@ export function TopBar({ drawer, onToggleDrawer, agentOpen, onToggleAgent }: Pro
           <Icon name="panelLeft" />
         </button>
       </div>
-      <div className="brand">
+      <a className="brand" href={HOME_URL} target="_blank" rel="noopener noreferrer" aria-label="BrickBench home page" data-tip="brickbench.app" data-tip-side="below">
         <BrandMark />
         <span className="wordmark">
           Brick<em>Bench</em>
         </span>
-      </div>
+      </a>
+      <a className="btn topbar-github" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub" data-tip="Source on GitHub" data-tip-side="below">
+        <Icon name="github" size={16} />
+        <span className="topbar-github-label">GitHub</span>
+      </a>
       <nav className="menubar" aria-label="Model menus">
         <FileMenu />
         <SceneMenu />
