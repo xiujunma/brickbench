@@ -293,6 +293,18 @@ test.describe('interface', () => {
     await expect(page.getByRole('button', { name: 'Select & move' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('links to the website and the source', async ({ page }) => {
+    await freshEditor(page);
+    const home = page.getByRole('link', { name: 'BrickBench home page' });
+    const source = page.getByRole('link', { name: 'GitHub' });
+    await expect(home).toHaveAttribute('href', 'https://brickbench.app');
+    await expect(home).toHaveAttribute('target', '_blank');
+    await expect(source).toHaveAttribute('href', 'https://github.com/xiujunma/brickbench');
+    await expect(source).toHaveAttribute('target', '_blank');
+    await home.focus();
+    await expect(home).toBeFocused();
+  });
+
   test('opens and closes the help', async ({ page }) => {
     await freshEditor(page);
     await page.keyboard.press('?');
@@ -310,6 +322,8 @@ test.describe('interface', () => {
     await expect(about).toContainText('Signing in is up to you.');
     await expect(about).toContainText('It never sees your password or email address.');
     await expect(about).toContainText('LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse BrickBench.');
+    await expect(about.getByRole('link', { name: 'brickbench.app' })).toHaveAttribute('href', 'https://brickbench.app');
+    await expect(about.getByRole('link', { name: 'source is on GitHub' })).toHaveAttribute('href', 'https://github.com/xiujunma/brickbench');
     await expect(about.getByRole('link', { name: 'Everyone who made them' })).toHaveAttribute('href', /ldraw\/CREDITS\.txt$/);
     await page.keyboard.press('Escape');
     await expect(about).toBeHidden();

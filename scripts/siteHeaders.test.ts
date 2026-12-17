@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 import { headersForEveryPath, parseHeaders } from './siteHeaders';
 
@@ -22,5 +23,10 @@ describe('site headers', () => {
     expect(headers['Content-Security-Policy']).not.toContain('127.0.0.1');
     expect(headers['X-Content-Type-Options']).toBe('nosniff');
     expect(headers['Cache-Control']).toBeUndefined();
+  });
+
+  it('keeps the picture shown when the app is shared for a day, since its name does not change', () => {
+    const rules = parseHeaders(readFileSync(new URL('../public/_headers', import.meta.url), 'utf8'));
+    expect(rules.get('/social-preview.png')).toEqual({ 'Cache-Control': 'public, max-age=86400' });
   });
 });

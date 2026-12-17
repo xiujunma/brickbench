@@ -21,3 +21,7 @@
 
 /ldraw/index.json
   Cache-Control: public, max-age=3600
+
+# the picture shown when the app is shared keeps its name, so browsers keep it for a day
+/social-preview.png
+  Cache-Control: public, max-age=86400

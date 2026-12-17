@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { AGENT_FOLDERS, MAC_COMMAND, MCP_CONFIG, WINDOWS_JSON_PATHS } from '../pages/agents';
 import { AGENT_DESTINATIONS } from '../pages/shared';
-import { APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION } from './config';
+import { APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, REPO_URL, SITE_URL } from './config';
 import { FACTS, thousands } from './facts';
 
 const ROOT = join(import.meta.dir, '..', '..');
@@ -18,6 +18,8 @@ const README = readFileSync(join(ROOT, 'README.md'), 'utf8');
 const FEATURES = readFileSync(join(ROOT, 'docs', 'features.md'), 'utf8');
 const AGENTS = readFileSync(join(ROOT, 'docs', 'agents.md'), 'utf8');
 const ABOUT_DIALOG = readFileSync(join(ROOT, 'src', 'ui', 'dialogs', 'AboutDialog.tsx'), 'utf8');
+const SITE_LINKS = readFileSync(join(ROOT, 'src', 'ui', 'siteLinks.ts'), 'utf8');
+const TOP_BAR = readFileSync(join(ROOT, 'src', 'ui', 'panels', 'TopBar.tsx'), 'utf8');
 
 /** The README writes its apostrophes straight. */
 function straight(text: string): string {
@@ -25,18 +27,55 @@ function straight(text: string): string {
 }
 
 const APP_TITLE = 'BrickBench: free 3D brick builder in your browser';
+const APP_DESCRIPTION = `${DEFINITION}: over ${thousands(FACTS.allParts)} parts, building instructions and time-lapse videos, in your browser. No account needed.`;
+const SHARE_IMAGE = `${DEFAULT_APP_URL}/social-preview.png`;
+const SHARE_ALT = 'BrickBench logo: free, open-source 3D brick builder';
+
+/** Width and height from a PNG's IHDR, which starts at byte 16. */
+function pngSize(bytes: Buffer): readonly [number, number] {
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
 
 describe('the browser app’s shell', () => {
   it('describes BrickBench as the site does, with the part count the site quotes', () => {
-    const description = `${DEFINITION}: over ${thousands(FACTS.allParts)} parts, building instructions and time-lapse videos, in your browser. No account needed.`;
-    expect(APP_SHELL).toContain(`<meta name="description" content="${description}" />`);
-    expect(APP_SHELL).toContain(`<meta property="og:description" content="${description}" />`);
+    expect(APP_SHELL).toContain(`<meta name="description" content="${APP_DESCRIPTION}" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:description" content="${APP_DESCRIPTION}" />`);
     expect(APP_SHELL).toContain(`<title>${APP_TITLE}</title>`);
     expect(APP_SHELL).toContain(`<meta property="og:title" content="${APP_TITLE}" />`);
   });
 
+  it('shows a large picture when the app is shared, at an absolute address the build serves', () => {
+    expect(APP_SHELL).toContain(`<meta property="og:type" content="website" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:url" content="${DEFAULT_APP_URL}/" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image" content="${SHARE_IMAGE}" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image:width" content="1280" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image:height" content="640" />`);
+    expect(APP_SHELL).toContain(`<meta property="og:image:alt" content="${SHARE_ALT}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:card" content="summary_large_image" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:title" content="${APP_TITLE}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:description" content="${APP_DESCRIPTION}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:image" content="${SHARE_IMAGE}" />`);
+    expect(APP_SHELL).toContain(`<meta name="twitter:image:alt" content="${SHARE_ALT}" />`);
+    expect(APP_SHELL).not.toContain('<meta name="twitter:card" content="summary" />');
+    const served = readFileSync(join(ROOT, 'public', 'social-preview.png'));
+    const source = readFileSync(join(ROOT, 'docs', 'social-preview.png'));
+    expect(Buffer.compare(served, source)).toBe(0);
+    expect(pngSize(served)).toEqual([1280, 640]);
+  });
+
   it('offers no AI agent, since agents build only in the desktop app', () => {
     expect(APP_SHELL).not.toMatch(/AI agent/i);
+  });
+
+  it('links to the website and the source, from the top bar and from About', () => {
+    expect(SITE_LINKS).toContain(`export const HOME_URL = '${SITE_URL}'`);
+    expect(SITE_LINKS).toContain(`export const REPO_URL = '${REPO_URL}'`);
+    expect(TOP_BAR).toContain('aria-label="BrickBench home page"');
+    expect(TOP_BAR).toContain('aria-label="GitHub"');
+    expect(ABOUT_DIALOG).toContain('href={HOME_URL}');
+    expect(ABOUT_DIALOG).toContain('brickbench.app');
+    expect(ABOUT_DIALOG).toContain('href={REPO_URL}');
+    expect(ABOUT_DIALOG).toContain('source is on GitHub');
   });
 });
 
