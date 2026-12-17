@@ -149,14 +149,29 @@ describe.skipIf(!LDRAW_DIR)('ball joints in the LDraw library', () => {
     expect(listed('50923.dat', BALLS)).toEqual(['technicball 20,0,-20 -0.71,0,0.71']);
     expect(listed('32474.dat', BALLS)).toEqual(['technicball 0,0,0 0,1,0']);
     expect(listed('32474p01.dat', BALLS)).toEqual(['technicball 0,0,0 0,1,0']);
-    expect(listed('90609.dat', BALLS).some((line) => line.startsWith('technicball 0,0,-40'))).toBe(true);
-    // the ball in the middle of the limb, held in its fork, and one with an axle hole through it
-    expect(listed('90617.dat', BALLS).some((line) => line.startsWith('technicball 0,0,0'))).toBe(true);
-    expect(listed('53585.dat', BALLS).length).toBe(1);
-    // balls of the other sizes: a 16.5 mm Bionicle ball, an 18 mm steel ball, a 19 mm ball
-    expect(listed('54821.dat', BALLS).length).toBe(1);
-    expect(listed('99948.dat', BALLS).length).toBe(1);
-    expect(listed('52629.dat', BALLS).length).toBe(1);
+    // the middle balls of Constraction limbs and a connector, held on both sides: the same ball points the same way in each, however
+    // the faces about it lean by a hair; the straight limbs have a ball at their end besides
+    expect(listed('90608.dat', BALLS)).toEqual(['technicball 0,0,-50 0,0,1', 'technicball 0,0,-10 0,0,1']);
+    expect(listed('90609.dat', BALLS)).toEqual(['technicball 0,0,-40 0,0,1', 'technicball 0,0,0 0,0,1']);
+    expect(listed('90616.dat', BALLS)).toEqual(['technicball 0,0,-10 0,0,1']);
+    expect(listed('90617.dat', BALLS)).toEqual(['technicball 0,0,0 0,0,1']);
+    expect(listed('90622.dat', BALLS)).toEqual(['technicball 0,0,0 0,0,1']);
+    // Constraction torsos: of the four balls in a row across the top, the two held on both sides point the same way, and those at the
+    // ends inward along their stems
+    expect(listed('90623.dat', BALLS)).toEqual([
+      ...['technicball -80,0,0 1,0,0', 'technicball -40,0,0 1,0,0', 'technicball -40,160,0 1,0,0', 'technicball 0,-40,0 0,1,0'],
+      ...['technicball 0,100,0 0,0,-1', 'technicball 40,0,0 1,0,0', 'technicball 40,160,0 -1,0,0', 'technicball 80,0,0 -1,0,0'],
+    ]);
+    expect(listed('90625.dat', BALLS)).toEqual([
+      ...['technicball -80,0,0 1,0,0', 'technicball -40,0,0 1,0,0', 'technicball -40,120,0 1,0,0', 'technicball 0,-40,0 0,1,0'],
+      ...['technicball 0,60,0 0,0,-1', 'technicball 40,0,0 1,0,0', 'technicball 40,120,0 -1,0,0', 'technicball 80,0,0 -1,0,0'],
+    ]);
+    // a ball with an axle hole through it, along the hole
+    expect(listed('53585.dat', BALLS)).toEqual(['technicball 0,0,0 0,1,0']);
+    // balls of the other sizes, whole balls set at their middles: a 16.5 mm Bionicle ball, an 18 mm steel ball, a 19 mm ball
+    expect(listed('54821.dat', BALLS)).toEqual(['ball16 0,0,0 0,-1,0']);
+    expect(listed('99948.dat', BALLS)).toEqual(['ball18 0,0,0 0,-1,0']);
+    expect(listed('52629.dat', BALLS)).toEqual(['ball19 0,0,0 0,-1,0']);
   });
 
   it('leaves out domes and a ball shut in all round', () => {

@@ -337,8 +337,13 @@ describe('clipboard', () => {
     state().setBuildSide(2);
     expect(state().buildSide).toBe(0);
     expect(state().pasteTurn).toEqual({ spin: 1, flipped: false, via: 2, deeper: 1, side: 2 });
+    // either way: the other way is a negative lean, kept as it is
+    state().setBuildSide(-1);
+    expect(state().pasteTurn).toEqual({ spin: 1, flipped: false, via: 2, deeper: 1, side: -1 });
     state().setActivePart('brick-2x2');
     expect(state().buildSide).toBe(0);
+    state().setBuildLean(-2);
+    expect(state().buildLean).toBe(-2);
   });
 
   it('holds a paste where it plugs in as R, C and D have it, and leaves the part being built as it was', () => {
@@ -494,6 +499,19 @@ describe('documents and ui state', () => {
     state().setLeanChoice(null);
     expect(calls).toBe(2);
     expect(state().leanChoice).toBeNull();
+  });
+
+  it('keeps how far Y leans the build preview on a ball joint, either way', () => {
+    const { store, state } = setup();
+    state().setSideChoice({ at: -1, of: 4 });
+    expect(state().sideChoice).toEqual({ at: -1, of: 4 });
+    let calls = 0;
+    store.subscribe(() => (calls += 1));
+    state().setSideChoice({ at: -1, of: 4 });
+    expect(calls).toBe(0);
+    state().setSideChoice(null);
+    expect(calls).toBe(1);
+    expect(state().sideChoice).toBeNull();
   });
 });
 

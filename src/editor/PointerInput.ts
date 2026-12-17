@@ -303,7 +303,7 @@ export class PointerInput {
     return true;
   }
 
-  /** Leans the bricks being dragged a step further on the ball joint they are on (T), or a step back; false when nothing is being dragged. */
+  /** Leans the bricks being dragged a step one way on the ball joint they are on (T), or the other (`back`); false when nothing is being dragged. */
   stepLean(back: boolean): boolean {
     const gesture = this.gesture;
     if (gesture?.kind !== 'brick' || !gesture.session) return false;
@@ -313,7 +313,7 @@ export class PointerInput {
     return true;
   }
 
-  /** Leans the bricks being dragged toward their other side on the ball joint they are on (Y), or a step back; false when nothing is being dragged. */
+  /** Leans the bricks being dragged a step toward their other side on the ball joint they are on (Y), or the other way (`back`); false when nothing is being dragged. */
   stepSide(back: boolean): boolean {
     const gesture = this.gesture;
     if (gesture?.kind !== 'brick' || !gesture.session) return false;
