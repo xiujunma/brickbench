@@ -359,9 +359,7 @@ export class EditorController {
       if (!payload || !result) {
         this.ghosts.clear();
         state.setPlacementValid(null);
-        state.setPlugChoice(null);
-        state.setDepthChoice(null);
-        state.setLeanChoice(null);
+        this.showChoices(undefined, undefined, undefined);
         state.setCursor(null);
       } else {
         const ghostBricks = materialize(result.payload ?? payload, result.offset, ghostIds());
@@ -375,9 +373,7 @@ export class EditorController {
     } else {
       this.ghosts.clear();
       state.setPlacementValid(null);
-      state.setPlugChoice(null);
-      state.setDepthChoice(null);
-      state.setLeanChoice(null);
+      this.showChoices(undefined, undefined, undefined);
       const hit = this.pick(pointer.x, pointer.y, { ground: false });
       const brick = hit?.brickId ? this.state.history.present.bricks.get(hit.brickId) : undefined;
       this.showHover(brick ?? null);
@@ -404,9 +400,7 @@ export class EditorController {
     const state = this.state;
     state.setHover(null);
     state.setPlacementValid(null);
-    state.setPlugChoice(null);
-    state.setDepthChoice(null);
-    state.setLeanChoice(null);
+    this.showChoices(undefined, undefined, undefined);
     state.setCursor(null);
     this.viewport.requestRender();
   }
@@ -479,12 +473,12 @@ export class EditorController {
     return this.pointer.stepDepth(back);
   }
 
-  /** Leans the bricks being dragged a step further on the ball joint they snap into (T); false when nothing is being dragged. */
+  /** Leans the bricks being dragged a step one way on the ball joint they snap into (T), or the other (`back`); false when nothing is being dragged. */
   leanGesture(back: boolean): boolean {
     return this.pointer.stepLean(back);
   }
 
-  /** Leans them toward their other side (Y); false when nothing is being dragged. */
+  /** Leans them a step toward their other side (Y), or the other way (`back`); false when nothing is being dragged. */
   sideGesture(back: boolean): boolean {
     return this.pointer.stepSide(back);
   }
@@ -605,10 +599,10 @@ export class EditorController {
   }
 
   /**
-   * Leans the part to build (or the pasted copy) a step further on the ball
-   * joint under the cursor (T), or a step back (`back`), round from as far
-   * as it leans to straight out of the socket; false where it is on no ball
-   * joint, for T to do what it does elsewhere.
+   * Leans the part to build (or the pasted copy) a step one way on the ball
+   * joint under the cursor (T), or the other (`back`), from as far as it
+   * leans either way straight out of the socket again; false where it is on
+   * no ball joint, for T to do what it does elsewhere.
    */
   leanBuild(back: boolean): boolean {
     const pointer = this.lastPointer;
@@ -620,9 +614,9 @@ export class EditorController {
   }
 
   /**
-   * Leans the part to build (or the pasted copy) toward its other side on
-   * the ball joint under the cursor (Y), or a step back (`back`); false
-   * where it is on no ball joint.
+   * Leans the part to build (or the pasted copy) a step toward its other
+   * side on the ball joint under the cursor (Y), or the other way (`back`);
+   * false where it is on no ball joint.
    */
   sideBuild(back: boolean): boolean {
     const pointer = this.lastPointer;
@@ -633,7 +627,7 @@ export class EditorController {
     return true;
   }
 
-  /** Of the ways a part on a ball joint could lean (T), the next, or the one before (`back`); null, having said why, where it is on none. */
+  /** How far a part on a ball joint leans (T) a step one way, or the other (`back`); null, having said why, where it is on none. */
   chooseLean(leans: PlugLeans | undefined, back: boolean): number | null {
     if (!leans) {
       this.state.toast('Point it at a ball joint it snaps into, then press T to lean it.');
@@ -642,7 +636,7 @@ export class EditorController {
     return nextLean(leans.at, leans.of, back);
   }
 
-  /** Of the ways it could lean toward its other side (Y), the next, or the one before (`back`); null, having said why, where it is on none. */
+  /** How far it leans toward its other side (Y) a step one way, or the other (`back`); null, having said why, where it is on none. */
   chooseSide(leans: PlugLeans | undefined, back: boolean): number | null {
     if (!leans) {
       this.state.toast('Point it at a ball joint it snaps into, then press Y to lean it to the side.');

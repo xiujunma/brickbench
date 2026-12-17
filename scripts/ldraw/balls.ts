@@ -188,10 +188,23 @@ function pieceOf(centre: V3, t: Corners, inner: number, outer: number): Pull {
 }
 
 /**
+ * How near nothing a part of a line's way is that counts as none (see
+ * signOf): the faces LDraw draws a part with leave a line that runs along an
+ * axis as much as a thousandth or so off it, one way or the other.
+ */
+const NONE_ALONG = 1e-2;
+
+/** Which way a line through a ball points: the way with a positive part on Y, then on Z, then on X, a part nearer nothing than NONE_ALONG counting as none. */
+function signOf(v: V3): 1 | -1 {
+  const first = [v[1], v[2], v[0]].find((part) => Math.abs(part) > NONE_ALONG) ?? 0;
+  return first < 0 ? -1 : 1;
+}
+
+/**
  * The line a pull makes when it is balanced, two sides of the ball and not
  * all round it: the way the pull is spread most (its second moments), when
- * that is most of it. The sign is the one with a positive part on Y, then
- * Z, then X, so a hole through a ball points the same way each time.
+ * that is most of it. Its sign is signOf's, so a hole through a ball points
+ * the same way each time, however the faces about it lean by a hair.
  */
 function alongBothSides(pull: Pull): V3 | null {
   if (pull.total <= 0) return null;
@@ -209,7 +222,7 @@ function alongBothSides(pull: Pull): V3 | null {
   }
   const along = pull.xx * v[0] * v[0] + pull.yy * v[1] * v[1] + pull.zz * v[2] * v[2] + 2 * (pull.xy * v[0] * v[1] + pull.xz * v[0] * v[2] + pull.yz * v[1] * v[2]);
   if (along < ONE_LINE * pull.total) return null;
-  const sign = v[1] < -1e-6 || (Math.abs(v[1]) <= 1e-6 && (v[2] < -1e-6 || (Math.abs(v[2]) <= 1e-6 && v[0] < 0))) ? -1 : 1;
+  const sign = signOf(v);
   return [v[0] * sign, v[1] * sign, v[2] * sign];
 }
 

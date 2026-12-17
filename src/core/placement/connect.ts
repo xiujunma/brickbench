@@ -53,7 +53,7 @@ import {
  * on by (C), how R and T turn it from the way it fits best by that one,
  * quarter turns about the connection and end over end, how far D pushes an
  * axle into a hole, and how far T and Y lean a part on a ball joint, each
- * toward one side of itself, instead of turning it over.
+ * toward one side of itself or the other, instead of turning it over.
  */
 export interface ConnectTurn {
   readonly spin: number;
@@ -62,9 +62,9 @@ export interface ConnectTurn {
   readonly via?: number;
   /** Which of the places an axle can go into a hole it goes to (see furtherIn), from 0, a stud in; past the last there is, the last. Unset, 0. */
   readonly deeper?: number;
-  /** How many steps (LEAN_STEP) a part on a ball joint leans from straight out of its socket, toward one side of itself (see leanOf); past the last there is, the last. Unset, 0. */
+  /** How many steps (LEAN_STEP) a part on a ball joint leans from straight out of its socket, toward one side of itself (see leanOf), negative the other way; past the last there is either way, the last. Unset, 0. */
   readonly lean?: number;
-  /** How many steps it leans toward its other side (Y), the same steps as `lean`. Unset, 0. */
+  /** How many steps it leans toward its other side (Y), either way, as `lean` does. Unset, 0. */
   readonly side?: number;
 }
 
@@ -75,9 +75,10 @@ export interface PlugDepths {
 }
 
 /**
- * How far a part on a ball joint leans: the `at`-th of `of` leans toward one
- * side of itself (T), and `side` steps toward its other side (Y), from 0,
- * straight out of its socket, each a step (LEAN_STEP) further.
+ * How far a part on a ball joint leans, in steps (LEAN_STEP) from 0,
+ * straight out of its socket: `at` toward one side of itself (T), and
+ * `side` toward its other side (Y), negative the other way, each no
+ * further than `of` less one either way.
  */
 export interface PlugLeans {
   readonly at: number;
@@ -144,7 +145,7 @@ function drawnAbout(plug: Connector, part: PartDef): boolean {
 /** How far T leans a part on a ball joint for each press, in degrees: three presses take it to 45°. */
 export const LEAN_DEGREES = 15;
 const LEAN_STEP = (LEAN_DEGREES * Math.PI) / 180;
-/** How many ways T leans it: straight out of its socket, and 15°, 30° and 45° from that. */
+/** How many leans T gives a part each way, straight out of its socket among them: 0°, 15°, 30° and 45°, one way or the other. */
 const LEANS = 4;
 /** The balls of ball joints: the other halves are their sockets. */
 const BALLS: readonly ConnectorKind[] = ['towball', 'technicball', 'ball16', 'ball18', 'ball19'];
@@ -154,8 +155,9 @@ const BALLS: readonly ConnectorKind[] = ['towball', 'technicball', 'ball16', 'ba
  * ball's middle: `lean` steps (LEAN_STEP) toward one side of itself, up as
  * the part lies from the joint (out of the socket's mouth for a ball's
  * part, back from the ball for a socket's; towards X where it lies
- * upright), and `side` steps toward its other side, about the upright.
- * From there R turns it round the socket, and with it both ways it leans.
+ * upright), and `side` steps toward its other side, about the upright,
+ * each the other way where it is negative. From there R turns it round the
+ * socket, and with it both ways it leans.
  */
 function leanOf(plug: Connector, joint: WorldConnector, lean: number, side: number): Turn {
   const out = BALLS.includes(plug.kind) ? joint.axis : { x: -joint.axis.x, y: -joint.axis.y, z: -joint.axis.z };
@@ -432,9 +434,15 @@ export function nextWay(ways: PlugWays, back: boolean): number | null {
   return ways.plugs[(ways.at + (back ? count - 1 : 1)) % count] ?? null;
 }
 
-/** The lean after the one a part on a ball joint has, a step further (T or Y), or before it (`back`), round from the furthest to straight. */
+/** The lean after the one a part on a ball joint has, a step one way (T or Y), or the other (`back`); from as far as it leans either way, straight again. */
 export function nextLean(at: number, of: number, back: boolean): number {
-  return (at + (back ? of - 1 : 1)) % of;
+  const next = at + (back ? -1 : 1);
+  return Math.abs(next) < of ? next : 0;
+}
+
+/** A lean of so many steps, no further than LEANS less one either way. */
+function leanWithin(steps: number | undefined): number {
+  return Math.min(Math.max(steps ?? 0, 1 - LEANS), LEANS - 1);
 }
 
 /** The place an axle goes to in a hole after the one it is at, half a stud further in (D), or before it (`back`), round from the last to the first; null where it has no other. */
@@ -570,8 +578,8 @@ export function attachToConnector(hit: Hit, target: Brick, payload: Payload, tur
   const placedBy = (motion: Motion): PayloadBrick[] => holding.parts.map((_, index) => placedPart(holding, motion, index, lookup));
   // from the best fit, T turns the payload over or leans it (tipOf), Y leans it toward its other side, and R a quarter turn about the connection for each press
   const ball = isBallJoint(socket.kind);
-  const lean = ball ? Math.min(Math.max(turned.lean ?? 0, 0), LEANS - 1) : 0;
-  const aside = ball ? Math.min(Math.max(turned.side ?? 0, 0), LEANS - 1) : 0;
+  const lean = ball ? leanWithin(turned.lean) : 0;
+  const aside = ball ? leanWithin(turned.side) : 0;
   const turn = multiplyTurns(turnAbout(socket.axis, (turned.spin * Math.PI) / 2), tipOf(turned.flipped, lean, aside, holding, best, plug, socket, lookup));
   const facing = multiplyTurns(turn, best.turn);
   // an axle goes into a hole the way it ends up pointing: by a free end, a stud in or as much further as D pushes it (furtherIn), away from the

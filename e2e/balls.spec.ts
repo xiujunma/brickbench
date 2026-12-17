@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { chooseLibraryPart, counts, freshEditor, savedBricks, spotsAround, viewportCentre } from './helpers';
 
 test.describe('Ball joints', () => {
-  test('snaps a towball into its socket, and T leans it 15° at a time, ⇧T back', async ({ page }) => {
+  test('snaps a towball into its socket; T leans it 15° at a time, ⇧T the other way, and Y to the side', async ({ page }) => {
     // starts the editor and searches the library twice
     test.slow();
     await freshEditor(page);
@@ -29,12 +29,25 @@ test.describe('Ball joints', () => {
     }
     expect(spot).not.toBeNull();
     if (!spot) return;
-    await page.keyboard.press('t');
-    await expect(hint).toContainText('lean (15°)');
-    await page.keyboard.press('t');
-    await expect(hint).toContainText('lean (30°)');
-    await page.keyboard.press('Shift+T');
-    await expect(hint).toContainText('lean (15°)');
+    const steps: readonly (readonly [string, string])[] = [
+      ['t', 'lean (15°)'],
+      ['t', 'lean (30°)'],
+      ['Shift+T', 'lean (15°)'],
+      ['Shift+T', 'lean (0°)'],
+      // past straight, the other way
+      ['Shift+T', 'lean (-15°)'],
+      ['t', 'lean (0°)'],
+      ['t', 'lean (15°)'],
+      // Y to the side, either way, and back to straight
+      ['y', 'to the side (15°)'],
+      ['Shift+Y', 'to the side (0°)'],
+      ['Shift+Y', 'to the side (-15°)'],
+      ['y', 'to the side (0°)'],
+    ];
+    for (const [key, shown] of steps) {
+      await page.keyboard.press(key);
+      await expect(hint).toContainText(shown);
+    }
     await page.mouse.click(spot.x, spot.y);
     await expect(counts(page)).toHaveText('2 bricks');
 

@@ -34,7 +34,9 @@ export interface Toast {
 /**
  * Which of the ways the part being built could plug in where the cursor is
  * the preview shows (`at`, from 0), of how many; or of the places an axle
- * could go to in a hole; or of the ways a part on a ball joint can lean.
+ * could go to in a hole; or how far a part on a ball joint leans, in steps
+ * from straight (`at`, negative the other way), of how many leans it has
+ * each way.
  */
 export interface PlugChoice {
   readonly at: number;
@@ -55,9 +57,9 @@ export interface EditorData {
   readonly buildVia: number | null;
   /** How far D has pushed the part to build, an axle, into a hole: which of the places it could go to, from 0, a stud in (see ConnectTurn.deeper). */
   readonly buildDepth: number;
-  /** How far T leans the part to build where it plugs into a ball joint, in steps from 0, straight out of the socket (see ConnectTurn.lean). */
+  /** How far T leans the part to build where it plugs into a ball joint, in steps from 0, straight out of the socket, negative the other way (see ConnectTurn.lean). */
   readonly buildLean: number;
-  /** How far Y leans it toward its other side, the same steps (see ConnectTurn.side). */
+  /** How far Y leans it toward its other side, the same steps, either way (see ConnectTurn.side). */
   readonly buildSide: number;
   readonly clipboard: Payload | null;
   /** Copied bricks waiting to be placed with the build tool. */

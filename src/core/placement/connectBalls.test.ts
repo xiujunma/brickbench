@@ -83,16 +83,51 @@ describe('ball joints', () => {
     // as far as T leans, and no further than the last
     expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, 3)))).toBe(`${round(Math.cos(3 * LEAN))} 0 ${round(-Math.sin(3 * LEAN))}`);
     expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, 7)))).toBe(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, 3))));
-    // both at once: up, and to the side, still in the socket
+    // both at once: to the side about the upright, then up from there, still in the socket
     const both = plug(sockets, 'ball-plate', SOCKET, UP, leaned(1, 0, 1));
-    expect(pointing(both)).not.toBe(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(1))));
-    expect(pointing(both)).not.toBe(pointing(aside));
+    expect(pointing(both)).toBe(`${round(Math.cos(LEAN) ** 2)} ${round(Math.cos(LEAN) * Math.sin(LEAN))} ${round(-Math.sin(LEAN))}`);
     expect(both && pluggedInto(both, sockets)).toBe(true);
     // a quarter turn takes the sideways lean round, up from the socket
     const turned = plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 1, 1));
     expect(pointing(turned)).toBe(`${round(Math.cos(LEAN))} ${round(Math.sin(LEAN))} 0`);
     const attached = attachToConnector(hit(SOCKET, UP, sockets.id), sockets, payloadFromPart(lookup('ball-plate')!, 4, 0), leaned(1, 0, 2), lookup, [sockets]);
     expect(attached?.leans).toEqual({ at: 1, of: 4, side: 2 });
+  });
+
+  it('leans it the other way, down and to its other side, as far, with no more than the last', () => {
+    for (const step of [1, 2, 3]) {
+      const down = plug(sockets, 'ball-plate', SOCKET, UP, leaned(-step));
+      expect(pointing(down)).toBe(`${round(Math.cos(step * LEAN))} ${round(-Math.sin(step * LEAN))} 0`);
+      expect(down && pluggedInto(down, sockets)).toBe(true);
+      expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, -step)))).toBe(`${round(Math.cos(step * LEAN))} 0 ${round(Math.sin(step * LEAN))}`);
+    }
+    expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(-7, 0, -7)))).toBe(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(-3, 0, -3))));
+    const attached = attachToConnector(hit(SOCKET, UP, sockets.id), sockets, payloadFromPart(lookup('ball-plate')!, 4, 0), leaned(-2, 0, -1), lookup, [sockets]);
+    expect(attached?.leans).toEqual({ at: -2, of: 4, side: -1 });
+  });
+
+  it('leans a socket put onto a ball to the side with Y, either way, about the ball', () => {
+    const balls = makeBrick({ id: 'balls', partId: 'ball-plate' });
+    // straight on, the socket's mouth looks back along the ball's stem
+    expect(pointing(plug(balls, 'socket-plate', SOCKET, UP))).toBe('-1 0 0');
+    for (const side of [1, -1]) {
+      const socket = plug(balls, 'socket-plate', SOCKET, UP, leaned(0, 0, side));
+      expect(pointing(socket)).toBe(`${round(-Math.cos(LEAN))} 0 ${round(side * Math.sin(LEAN))}`);
+      expect(socket && pluggedInto(socket, balls)).toBe(true);
+    }
+  });
+
+  it('leans a part in a socket open straight up toward X with T, and toward Z with Y', () => {
+    // the socket plate stood on its end, a quarter turn about Z, its socket open upwards
+    const standing = makeBrick({ id: 'standing', partId: 'socket-plate', r: 0, m: [0, -1, 0, 1, 0, 0, 0, 0, 1] });
+    const [socket] = brickConnectors(standing, lookup);
+    if (!socket) throw new Error('no socket');
+    expect([socket.axis.x, socket.axis.y, socket.axis.z].map(round)).toEqual([0, 1, 0]);
+    const [c, s] = [round(Math.cos(LEAN)), round(Math.sin(LEAN))];
+    expect(pointing(plug(standing, 'ball-plate', socket.at, UP))).toBe('0 1 0');
+    expect(pointing(plug(standing, 'ball-plate', socket.at, UP, leaned(1)))).toBe(`${s} ${c} 0`);
+    expect(pointing(plug(standing, 'ball-plate', socket.at, UP, leaned(-1)))).toBe(`${-s} ${c} 0`);
+    expect(pointing(plug(standing, 'ball-plate', socket.at, UP, leaned(0, 0, 1)))).toBe(`0 ${c} ${s}`);
   });
 
   it('turns it about the socket with R, leaning or not', () => {
@@ -129,10 +164,13 @@ describe('ball joints', () => {
     expect(engaged({ ...own, at: { ...own.at, y: own.at.y + 0.05 } }, socket)).toBe(false);
   });
 
-  it('steps T round from straight to as far as it leans, and Shift+T back', () => {
+  it('steps T a step one way, round from as far as it leans to straight, and Shift+T a step the other way', () => {
     expect(nextLean(0, 4, false)).toBe(1);
     expect(nextLean(3, 4, false)).toBe(0);
-    expect(nextLean(0, 4, true)).toBe(3);
+    expect(nextLean(-1, 4, false)).toBe(0);
+    expect(nextLean(-3, 4, false)).toBe(-2);
     expect(nextLean(2, 4, true)).toBe(1);
+    expect(nextLean(0, 4, true)).toBe(-1);
+    expect(nextLean(-3, 4, true)).toBe(0);
   });
 });

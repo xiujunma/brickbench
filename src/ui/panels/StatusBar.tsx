@@ -45,7 +45,7 @@ function Hint() {
         · <kbd>D</kbd> further in ({depth.at + 1} of {depth.of})
       </>
     ) : null;
-  // on a ball joint, T leans it toward one side of itself and Y toward the other, a step further, round to straight out of the socket
+  // on a ball joint, T leans it toward one side of itself and Y toward its other side, each either way: below 0° the other way
   const leaning = lean ? (
     <>
       {' '}

@@ -113,6 +113,18 @@ describe('ballStems', () => {
     expect(ballStems([ball('towball', [0, 0, 0], 8)], [...around, ...neck([0, 0, 0], 6, 20).map(side), ...neck([0, 0, 0], -20, -6).map(side)])).toEqual([]);
   });
 
+  it('points a ball held on both sides the same way, though the faces holding it lean a little either way', () => {
+    // necks along Z, then along X, that rise or fall two thousandths, more than a part's faces do: the line through the ball points to
+    // +Z, then +X, every time
+    const moved = (to: (p: V3) => V3) => (t: FlatTriangle): FlatTriangle => ({ ...t, a: to(t.a), b: to(t.b), c: to(t.c) });
+    const both = [...sphere([0, 0, 0], 8), ...neck([0, 0, 0], 6, 20), ...neck([0, 0, 0], -20, -6)];
+    const lineOf = (faces: readonly FlatTriangle[]): V3 => rounded(ballStems([ball('towball', [0, 0, 0], 8)], faces)[0]?.axis ?? [0, 0, 0]);
+    for (const tilt of [2e-3, -2e-3]) {
+      expect(lineOf(both.map(moved(([x, y, z]) => [z, y + x * tilt, x])))).toEqual([0, 0, 1]);
+      expect(lineOf(both.map(moved(([x, y, z]) => [x, y + x * tilt, z])))).toEqual([1, 0, 0]);
+    }
+  });
+
   it('leaves out a dome, no more than half a sphere drawn, though its part joins it on one side', () => {
     const dome = sphere([0, 0, 0], 8).filter((t) => [t.a, t.b, t.c].every((p) => p[1] <= 1e-9));
     expect(ballStems([ball('towball', [0, 0, 0], 8)], [...dome, ...neck([0, 0, 0], 6, 20)])).toEqual([]);

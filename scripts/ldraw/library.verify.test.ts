@@ -201,8 +201,12 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
       const set = [...new Set(joints.map((joint) => lineThrough(joint.at, joint.axis)))].sort();
       const radius = file === '2347.dat' ? BAR_RADIUS : undefined;
       const found = pivotsOf(file, first.axis, radius);
-      // a hinge drawn with plain shapes has no round primitive on its line (an octagonal base's edge)
-      if (found.length === 0) continue;
+      // the canopy holder's octagonal edge (2618) is drawn with plain shapes, with no round primitive on its line to check it by; every other
+      // hinge has one
+      if (file === '2618.dat') {
+        expect(found).toEqual([]);
+        continue;
+      }
       expect(`${file} ${found.slice(0, set.length).sort().join(' | ')}`).toBe(`${file} ${set.join(' | ')}`);
     }
     // LDraw's own assembled hinges and turntables: each brings its two halves' joints together, pointing the same way, which is how one

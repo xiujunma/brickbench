@@ -10,8 +10,8 @@ Mouse and keyboard in the editor. The same list is in the app under **Help (?)**
 | Select | Click, Shift-click to add, drag a box on empty space | `⌘A` all |
 | Move selection | Drag a selected brick | Arrows; `⇧↑` / `⇧↓` for one plate up or down |
 | Rotate | | `R` (`⇧R` turns back) |
-| Tip over, on a side or upside down; lean on a ball joint | | `T` (`⇧T` back) |
-| Lean a ball joint toward its other side | | `Y` (`⇧Y` back) |
+| Tip over, on a side or upside down; lean on a ball joint | | `T` (`⇧T` back, or on a ball joint the other way) |
+| Lean a ball joint toward its other side | | `Y` (`⇧Y` the other way) |
 | Plug in by another of the part's connections | | `C` (`⇧C` back) |
 | Push an axle further into a hole | | `D` (`⇧D` back out) |
 | Tools | | `V` select, `B` build, `P` paint, `E` erase |
@@ -28,8 +28,8 @@ Mouse and keyboard in the editor. The same list is in the app under **Help (?)**
 On Windows and Linux, use Ctrl in place of ⌘.
 
 - **`R`** turns the part a quarter turn. On its side, it spins the part about its top; plugged into a connection, about that. A selection on a hinge, turntable, pin, axle, bar or ball joint swings 15°.
-- **`T`** tips the part you build away from you. On a ball joint it leans the part instead, toward one side of itself, 15° further each time up to 45°, then straight again; `R` turns the way it leans round the socket. The status bar shows how far it leans.
-- **`Y`** leans a part on a ball joint toward its other side, the same 15° steps. `R` turns that lean round the socket too. Elsewhere `Y` does nothing.
+- **`T`** tips the part you build away from you. On a ball joint it leans the part instead, toward one side of itself, 15° further each time up to 45°, then straight again; `⇧T` leans it the other way. `R` turns the way it leans round the socket. The status bar shows how far it leans, below 0° the other way.
+- **`Y`** leans a part on a ball joint toward its other side, the same 15° steps, and `⇧Y` the other way. `R` turns that lean round the socket too. Elsewhere `Y` does nothing.
 - **`C`** plugs the part in by another of its connections: another hole of a beam onto a pin, the other clip of a droid's arm. The status bar shows which of how many.
 - **`D`** pushes an axle half a stud further each time, as far as the hole's far face or the axle's own end. The status bar shows how far of how far it could go.
 - `R`, `C` and `D` work the same for a pasted copy, and for a part you're dragging into place while you hold it; `T` and `Y` lean those on a ball joint.
