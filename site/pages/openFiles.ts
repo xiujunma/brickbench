@@ -1,5 +1,5 @@
 import { button, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
-import { readme } from '../lib/config';
+import { doc } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
 
@@ -128,7 +128,7 @@ ${sectionNav('On this page', [
       <li><strong>Lined up:</strong> submodels built a little off the rest are moved up to a quarter stud or half a plate to line up, and submodels standing at an angle for show are turned square.</li>
       <li><strong>Everything else</strong> keeps its part, colour, place and angle.</li>
     </ul>
-    <p><a class="text-link" href="${readme('opening-ldraw-and-studio-files')}">Every detail of opening a file, in the README</a></p>
+    <p><a class="text-link" href="${doc('opening-files.md')}">Every detail of opening a file</a></p>
   </div>
 </section>
 

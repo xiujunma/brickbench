@@ -1,5 +1,5 @@
 import { button, codeBlock, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
-import { readme } from '../lib/config';
+import { doc } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
 import { AGENT_DESTINATIONS } from './shared';
@@ -48,7 +48,7 @@ export const MCP_CONFIG = `{
   }
 }`;
 
-/** What a Windows path needs in JSON, where a backslash escapes the character after it; the README says it in the same words. */
+/** What a Windows path needs in JSON, where a backslash escapes the character after it; docs/agents.md says it in the same words. */
 export const WINDOWS_JSON_PATHS = 'on Windows, write each backslash twice';
 
 /** Where the desktop app writes mcp.cjs, the MCP server agents in a terminal start, on Windows and Linux. */
@@ -115,7 +115,7 @@ ${sectionNav('On this page', [
         </tbody>
       </table>
     </div>
-    <p class="fine">Other models are chosen by opening the app from a terminal with <code>BRICKBENCH_AGENT_PROVIDER</code> set. <a href="${readme('building-with-an-ai-agent')}">All the settings</a></p>
+    <p class="fine">Other models are chosen by opening the app from a terminal with <code>BRICKBENCH_AGENT_PROVIDER</code> set. <a href="${doc('agents.md')}">All the settings</a></p>
   </div>
 </section>
 

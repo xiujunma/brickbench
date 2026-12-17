@@ -45,6 +45,11 @@ export function readme(anchor: string): string {
   return `${REPO_URL}#${anchor}`;
 }
 
+/** A page under docs/ on GitHub, such as `controls.md`. */
+export function doc(file: string): string {
+  return `${REPO_URL}/blob/main/docs/${file}`;
+}
+
 /** The app's address from the build's environment, without a trailing slash. */
 export function appUrlFrom(env: Readonly<Record<string, string | undefined>>): string {
   const given = env['BRICKBENCH_APP_URL']?.trim();

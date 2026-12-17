@@ -15,6 +15,8 @@ import { FACTS, thousands } from './facts';
 const ROOT = join(import.meta.dir, '..', '..');
 const APP_SHELL = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const README = readFileSync(join(ROOT, 'README.md'), 'utf8');
+const FEATURES = readFileSync(join(ROOT, 'docs', 'features.md'), 'utf8');
+const AGENTS = readFileSync(join(ROOT, 'docs', 'agents.md'), 'utf8');
 const ABOUT_DIALOG = readFileSync(join(ROOT, 'src', 'ui', 'dialogs', 'AboutDialog.tsx'), 'utf8');
 
 /** The README writes its apostrophes straight. */
@@ -48,8 +50,8 @@ describe('the README', () => {
   it('says accounts and the gallery are not at the hosted app, while its host has none', () => {
     const host = new URL(DEFAULT_APP_URL).host;
     const caveat = `**Accounts and a gallery (not on ${host} yet):**`;
-    if (APP_HAS_ACCOUNTS) expect(README).not.toContain(caveat);
-    else expect(README).toContain(caveat);
+    if (APP_HAS_ACCOUNTS) expect(FEATURES).not.toContain(caveat);
+    else expect(FEATURES).toContain(caveat);
   });
 });
 
@@ -61,11 +63,11 @@ describe('where an agent sends what you ask it', () => {
 });
 
 describe('setting up an agent in a terminal', () => {
-  it('is shown in the README as on the AI agents page, for Windows and Linux too', () => {
-    expect(README).toContain(MAC_COMMAND);
-    expect(README).toContain(`\`\`\`json\n${MCP_CONFIG}\n\`\`\``);
-    for (const folder of Object.values(AGENT_FOLDERS)) expect(README).toContain(`\`${folder}\``);
-    expect(README).toContain('standard input and output (stdio)');
-    expect(README).toContain(WINDOWS_JSON_PATHS);
+  it('is shown in the agent guide as on the AI agents page, for Windows and Linux too', () => {
+    expect(AGENTS).toContain(MAC_COMMAND);
+    expect(AGENTS).toContain(`\`\`\`json\n${MCP_CONFIG}\n\`\`\``);
+    for (const folder of Object.values(AGENT_FOLDERS)) expect(AGENTS).toContain(`\`${folder}\``);
+    expect(AGENTS).toContain('standard input and output (stdio)');
+    expect(AGENTS).toContain(WINDOWS_JSON_PATHS);
   });
 });

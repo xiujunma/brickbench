@@ -15,7 +15,7 @@ test.describe('the agent on a web page', () => {
     const panel = agentPanel(page);
     await expect(panel).toContainText('The agent works in the desktop app');
     const about = panel.getByRole('link', { name: 'About the desktop app' });
-    await expect(about).toHaveAttribute('href', 'https://github.com/xiujunma/brickbench#desktop-app');
+    await expect(about).toHaveAttribute('href', 'https://github.com/xiujunma/brickbench/blob/main/docs/desktop.md');
     await expect(panel.getByRole('textbox')).toHaveCount(0);
     // nothing connects anywhere, the dev server's own socket aside (tests outside CI run against the dev server)
     expect(sockets.filter((url) => !url.startsWith(`ws://127.0.0.1:${APP_PORT}/`))).toEqual([]);

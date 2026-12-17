@@ -4,7 +4,7 @@ import { dirname, join, relative } from 'node:path';
 import { PAGES } from '../pages';
 import { Assets, linkStylesheet } from './assets';
 import type { SiteContext } from './components';
-import { DEFINITION, readme, REPO_URL, SITE_URL } from './config';
+import { DEFINITION, doc, REPO_URL, SITE_URL } from './config';
 import { FACTS, thousands } from './facts';
 import { documentFor, type Page } from './layout';
 import type { Downloads } from './release';
@@ -61,7 +61,7 @@ export function llmsTxt(pages: readonly Page[], appUrl: string): string {
     '## Use it',
     '',
     `- [Build in your browser](${appUrl}): the app itself, with nothing to install`,
-    `- [Agent set-up in detail](${readme('building-with-an-ai-agent')}): every agent and setting, in the README`,
+    `- [Agent set-up in detail](${doc('agents.md')}): every agent and setting`,
     `- [Source on GitHub](${REPO_URL}): the code, under the MIT licence`,
     '',
     '## Optional',

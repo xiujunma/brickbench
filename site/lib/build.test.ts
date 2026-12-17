@@ -522,7 +522,7 @@ describe('llms.txt', () => {
       expect(text).toContain(`- [${page.title}](${SITE_URL}${page.path}): ${page.description}\n`);
     }
     expect(text).toContain(`(${DEFAULT_APP_URL})`);
-    expect(text).toContain(`(${REPO_URL}#building-with-an-ai-agent)`);
+    expect(text).toContain(`(${REPO_URL}/blob/main/docs/agents.md)`);
     expect(text).not.toContain('404');
     expect(llmsTxt(PAGES, 'https://brickbench.app/app')).toContain('(https://brickbench.app/app)');
   });

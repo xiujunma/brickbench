@@ -1,5 +1,5 @@
 import { buildButton, button, codeBlock, downloadButton, icon, type SiteContext } from '../lib/components';
-import { INSTALLERS_SIGNED, readme, RELEASES_URL, REPO_URL, SIGNING_ISSUE_URL } from '../lib/config';
+import { doc, INSTALLERS_SIGNED, RELEASES_URL, REPO_URL, SIGNING_ISSUE_URL } from '../lib/config';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
@@ -158,7 +158,7 @@ function fromSource(): Html {
       <h2 id="source-heading">Build it yourself.</h2>
       <p class="lede">With <a href="https://bun.sh">Bun</a> 1.4 or later, these commands make an installer for the computer they run on: a disk image on a Mac, an installer on Windows, an AppImage on Linux.</p>
       <p>The parts library downloads once and takes about five minutes to convert. The installer lands in <code>release/</code>: about 400 MB, most of it the parts library.</p>
-      <p><a class="text-link" href="${readme('desktop-app')}">More in the README</a></p>
+      <p><a class="text-link" href="${doc('desktop.md')}">More about the desktop app</a></p>
     </div>
     ${codeBlock('build-commands', BUILD_STEPS, 'Commands that build the desktop app from its source')}
   </div>

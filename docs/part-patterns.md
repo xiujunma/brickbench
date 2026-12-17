@@ -263,6 +263,8 @@ Library parts, whose studs are not known:
 
 ## In the search box and for agents
 
+Type a pattern in the search box to say exactly which parts you mean. The **?** beside the box lists the syntax, with examples to try. `[o_/oo]` is anything shaped like a corner plate, with studs on top, and `@owned S :red` is slopes from the sets you own, to build in red.
+
 The search box reads a query as a pattern when it has something only
 patterns have (one of `[ ] ^ = @ ! " | ( ) { } * + :`, a word starting with
 `-`, or a kind letter not followed by a letter or a hyphen, as in `B`,
