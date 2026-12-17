@@ -82,7 +82,9 @@ export function onOneLine(a: WorldConnector, b: WorldConnector): boolean {
  * the ball goes in straight; it turns in its socket any way it is leant
  * (see placement/connect.ts), and stays in it.
  */
-export const BALL_JOINTS: readonly ConnectorKind[] = ['towball', 'towsocket', 'technicball', 'technicsocket'];
+export const BALL_JOINTS: readonly ConnectorKind[] = [
+  'towball', 'towsocket', 'technicball', 'technicsocket', 'ball16', 'socket16', 'ball18', 'socket18', 'ball19', 'socket19',
+];
 
 export function isBallJoint(kind: ConnectorKind): boolean {
   return BALL_JOINTS.includes(kind);
@@ -291,6 +293,8 @@ export const SET_JOINTS: readonly ConnectorKind[] = [
   'yoke',
   'jointmale',
   'jointfemale',
+  'octofinger',
+  'octoholder',
 ];
 
 /**

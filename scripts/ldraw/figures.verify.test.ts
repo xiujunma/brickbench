@@ -116,6 +116,25 @@ describe.skipIf(!LDRAW_DIR)('joining figures in the real LDraw library', () => {
     expect(freeOf('92819.dat')).toBe('dollhips');
     // arms, heads and hips have theirs, printed or not
     for (const file of ['92244.dat', '92245.dat', '92246p01.dat', '92247.dat']) expect(`${file} ${freeOf(file)}`).toBe(`${file} clip dollarm`);
+    // a skeleton LDraw assembles itself: the head on the neck, both arms at the shoulders; the legs already go on by their clips
+    const skeleton = joinsOf('6260c01.dat');
+    expect(together(skeleton, 'neck', 'head')).toBe(1);
+    expect(together(skeleton, 'shoulder', 'arm')).toBe(2);
+    expect(together(skeleton, 'bar', 'clip')).toBe(2);
+    // heads with no neck hole to find: the joint at the underside
+    for (const file of ['30483.dat', '54872.dat', '92743.dat', '30371.dat']) {
+      const [head] = joinsOf(file).filter((j) => j.kind === 'head');
+      const mesh = new Flattener(library).flatten(file);
+      const underside = Math.max(...mesh.triangles.flatMap((t) => [t.a[1], t.b[1], t.c[1]]));
+      expect(`${file} ${head ? Math.abs(head.at[1] - underside) < 0.6 : false}`).toBe(`${file} true`);
+    }
+    // a Friends baby: the top of the hole in the head, and the top of the peg on the body (printed or not), once
+    const babyHead = joinsOf('6569.dat').filter((j) => j.kind === 'dollhead');
+    expect(babyHead.map((j) => j.at.map((v) => Math.round(v * 10) / 10).join(','))).toEqual(['0,-7.3,0']);
+    for (const file of ['111388.dat', '111388p01.dat']) {
+      const necks = joinsOf(file).filter((j) => j.kind === 'dollneck');
+      expect(`${file} ${necks.map((j) => j.at.map((v) => Math.round(v * 10) / 10).join(','))}`).toBe(`${file} 0,-32.5,1`);
+    }
     for (const file of ['92198.dat', '92198p04.dat', '92240.dat']) expect(`${file} ${freeOf(file)}`).toBe(`${file} barhole dollhead`);
   });
 });

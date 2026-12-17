@@ -94,6 +94,11 @@ function plain(controller: EditorController, event: KeyboardEvent, key: string):
       if (state.pastePayload) return false;
       controller.tipBuild(event.shiftKey);
       return true;
+    case 'y':
+      // lean it toward its other side, on a ball joint only
+      if (controller.sideGesture(event.shiftKey)) return true;
+      if (state.tool !== 'build') return false;
+      return controller.sideBuild(event.shiftKey);
     case 'c':
       // plug the part being dragged, built or pasted in by another of its connections
       if (controller.connectGesture(event.shiftKey)) return true;

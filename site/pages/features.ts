@@ -206,8 +206,7 @@ function notDoneYet(context: SiteContext): Html {
       <p><a class="text-link" href="${readme('not-done-yet')}">More of what isn’t done, in the README</a></p>
     </div>
     <ul class="ticks">
-      <li><strong>Every connection.</strong> Ball joints, and a few hinges and clips, don’t plug in yet: LDraw draws their connections with plain shapes, which BrickBench can’t find.</li>
-      <li><strong>Plugging in a group.</strong> Parts plug into pins, axles and hinges one at a time, not a selected group at once.</li>
+      <li><strong>Some ways round.</strong> Where two ways of plugging a part in look the same, BrickBench doesn’t yet tell them apart, and a pasted group tips only on a ball joint.</li>
       ${APP_HAS_ACCOUNTS ? '' : html`<li><strong>Accounts.</strong> ${host} has no accounts or gallery yet, and the desktop app shares models by file.</li>`}
       <li><strong>Updating itself.</strong> The desktop app tells you when a new version is out, but doesn’t install it: download it from the <a href="/download/">download page</a>.</li>
       ${INSTALLERS_SIGNED ? '' : html`<li><strong>Signed installers.</strong> Until they are (<a href="${SIGNING_ISSUE_URL}">issue 13</a>), your system asks before it opens the desktop app the first time.</li>`}

@@ -169,7 +169,9 @@ export function sticksOut(bar: Connector, shape: Shape): boolean {
  * open stud is somewhere to put a bar, not a way onto one, and studs are
  * where parts stack: so a part's own open stud never plugs it in, and only
  * a part that is little more than a bar, by a free end of it, stands in
- * one. A plate with a handle stacks on the stud instead.
+ * one. Parts held together go in by such a bar of one of them, the rest
+ * with it: a hand holding a sword, by the sword. A plate with a handle
+ * stacks on the stud instead.
  */
 export function plugsInto(plug: Connector, socket: WorldConnector, shape: Shape): boolean {
   if (!mates(plug.kind, socket.kind) || plug.kind === 'barhole') return false;

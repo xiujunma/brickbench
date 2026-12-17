@@ -143,4 +143,10 @@ export const HINGE_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> = 
   '3597.dat': [joint('hingeseat', [0, -4, -24], ACROSS, 40)],
   '784.dat': [joint('hingeseat', AT_ORIGIN, ALONG, 40)],
   '2347.dat': [joint('hingeseat', AT_ORIGIN, ACROSS, 40)],
+  // a 5 × 3 excavator bucket: the same seat as the other buckets, on the rod of a digger's arm, its rounds centred 24 back and 14 down
+  '3433.dat': [joint('hingeseat', [-24, 14, 0], ALONG, 40)],
+  // an octagonal canopy, its fingers along the back edge, and the base they go on, at that base's rear edge. LDraw draws the base's
+  // half with plain shapes, so the pivot is the edge, not a round primitive
+  '2598.dat': [joint('octofinger', [0, 82, 90], BEHIND, 80)],
+  '2618.dat': [joint('octoholder', [0, 0, 90], BEHIND, 80)],
 };

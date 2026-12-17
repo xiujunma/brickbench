@@ -185,6 +185,7 @@ export class EditorController {
       state.buildVia !== previous.buildVia ||
       state.buildDepth !== previous.buildDepth ||
       state.buildLean !== previous.buildLean ||
+      state.buildSide !== previous.buildSide ||
       state.pastePayload !== previous.pastePayload ||
       state.pasteTurn !== previous.pasteTurn;
     if (modelChanged || buildChanged) this.refreshPreview();
@@ -450,6 +451,7 @@ export class EditorController {
     this.state.setPlugChoice(ways ? { at: ways.at, of: ways.plugs.length } : null);
     this.state.setDepthChoice(depths ? { at: depths.at, of: depths.of } : null);
     this.state.setLeanChoice(leans ? { at: leans.at, of: leans.of } : null);
+    this.state.setSideChoice(leans ? { at: leans.side, of: leans.of } : null);
   }
 
   endDrag(): void {
@@ -480,6 +482,11 @@ export class EditorController {
   /** Leans the bricks being dragged a step further on the ball joint they snap into (T); false when nothing is being dragged. */
   leanGesture(back: boolean): boolean {
     return this.pointer.stepLean(back);
+  }
+
+  /** Leans them toward their other side (Y); false when nothing is being dragged. */
+  sideGesture(back: boolean): boolean {
+    return this.pointer.stepSide(back);
   }
 
   /** Ids of bricks whose centre projects inside a screen rectangle. */
@@ -608,7 +615,21 @@ export class EditorController {
     const payload = this.buildPayload();
     const leans = pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.leans : undefined;
     if (!leans) return false;
-    this.state.setBuildLean(nextLean(leans, back));
+    this.state.setBuildLean(nextLean(leans.at, leans.of, back));
+    return true;
+  }
+
+  /**
+   * Leans the part to build (or the pasted copy) toward its other side on
+   * the ball joint under the cursor (Y), or a step back (`back`); false
+   * where it is on no ball joint.
+   */
+  sideBuild(back: boolean): boolean {
+    const pointer = this.lastPointer;
+    const payload = this.buildPayload();
+    const leans = pointer && payload ? this.solveAt(pointer.x, pointer.y, payload, null)?.leans : undefined;
+    if (!leans) return false;
+    this.state.setBuildSide(nextLean(leans.side, leans.of, back));
     return true;
   }
 
@@ -618,7 +639,16 @@ export class EditorController {
       this.state.toast('Point it at a ball joint it snaps into, then press T to lean it.');
       return null;
     }
-    return nextLean(leans, back);
+    return nextLean(leans.at, leans.of, back);
+  }
+
+  /** Of the ways it could lean toward its other side (Y), the next, or the one before (`back`); null, having said why, where it is on none. */
+  chooseSide(leans: PlugLeans | undefined, back: boolean): number | null {
+    if (!leans) {
+      this.state.toast('Point it at a ball joint it snaps into, then press Y to lean it to the side.');
+      return null;
+    }
+    return nextLean(leans.side, leans.of, back);
   }
 
   /** Of the ways a part could plug in where it is (C), the connection to plug in by next, or before (`back`); null, having said why, where there is no other. */

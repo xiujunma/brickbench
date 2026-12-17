@@ -103,6 +103,16 @@ describe('ballStems', () => {
     expect(rounded(necked?.axis ?? [0, 0, 0])).toEqual([1, 0, 0]);
   });
 
+  it('points a ball held on both sides along those two, and leaves out one its part joins all round', () => {
+    const both = [...sphere([0, 0, 0], 8), ...neck([0, 0, 0], 6, 20), ...neck([0, 0, 0], -20, -6)];
+    const [stemmed] = ballStems([ball('towball', [0, 0, 0], 8)], both);
+    expect(Math.abs(rounded(stemmed?.axis ?? [0, 0, 0])[0])).toBe(1);
+    // necks on four sides, in one plane: no one line through the ball
+    const around = [...sphere([0, 0, 0], 8), ...neck([0, 0, 0], 6, 20), ...neck([0, 0, 0], -20, -6)];
+    const side = (t: FlatTriangle): FlatTriangle => ({ ...t, a: [t.a[2], t.a[1], t.a[0]], b: [t.b[2], t.b[1], t.b[0]], c: [t.c[2], t.c[1], t.c[0]] });
+    expect(ballStems([ball('towball', [0, 0, 0], 8)], [...around, ...neck([0, 0, 0], 6, 20).map(side), ...neck([0, 0, 0], -20, -6).map(side)])).toEqual([]);
+  });
+
   it('leaves out a dome, no more than half a sphere drawn, though its part joins it on one side', () => {
     const dome = sphere([0, 0, 0], 8).filter((t) => [t.a, t.b, t.c].every((p) => p[1] <= 1e-9));
     expect(ballStems([ball('towball', [0, 0, 0], 8)], [...dome, ...neck([0, 0, 0], 6, 20)])).toEqual([]);

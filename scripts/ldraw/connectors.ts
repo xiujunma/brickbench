@@ -468,7 +468,8 @@ function once(connectors: readonly FlatConnector[]): FlatConnector[] {
  * this is how LDraw's ready-made assemblies show where their halves join.
  */
 export function allConnectors(pieces: readonly FlatConnector[]): FlatConnector[] {
-  const isBall = (piece: FlatConnector): boolean => BALLS.includes(piece.kind);
+  // sphere pieces carry the share of a sphere they draw (outward); a ball set by hand is already whole, outward 0, and keeps the way it points
+  const isBall = (piece: FlatConnector): boolean => (piece.kind === 'towball' || piece.kind === 'technicball') && piece.outward > 0;
   const whole = [
     ...pieces.filter((piece) => piece.turn === undefined && !isBall(piece)),
     ...clipsOf(pieces.filter((piece) => piece.turn !== undefined)),
@@ -495,7 +496,7 @@ const RODS_AND_HOLDERS: readonly ConnectorKind[] = ['pin', 'pinhole', 'axle', 'a
 const TAKEN_SLACK = 1;
 
 /** The balls of ball joints, the pieces of which are joined about their centres (ballsOf), not along a line. */
-const BALLS: readonly ConnectorKind[] = ['towball', 'technicball'];
+const BALLS: readonly ConnectorKind[] = ['towball', 'technicball', 'ball16', 'ball18', 'ball19'];
 
 /**
  * Whether two connections of one part are plugged into each other: kinds

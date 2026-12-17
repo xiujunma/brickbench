@@ -177,7 +177,7 @@ export function partLocalBoxes(part: PartDef): Aabb[] {
  */
 export const ROUND_PIVOTS: readonly ConnectorKind[] = [
   'finger', 'fork', 'fingers2', 'fingers3', 'hingetop', 'fingers4', 'fingers5', 'foldbase', 'foldtop', 'stick', 'tongue', 'yoke',
-  'widefinger', 'edgefingers', 'jointmale', 'jointfemale', 'linkrod', 'linkhook', 'hingerod', 'hingeseat',
+  'widefinger', 'edgefingers', 'jointmale', 'jointfemale', 'linkrod', 'linkhook', 'hingerod', 'hingeseat', 'octofinger', 'octoholder',
 ];
 
 /**

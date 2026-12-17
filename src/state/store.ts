@@ -53,6 +53,7 @@ export function initialData(): EditorData {
     buildVia: null,
     buildDepth: 0,
     buildLean: 0,
+    buildSide: 0,
     clipboard: null,
     pastePayload: null,
     pasteTurn: STRAIGHT,
@@ -62,6 +63,7 @@ export function initialData(): EditorData {
     plugChoice: null,
     depthChoice: null,
     leanChoice: null,
+    sideChoice: null,
     toasts: [],
     dialog: null,
     lastSavedAt: null,
@@ -150,7 +152,7 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
       setActivePart: (partId) => {
         if (!lookup(partId)) return;
         // a connection chosen is one of the last part's, and how far it went into a hole and leant on a ball joint was too
-        set({ activePartId: partId, buildVia: null, buildDepth: 0, buildLean: 0, tool: 'build', pastePayload: null, stepEditor: null });
+        set({ activePartId: partId, buildVia: null, buildDepth: 0, buildLean: 0, buildSide: 0, tool: 'build', pastePayload: null, stepEditor: null });
       },
 
       setActiveColor: (colorId) => {
@@ -190,6 +192,12 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
           if (!s.pastePayload) return s.buildLean === lean ? s : { buildLean: lean };
           const held = heldAs({ ...s.pasteTurn, lean });
           return held.lean === s.pasteTurn.lean ? s : { pasteTurn: held };
+        }),
+      setBuildSide: (side) =>
+        set((s) => {
+          if (!s.pastePayload) return s.buildSide === side ? s : { buildSide: side };
+          const held = heldAs({ ...s.pasteTurn, side });
+          return held.side === s.pasteTurn.side ? s : { pasteTurn: held };
         }),
 
       placePayload: (offset, turned) => {
@@ -245,6 +253,7 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
           buildVia: null,
           buildDepth: 0,
           buildLean: 0,
+          buildSide: 0,
           tool: 'build',
           pastePayload: null,
         });
@@ -361,6 +370,7 @@ export function createEditorStore(deps: StoreDeps, initial: Partial<EditorData> 
       setPlugChoice: (choice) => set((s) => (s.plugChoice?.at === choice?.at && s.plugChoice?.of === choice?.of ? s : { plugChoice: choice })),
       setDepthChoice: (choice) => set((s) => (s.depthChoice?.at === choice?.at && s.depthChoice?.of === choice?.of ? s : { depthChoice: choice })),
       setLeanChoice: (choice) => set((s) => (s.leanChoice?.at === choice?.at && s.leanChoice?.of === choice?.of ? s : { leanChoice: choice })),
+      setSideChoice: (choice) => set((s) => (s.sideChoice?.at === choice?.at && s.sideChoice?.of === choice?.of ? s : { sideChoice: choice })),
 
       toast,
       dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

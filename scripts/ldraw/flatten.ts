@@ -1,5 +1,5 @@
 import { ballPiece, isSphere } from './balls.ts';
-import { BALL_SOCKETS } from './ballJoints.ts';
+import { BALL_SOCKETS, FIXED_BALLS } from './ballJoints.ts';
 import { CLIP_JOINTS } from './clipJoints.ts';
 import { barPiece, clipArc, connectorOf, connectorPrimitive, placeConnector, type FlatConnector } from './connectors.ts';
 import { HINGE_JOINTS } from './hingeJoints.ts';
@@ -222,7 +222,7 @@ export class Flattener {
     const own = primitive ? connectorOf(primitive, triangles) : null;
     // the files minifigures, the older hinges and turntables are drawn from carry their joints too, those of some clips theirs, and those
     // of ball sockets theirs
-    const joints = [...(MINIFIG_JOINTS[key] ?? []), ...(HINGE_JOINTS[key] ?? []), ...(CLIP_JOINTS[key] ?? []), ...(BALL_SOCKETS[key] ?? [])];
+    const joints = [...(MINIFIG_JOINTS[key] ?? []), ...(HINGE_JOINTS[key] ?? []), ...(CLIP_JOINTS[key] ?? []), ...(BALL_SOCKETS[key] ?? []), ...(FIXED_BALLS[key] ?? [])];
         // a sphere primitive is one piece of a ball, whatever smaller spheres it is drawn from (ballPiece, at its reference)
     const pieces = isSphere(key) ? [] : [...connectors, ...joints];
     return { triangles, topStuds: dedupe(topStuds), sideStuds: dedupeDirected(sideStuds), connectors: own ? [own] : pieces };

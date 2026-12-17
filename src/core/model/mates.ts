@@ -57,6 +57,10 @@ const PAIRS: readonly (readonly [ConnectorKind, ConnectorKind])[] = [
   ['hingerod', 'hingeseat'],
   ['towball', 'towsocket'],
   ['technicball', 'technicsocket'],
+  ['ball16', 'socket16'],
+  ['ball18', 'socket18'],
+  ['ball19', 'socket19'],
+  ['octofinger', 'octoholder'],
 ];
 
 export function mates(a: ConnectorKind, b: ConnectorKind): boolean {

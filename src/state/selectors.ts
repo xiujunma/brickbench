@@ -53,6 +53,7 @@ export interface Held {
   readonly via?: number | null | undefined;
   readonly deeper?: number | undefined;
   readonly lean?: number | undefined;
+  readonly side?: number | undefined;
 }
 
 /**
@@ -60,24 +61,25 @@ export interface Held {
  * turns about the connection and over or not, by its connection `via`
  * (null for whichever fits best), `deeper` places into a hole (0, a stud
  * in, as an axle goes by itself) and leant `lean` steps on a ball joint
- * (0, straight out of its socket): what is as it goes by itself left out,
- * so that two parts held alike are held equal.
+ * toward one side of itself, `side` steps toward the other (0, straight
+ * out of its socket): what is as it goes by itself left out, so that two
+ * parts held alike are held equal.
  */
-export function heldAs({ spin, flipped, via, deeper, lean }: Held): ConnectTurn {
-  return { spin, flipped, ...(via === null || via === undefined ? {} : { via }), ...(deeper ? { deeper } : {}), ...(lean ? { lean } : {}) };
+export function heldAs({ spin, flipped, via, deeper, lean, side }: Held): ConnectTurn {
+  return { spin, flipped, ...(via === null || via === undefined ? {} : { via }), ...(deeper ? { deeper } : {}), ...(lean ? { lean } : {}), ...(side ? { side } : {}) };
 }
 
 /**
  * How the part being built is held where it plugs in (see ConnectTurn):
  * turned by R and T, by the connection of its own C chose, as far into a
- * hole as D pushed it, and leant on a ball joint as far as T leant it. A
- * pasted copy is held as R, C, D and T have held it since it was pasted
- * (EditorData.pasteTurn), not as the active part is.
+ * hole as D pushed it, and leant on a ball joint as far as T and Y leant
+ * it. A pasted copy is held as R, C, D, T and Y have held it since it was
+ * pasted (EditorData.pasteTurn), not as the active part is.
  */
-export function buildTurn(state: Pick<EditorState, 'buildRotation' | 'buildVia' | 'buildDepth' | 'buildLean' | 'pastePayload' | 'pasteTurn'>): ConnectTurn {
-  const { buildRotation, buildVia, buildDepth, buildLean, pastePayload, pasteTurn } = state;
+export function buildTurn(state: Pick<EditorState, 'buildRotation' | 'buildVia' | 'buildDepth' | 'buildLean' | 'buildSide' | 'pastePayload' | 'pasteTurn'>): ConnectTurn {
+  const { buildRotation, buildVia, buildDepth, buildLean, buildSide, pastePayload, pasteTurn } = state;
   if (pastePayload) return pasteTurn;
-  return heldAs({ spin: spinOf(buildRotation), flipped: facingOf(buildRotation) !== '+y', via: buildVia, deeper: buildDepth, lean: buildLean });
+  return heldAs({ spin: spinOf(buildRotation), flipped: facingOf(buildRotation) !== '+y', via: buildVia, deeper: buildDepth, lean: buildLean, side: buildSide });
 }
 
 export function currentModel(state: Pick<EditorState, 'history'>): Model {

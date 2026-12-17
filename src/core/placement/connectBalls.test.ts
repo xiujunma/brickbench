@@ -28,7 +28,7 @@ function turned(brick: Brick | null): string {
 }
 
 const LEAN = Math.PI / 12;
-const leaned = (lean: number, spin = 0): ConnectTurn => ({ spin, flipped: false, lean });
+const leaned = (lean: number, spin = 0, side = 0): ConnectTurn => ({ spin, flipped: false, ...(lean ? { lean } : {}), ...(side ? { side } : {}) });
 const round = (v: number): number => Math.round(v * 1000) / 1000 + 0;
 
 // the socket plate's socket, at its +X end, opens to +X: its middle 0.4 studs past the plate's end, 0.2 studs up, along the plate's middle
@@ -44,7 +44,7 @@ describe('ball joints', () => {
     expect(ball && pluggedInto(ball, sockets)).toBe(true);
     // it says how far it leans, of how far T can lean it
     const attached = attachToConnector(hit(SOCKET, UP, sockets.id), sockets, payloadFromPart(lookup('ball-plate')!, 4, 0), { spin: 0, flipped: false }, lookup, [sockets]);
-    expect(attached?.leans).toEqual({ at: 0, of: 4 });
+    expect(attached?.leans).toEqual({ at: 0, of: 4, side: 0 });
   });
 
   it('puts a socket onto a towball the same way, and says nothing of leaning where no ball joint is', () => {
@@ -73,6 +73,26 @@ describe('ball joints', () => {
     const socket = plug(balls, 'socket-plate', SOCKET, UP, leaned(1));
     expect(socket && box(socket).y[1]).toBeGreaterThan(0.9);
     expect(socket && pluggedInto(socket, balls)).toBe(true);
+  });
+
+  it('leans it toward its other side with Y, about the upright, and R turns that lean round the socket too', () => {
+    // straight out, Y tips the far end to the side: the stem stays level and swings about the upright
+    const aside = plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, 1));
+    expect(pointing(aside)).toBe(`${round(Math.cos(LEAN))} 0 ${round(-Math.sin(LEAN))}`);
+    expect(aside && pluggedInto(aside, sockets)).toBe(true);
+    // as far as T leans, and no further than the last
+    expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, 3)))).toBe(`${round(Math.cos(3 * LEAN))} 0 ${round(-Math.sin(3 * LEAN))}`);
+    expect(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, 7)))).toBe(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 0, 3))));
+    // both at once: up, and to the side, still in the socket
+    const both = plug(sockets, 'ball-plate', SOCKET, UP, leaned(1, 0, 1));
+    expect(pointing(both)).not.toBe(pointing(plug(sockets, 'ball-plate', SOCKET, UP, leaned(1))));
+    expect(pointing(both)).not.toBe(pointing(aside));
+    expect(both && pluggedInto(both, sockets)).toBe(true);
+    // a quarter turn takes the sideways lean round, up from the socket
+    const turned = plug(sockets, 'ball-plate', SOCKET, UP, leaned(0, 1, 1));
+    expect(pointing(turned)).toBe(`${round(Math.cos(LEAN))} ${round(Math.sin(LEAN))} 0`);
+    const attached = attachToConnector(hit(SOCKET, UP, sockets.id), sockets, payloadFromPart(lookup('ball-plate')!, 4, 0), leaned(1, 0, 2), lookup, [sockets]);
+    expect(attached?.leans).toEqual({ at: 1, of: 4, side: 2 });
   });
 
   it('turns it about the socket with R, leaning or not', () => {
@@ -110,9 +130,9 @@ describe('ball joints', () => {
   });
 
   it('steps T round from straight to as far as it leans, and Shift+T back', () => {
-    expect(nextLean({ at: 0, of: 4 }, false)).toBe(1);
-    expect(nextLean({ at: 3, of: 4 }, false)).toBe(0);
-    expect(nextLean({ at: 0, of: 4 }, true)).toBe(3);
-    expect(nextLean({ at: 2, of: 4 }, true)).toBe(1);
+    expect(nextLean(0, 4, false)).toBe(1);
+    expect(nextLean(3, 4, false)).toBe(0);
+    expect(nextLean(0, 4, true)).toBe(3);
+    expect(nextLean(2, 4, true)).toBe(1);
   });
 });

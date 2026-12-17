@@ -28,6 +28,7 @@ import type { V3 } from './parse.ts';
 
 const UP: V3 = [0, 1, 0];
 const ACROSS: V3 = [1, 0, 0];
+const ALONG: V3 = [0, 0, 1];
 
 /** A head's underside, `under` LDU under its origin, where the hole the neck goes up into opens: 24 under the hollow stud on top of a standard head. */
 const headAt = (under: number): FlatConnector[] => [joint('head', [0, under, 0], UP, 4)];
@@ -152,4 +153,18 @@ export const MINIFIG_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> 
   // the hips, with a thick hinge and a thin one, by the top of each round their peg
   '92248.dat': [joint('dollhips', [0, -11.4, 0.2], UP, 9)],
   '1015152.dat': [joint('dollhips', [0, -11.4, -0.3], UP, 9)],
+
+  // a skeleton, from LDraw's own assembled one (6260c01): the neck at the origin, where the head's joint lands, and the shoulders,
+  // where the arms are set, their pins along Z. The legs already go on by the clips at their tops and the bars across the hips
+  '6260.dat': [joint('neck', [0, 0, 0], UP, 4), joint('shoulder', [-21.2, 6.8, 0], ALONG, 6), joint('shoulder', [21.2, 6.8, 0], ALONG, 6)],
+  '6265.dat': [joint('arm', [0, 0, 0], UP, 6)],
+  // heads with no neck-hole primitive and no assembled figure: the joint at the underside, where a neck meets the head
+  's/30483s01.dat': headAt(34.2),
+  's/54872s01.dat': headAt(32),
+  '92743.dat': headAt(43.9),
+  '30371.dat': headAt(43.9),
+  // a Friends baby: the top of the hole in the head. The body's neck peg is drawn in two mirrored halves
+  // (s/111388s02), so the joint is on the body they share, at the peg's top, a little forward of centre
+  's/6569s01.dat': [joint('dollhead', [0, -7.3, 0], UP, 8)],
+  's/111388s01.dat': [joint('dollneck', [0, -32.5, 1], UP, 8)],
 };

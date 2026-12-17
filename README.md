@@ -75,6 +75,7 @@ Requires [Bun](https://bun.sh) 1.4 or later and a browser with WebGL 2. Bun runs
 | Move selection | Drag a selected brick | Arrows; `⇧↑` / `⇧↓` for one plate up or down |
 | Rotate | | `R` (`⇧R` turns back) |
 | Tip over, on a side or upside down; lean on a ball joint | | `T` (`⇧T` back) |
+| Lean a ball joint toward its other side | | `Y` (`⇧Y` back) |
 | Plug in by another of the part's connections | | `C` (`⇧C` back) |
 | Push an axle further into a hole | | `D` (`⇧D` back out) |
 | Tools | | `V` select, `B` build, `P` paint, `E` erase |
@@ -91,10 +92,11 @@ Requires [Bun](https://bun.sh) 1.4 or later and a browser with WebGL 2. Bun runs
 On Windows and Linux, use Ctrl in place of ⌘.
 
 - **`R`** turns the part a quarter turn. On its side, it spins the part about its top; plugged into a connection, about that. A selection on a hinge, turntable, pin, axle, bar or ball joint swings 15°.
-- **`T`** tips the part you build away from you. On a ball joint it leans the part instead, 15° further each time up to 45°, then straight again; `R` turns the way it leans round the socket. The status bar shows how far it leans.
+- **`T`** tips the part you build away from you. On a ball joint it leans the part instead, toward one side of itself, 15° further each time up to 45°, then straight again; `R` turns the way it leans round the socket. The status bar shows how far it leans.
+- **`Y`** leans a part on a ball joint toward its other side, the same 15° steps. `R` turns that lean round the socket too. Elsewhere `Y` does nothing.
 - **`C`** plugs the part in by another of its connections: another hole of a beam onto a pin, the other clip of a droid's arm. The status bar shows which of how many.
 - **`D`** pushes an axle half a stud further each time, as far as the hole's far face or the axle's own end. The status bar shows how far of how far it could go.
-- `R`, `C` and `D` work the same for a pasted copy, and for a part you're dragging into place while you hold it; `T` leans those on a ball joint.
+- `R`, `C` and `D` work the same for a pasted copy, and for a part you're dragging into place while you hold it; `T` and `Y` lean those on a ball joint.
 - A pasted copy or a selection you drag of several parts plugs in as one, by any of its connections not already plugged into another of its parts, and its parts stay as they were.
 
 ## Building instructions
@@ -394,13 +396,9 @@ The agent bridge:
 
 ## Not done yet
 
-- **Connections LDraw draws with plain shapes,** which the library build can't find:
-  - ball joints of other sizes than a towball's and a Technic ball's, balls held on both sides (a Constraction limb's in its fork, a ball with an axle hole through it), and two towball sockets: the one on top of a 2 × 4 plate, drawn as an open half-pipe, and a street sweeper's brush holder's;
-  - two hinges whose other half isn't known: a 5 × 3 excavator bucket's and an octagonal canopy's;
-  - minifigure parts that LDraw has no assembled figure or neck hole to place by: some characters' heads (a Wookiee's, a Gungan's, SpongeBob's), skeletons' arms and legs, droids' and mechanical arms, big figures' parts, and a Friends baby's head.
+- The street sweeper's brush holder (2578a) snapping onto a towball. LDraw draws that part with no cavity a towball sits in.
 - Telling apart ways that look the same where the axis of a joint or a pin keeps two connections apart (a plain torso on hips, turned half round).
 - Tipping over a pasted group (`T` tips the part you build; a pasted group turns with `R` only, and leans with `T` only on a ball joint).
-- Several parts going down an open stud together by a bar of one of them (a copied hand holding a sword): only a part that is little more than its bar goes down one, and parts held together count as one part.
 - Accounts in the desktop app (it shares models by file for now).
 
 ## Documentation

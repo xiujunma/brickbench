@@ -3,9 +3,11 @@
  * attachToConnector): its parts, each with the connections it plugs in by,
  * numbered on from those of the parts before it, and which of them are
  * free, plugged into none of the payload's other parts; where each part is
- * among the others; and the shape they make together, which tells whether
- * the payload is little more than a bar or a hole, or reaches past one's
- * end. A pin, axle or bar that another of its parts holds a stretch of, or
+ * among the others; each part's own shape, which tells whether that part
+ * is little more than its bar, so a group goes down an open stud by a bar
+ * of one part that is; and the shape they make together, which tells
+ * whether the payload is little more than a hole, or reaches past an
+ * axle's end. A pin, axle or bar that another of its parts holds a stretch of, or
  * a hole one goes part of the way through, plugs in by each stretch left
  * long enough, the longest first, as a connection of its own: an axle with
  * a gear on it goes into a hole by the axle beside the gear, or by the stub
@@ -58,6 +60,8 @@ export interface HeldPart {
   readonly origin: Vec3;
   readonly turn: Turn;
   readonly span: Span;
+  /** Its own shape, in the payload's frame: whether it is little more than its bar (see seating.ts). */
+  readonly shape: Shape;
 }
 
 export interface Holding {
@@ -135,7 +139,7 @@ function holdAlone(brick: PayloadBrick, part: PartDef): Holding {
   const shape = shapeOf(part);
   const span = spanOf(shape);
   const of = plugs.map((_, index) => index);
-  return { parts: [{ brick, part, plugs, framed: plugs, of, first: 0, free: plugs.map(() => true), origin: ZERO, turn: IDENTITY, span }], shape, span, grab: ZERO };
+  return { parts: [{ brick, part, plugs, framed: plugs, of, first: 0, free: plugs.map(() => true), origin: ZERO, turn: IDENTITY, span, shape }], shape, span, grab: ZERO };
 }
 
 /** A part held among others, before the connections the others take are cut from its own. */
@@ -155,7 +159,7 @@ function holdTogether(known: readonly { readonly brick: PayloadBrick; readonly p
     const box = brickCellBox(exact, lookup);
     const corners = shapeOf(part).map((corner) => plus(origin, rotateBy(turn, corner)));
     const span = unionOf(spanOf([...corners, ...endsOf(framed)]), { min: { x: box.x0, y: box.y0 * PLATE_HEIGHT, z: box.z0 }, max: { x: box.x1, y: box.y1 * PLATE_HEIGHT, z: box.z1 } });
-    return { brick, part, plugs, framed, origin, turn, span, corners };
+    return { brick, part, plugs, framed, origin, turn, span, shape: corners, corners };
   });
   const taken = takenOf(placed);
   const parts: HeldPart[] = [];

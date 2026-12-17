@@ -21,6 +21,13 @@ import type { V3 } from './parse.ts';
 const towSocket = (at: V3, out: V3): FlatConnector => setJoint('towsocket', at, out, 2 * TOWBALL_RADIUS);
 /** A Technic ball joint's socket, there, its mouth facing `out`. */
 const technicSocket = (at: V3, out: V3): FlatConnector => setJoint('technicsocket', at, out, 2 * TECHNIC_BALL_RADIUS);
+/** Radii in LDU: 16.5 mm, the 18 mm steel ball as LDraw draws it (22.5), and the 19 mm ball as drawn (24). */
+const BALL16 = 16.5 / 0.8;
+const BALL18 = 22.5;
+const BALL19 = 24;
+const ball16 = (at: V3, stem: V3): FlatConnector => setJoint('ball16', at, stem, 2 * BALL16);
+const ball18 = (at: V3, stem: V3): FlatConnector => setJoint('ball18', at, stem, 2 * BALL18);
+const ball19 = (at: V3, stem: V3): FlatConnector => setJoint('ball19', at, stem, 2 * BALL19);
 
 export const BALL_SOCKETS: Readonly<Record<string, readonly FlatConnector[]>> = {
   // LDraw's Joint-8 sockets, about their own origins: with friction (joint8socket1.dat draws this one too) and free and square
@@ -63,4 +70,27 @@ export const BALL_SOCKETS: Readonly<Record<string, readonly FlatConnector[]>> = 
   '41668.dat': [technicSocket([0, 0, -2], [0, -1, 0])],
   '32475.dat': [technicSocket([0, 0, 0], [0, -1, 0])],
   '62386.dat': [technicSocket([0, 0, 0], [0, -1, 0])],
+  // a 2 × 4 plate's socket on its top, a half-pipe open upwards
+  '3779.dat': [towSocket([20, -12, 0], [0, -1, 0])],
+  // an 18 mm steel ball's socket, the ball at its origin in LDraw's own assembly, its mouth away from the frame; a 19 mm ball's, the ball set 46 above the beam
+  '92911.dat': [setJoint('socket18', [0, 0, 0], [0, 0, -1], 2 * BALL18)],
+  // the cavity is drawn a little larger than the 19 mm ball
+  '39370.dat': [setJoint('socket19', [0, 46, 0], [0, 1, 0], 48.6)],
+};
+
+/**
+ * Balls LDraw draws with plain shapes, or of a size other than a towball's
+ * and a Technic ball's, set on the file that draws them. A Technic ball
+ * here is pointed along its stem once the part is drawn (ballStems), which
+ * is the line of the two sides that hold it when a fork or a hole through
+ * it does. A loose ball of another size, nothing joining it, points up.
+ */
+export const FIXED_BALLS: Readonly<Record<string, readonly FlatConnector[]>> = {
+  // the ball in the middle of a Constraction limb, held in its fork
+  's/90617s01.dat': [setJoint('technicball', [0, 0, 0], [0, -1, 0], 2 * TECHNIC_BALL_RADIUS)],
+  // a Technic ball with an axle hole right through it
+  '53585.dat': [setJoint('technicball', [0, 0, 0], [0, 1, 0], 2 * TECHNIC_BALL_RADIUS)],
+  '54821.dat': [ball16([0, 0, 0], [0, -1, 0])],
+  '99948.dat': [ball18([0, 0, 0], [0, -1, 0])],
+  '52629.dat': [ball19([0, 0, 0], [0, -1, 0])],
 };

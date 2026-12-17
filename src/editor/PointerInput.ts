@@ -313,6 +313,16 @@ export class PointerInput {
     return true;
   }
 
+  /** Leans the bricks being dragged toward their other side on the ball joint they are on (Y), or a step back; false when nothing is being dragged. */
+  stepSide(back: boolean): boolean {
+    const gesture = this.gesture;
+    if (gesture?.kind !== 'brick' || !gesture.session) return false;
+    const { payload, turn, leans } = gesture.session;
+    const side = this.host.chooseSide(leans, back);
+    if (side !== null) this.regrip(gesture, payload, heldAs({ ...turn, side }));
+    return true;
+  }
+
   /** Holds the bricks being dragged anew, as `payload` and `turn` have them, where the pointer is. */
   private regrip(gesture: Extract<Gesture, { kind: 'brick' }>, payload: Payload, turn: ConnectTurn): void {
     const session = gesture.session;

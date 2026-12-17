@@ -26,6 +26,7 @@ function Hint() {
   const choice = useEditor((s) => s.plugChoice);
   const depth = useEditor((s) => s.depthChoice);
   const lean = useEditor((s) => s.leanChoice);
+  const side = useEditor((s) => s.sideChoice);
   const colorName = useEditor((s) => getColor(s.activeColorId)?.name ?? '');
 
   // where the part being built, pasted or dragged could plug in more than one way, C steps through them
@@ -44,11 +45,11 @@ function Hint() {
         · <kbd>D</kbd> further in ({depth.at + 1} of {depth.of})
       </>
     ) : null;
-  // on a ball joint, T leans it a step further, round to straight out of the socket
+  // on a ball joint, T leans it toward one side of itself and Y toward the other, a step further, round to straight out of the socket
   const leaning = lean ? (
     <>
       {' '}
-      · <kbd>T</kbd> lean ({lean.at * LEAN_DEGREES}°)
+      · <kbd>T</kbd> lean ({lean.at * LEAN_DEGREES}°) · <kbd>Y</kbd> to the side ({(side?.at ?? 0) * LEAN_DEGREES}°)
     </>
   ) : null;
   const choices = (

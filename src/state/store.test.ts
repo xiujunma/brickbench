@@ -333,6 +333,12 @@ describe('clipboard', () => {
     state().setBuildLean(0);
     expect(state().pasteTurn).toEqual({ spin: 1, flipped: false, via: 2, deeper: 1 });
     expect(state().buildLean).toBe(3);
+    // Y leans it toward its other side, the same way, and leaves T's lean
+    state().setBuildSide(2);
+    expect(state().buildSide).toBe(0);
+    expect(state().pasteTurn).toEqual({ spin: 1, flipped: false, via: 2, deeper: 1, side: 2 });
+    state().setActivePart('brick-2x2');
+    expect(state().buildSide).toBe(0);
   });
 
   it('holds a paste where it plugs in as R, C and D have it, and leaves the part being built as it was', () => {

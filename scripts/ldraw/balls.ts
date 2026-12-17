@@ -73,8 +73,8 @@ export function ballsOf(pieces: readonly FlatConnector[]): FlatConnector[] {
   });
 }
 
-/** The share of a sphere its part draws at least, to be a ball: more than a dome. */
-const BALL_SHARE = 0.6;
+/** The share of a sphere its part draws at least, to be a ball: more than a dome. A hole through a ball takes the poles, so a through ball draws a little less than three fifths. */
+const BALL_SHARE = 0.55;
 /** A face lies on a ball's surface when its corners are all this near it, in LDU. */
 const ON_SURFACE = 0.3;
 /** How far inside a ball's surface LDraw draws a print on it, in LDU: its facets' corners come off the sphere so far. */
@@ -95,8 +95,13 @@ const PIECE = 0.5;
 export function ballStems(connectors: readonly FlatConnector[], triangles: readonly FlatTriangle[]): FlatConnector[] {
   return connectors.flatMap((connector): FlatConnector[] => {
     if (!BALL_SIZES.some(({ kind }) => kind === connector.kind)) return [connector];
-    const stem = drawnShare(connector, triangles) >= BALL_SHARE ? stemOf(connector, triangles) : null;
-    return stem ? [{ ...connector, axis: stem }] : [];
+    const share = drawnShare(connector, triangles);
+    if (share < BALL_SHARE) return [];
+    const stem = stemOf(connector, triangles);
+    if (stem) return [{ ...connector, axis: stem }];
+    // set by hand and already pointing (not the stand-in up axis): a hole through it that does not pick a line of its own
+    const unset = connector.axis[0] === 0 && connector.axis[1] === -1 && connector.axis[2] === 0;
+    return unset ? [] : [connector];
   });
 }
 
@@ -116,16 +121,19 @@ function onSurface(ball: FlatConnector, t: Corners): boolean {
  * The way from a ball's centre along its stem: towards what of its part
  * other than the ball itself lies just outside its surface, within
  * STEM_REACH of it, its neck; where nothing does, towards what lies just
- * inside it, the mouth of a hole into it. Null where there is nothing
- * either, or it lies as much on every side.
+ * inside it, the mouth of a hole into it. Where that lies as much on two
+ * opposite sides (a ball held in a fork, a hole through the ball), along
+ * the line those two sides make. Null where there is nothing, or it lies
+ * as much on every side.
  */
 function stemOf(ball: FlatConnector, triangles: readonly FlatTriangle[]): V3 | null {
   const radius = ball.length / 2;
   const others = triangles.filter((t) => !ballsOwn(ball, t));
   const neck = pullWithin(ball.at, others, radius, radius + STEM_REACH);
-  const { sum, total } = neck.total > 0 ? neck : pullWithin(ball.at, others, radius - STEM_REACH, radius);
-  const size = Math.hypot(...sum);
-  return total > 0 && size >= ONE_SIDE * total ? [sum[0] / size, sum[1] / size, sum[2] / size] : null;
+  const pull = neck.total > 0 ? neck : pullWithin(ball.at, others, radius - STEM_REACH, radius);
+  const size = Math.hypot(...pull.sum);
+  if (pull.total > 0 && size >= ONE_SIDE * pull.total) return [pull.sum[0] / size, pull.sum[1] / size, pull.sum[2] / size];
+  return alongBothSides(pull);
 }
 
 /** Whether a face is the ball's own: on its surface, a print on it drawn a little inside it, or wholly inside it. */
@@ -136,8 +144,20 @@ function ballsOwn(ball: FlatConnector, t: Corners): boolean {
 }
 
 type Corners = Pick<FlatTriangle, 'a' | 'b' | 'c'>;
-type Pull = { readonly sum: V3; readonly total: number };
-const NO_PULL: Pull = { sum: [0, 0, 0], total: 0 };
+/** A pull on a centre, and how it is spread: the second moments of its directions, so two opposite sides can be told from a part all round. */
+type Pull = {
+  readonly sum: V3;
+  readonly total: number;
+  readonly xx: number;
+  readonly yy: number;
+  readonly zz: number;
+  readonly xy: number;
+  readonly xz: number;
+  readonly yz: number;
+};
+const NO_PULL: Pull = { sum: [0, 0, 0], total: 0, xx: 0, yy: 0, zz: 0, xy: 0, xz: 0, yz: 0 };
+/** How much of a balanced pull must lie on one line for that to be the stem: of the most it could. A fork's two sides do; a ball shut in all round does not. */
+const ONE_LINE = 0.65;
 
 /** The faces' pull on a ball's centre between `inner` and `outer` from it: each piece of them there by its area, along the way to it. */
 function pullWithin(centre: V3, triangles: readonly Corners[], inner: number, outer: number): Pull {
@@ -154,7 +174,43 @@ function pieceOf(centre: V3, t: Corners, inner: number, outer: number): Pull {
   if (away < inner || away > outer || away === 0) return NO_PULL;
   const weight = area(t);
   const toward = difference(middle, centre);
-  return { sum: [(toward[0] * weight) / away, (toward[1] * weight) / away, (toward[2] * weight) / away], total: weight };
+  const [x, y, z] = [toward[0] / away, toward[1] / away, toward[2] / away];
+  return {
+    sum: [x * weight, y * weight, z * weight],
+    total: weight,
+    xx: x * x * weight,
+    yy: y * y * weight,
+    zz: z * z * weight,
+    xy: x * y * weight,
+    xz: x * z * weight,
+    yz: y * z * weight,
+  };
+}
+
+/**
+ * The line a pull makes when it is balanced, two sides of the ball and not
+ * all round it: the way the pull is spread most (its second moments), when
+ * that is most of it. The sign is the one with a positive part on Y, then
+ * Z, then X, so a hole through a ball points the same way each time.
+ */
+function alongBothSides(pull: Pull): V3 | null {
+  if (pull.total <= 0) return null;
+  let v: V3 = [pull.xx, pull.yy, pull.zz];
+  if (Math.hypot(...v) === 0) v = [1, 0, 0];
+  for (let i = 0; i < 16; i++) {
+    const next: V3 = [
+      pull.xx * v[0] + pull.xy * v[1] + pull.xz * v[2],
+      pull.xy * v[0] + pull.yy * v[1] + pull.yz * v[2],
+      pull.xz * v[0] + pull.yz * v[1] + pull.zz * v[2],
+    ];
+    const size = Math.hypot(...next);
+    if (size === 0) return null;
+    v = [next[0] / size, next[1] / size, next[2] / size];
+  }
+  const along = pull.xx * v[0] * v[0] + pull.yy * v[1] * v[1] + pull.zz * v[2] * v[2] + 2 * (pull.xy * v[0] * v[1] + pull.xz * v[0] * v[2] + pull.yz * v[1] * v[2]);
+  if (along < ONE_LINE * pull.total) return null;
+  const sign = v[1] < -1e-6 || (Math.abs(v[1]) <= 1e-6 && (v[2] < -1e-6 || (Math.abs(v[2]) <= 1e-6 && v[0] < 0))) ? -1 : 1;
+  return [v[0] * sign, v[1] * sign, v[2] * sign];
 }
 
 function quarters({ a, b, c }: Corners): Corners[] {
@@ -169,7 +225,16 @@ function quarters({ a, b, c }: Corners): Corners[] {
 }
 
 function plus(p: Pull, q: Pull): Pull {
-  return { sum: [p.sum[0] + q.sum[0], p.sum[1] + q.sum[1], p.sum[2] + q.sum[2]], total: p.total + q.total };
+  return {
+    sum: [p.sum[0] + q.sum[0], p.sum[1] + q.sum[1], p.sum[2] + q.sum[2]],
+    total: p.total + q.total,
+    xx: p.xx + q.xx,
+    yy: p.yy + q.yy,
+    zz: p.zz + q.zz,
+    xy: p.xy + q.xy,
+    xz: p.xz + q.xz,
+    yz: p.yz + q.yz,
+  };
 }
 
 function difference(a: V3, b: V3): V3 {

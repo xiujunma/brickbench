@@ -348,6 +348,23 @@ describe('plugging a group in by its connections', () => {
     expect(held?.parts[0]?.free).toEqual([true, true, false]);
   });
 
+  it('stands in an open stud by a bar of one part, though the parts together are more than that bar', () => {
+    const round = makeBrick({ id: 'round', partId: 'round-brick' });
+    const top = { x: 0.55, y: 1.4, z: 0.5 };
+    // a sword, little more than its hilt, held with a brick beside it: the two go in by the hilt, blade up
+    const sword = makeBrick({ id: 'sword', partId: 'sword' });
+    const wide = makeBrick({ id: 'wide', partId: 'brick-2x2', x: 3 });
+    const held = groupAt([sword, wide], round, top, UP);
+    const copy = held?.bricks.find((brick) => brick.partId === 'sword');
+    expect(copy?.m?.[4]).toBeCloseTo(1, 9);
+    expect(copy && box(copy).y[0]).toBeCloseTo(1.2, 9);
+    expect(copy && pluggedInto(copy, round)).toBe(true);
+    expect(held?.free).toBe(true);
+    // a plate with a handle is still no bar to stand in a stud, held with another part or on its own
+    const plate = makeBrick({ id: 'plate', partId: 'handle-plate' });
+    expect(groupAt([plate, wide], round, top, UP)).toBeNull();
+  });
+
   it('does not plug in where none of the group’s free connections mates the one under the cursor', () => {
     // two beams side by side: holes go into no hole
     const twin = makeBrick({ id: 'twin', partId: 'beam', x: 1 });

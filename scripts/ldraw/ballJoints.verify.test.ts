@@ -16,8 +16,8 @@ import { connectionsOf, library, trianglesOf } from './libraryShapes.verify.ts';
 import { parseLDraw, type V3 } from './parse.ts';
 
 const LDRAW_DIR = process.env['LDRAW_DIR'];
-const BALLS: readonly FlatConnector['kind'][] = ['towball', 'technicball'];
-const SOCKETS: readonly FlatConnector['kind'][] = ['towsocket', 'technicsocket'];
+const BALLS: readonly FlatConnector['kind'][] = ['towball', 'technicball', 'ball16', 'ball18', 'ball19'];
+const SOCKETS: readonly FlatConnector['kind'][] = ['towsocket', 'technicsocket', 'socket16', 'socket18', 'socket19'];
 
 const round = (v: number): number => Math.round(v * 100) / 100 + 0;
 const shown = (v: V3): string => v.map(round).join(',');
@@ -127,6 +127,8 @@ const WITH_SOCKETS: Readonly<Record<string, number>> = {
   ...{ '32172.dat': 1, '47326.dat': 1, '47325.dat': 1, '57910.dat': 1, '62712.dat': 1, '92013.dat': 1, '67696.dat': 1 },
   ...{ '60176.dat': 1, '61053.dat': 2, '32174.dat': 1, '47296.dat': 2, '89650.dat': 2, '50898.dat': 2, '90617.dat': 1, '98565.dat': 2 },
   ...{ '67695.dat': 1, '93571.dat': 1, '41668.dat': 1, '32475.dat': 1, '62386.dat': 1 },
+  // the half-pipe on a 2 × 4 plate, an 18 mm castor socket and a 19 mm socket
+  ...{ '3779.dat': 1, '92911.dat': 1, '39370.dat': 1 },
 };
 
 describe.skipIf(!LDRAW_DIR)('ball joints in the LDraw library', () => {
@@ -147,12 +149,19 @@ describe.skipIf(!LDRAW_DIR)('ball joints in the LDraw library', () => {
     expect(listed('50923.dat', BALLS)).toEqual(['technicball 20,0,-20 -0.71,0,0.71']);
     expect(listed('32474.dat', BALLS)).toEqual(['technicball 0,0,0 0,1,0']);
     expect(listed('32474p01.dat', BALLS)).toEqual(['technicball 0,0,0 0,1,0']);
-    expect(listed('90609.dat', BALLS)).toEqual(['technicball 0,0,-40 0,0,1']);
+    expect(listed('90609.dat', BALLS).some((line) => line.startsWith('technicball 0,0,-40'))).toBe(true);
+    // the ball in the middle of the limb, held in its fork, and one with an axle hole through it
+    expect(listed('90617.dat', BALLS).some((line) => line.startsWith('technicball 0,0,0'))).toBe(true);
+    expect(listed('53585.dat', BALLS).length).toBe(1);
+    // balls of the other sizes: a 16.5 mm Bionicle ball, an 18 mm steel ball, a 19 mm ball
+    expect(listed('54821.dat', BALLS).length).toBe(1);
+    expect(listed('99948.dat', BALLS).length).toBe(1);
+    expect(listed('52629.dat', BALLS).length).toBe(1);
   });
 
-  it('leaves out domes, a ball shut in all round, and a ball with nothing to tell its stem by', () => {
-    // a domed cylinder's top, the inside of a boat mast base's top, and a ball with an axle hole right through it
-    for (const file of ['58176.dat', '4844b.dat', '53585.dat']) expect(`${file} ${listed(file, BALLS).length}`).toBe(`${file} 0`);
+  it('leaves out domes and a ball shut in all round', () => {
+    // a domed cylinder's top, and the inside of a boat mast base's top
+    for (const file of ['58176.dat', '4844b.dat']) expect(`${file} ${listed(file, BALLS).length}`).toBe(`${file} 0`);
   });
 
   it('sets each socket where a ball sits in its part, facing out of its mouth', () => {

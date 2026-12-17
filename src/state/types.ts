@@ -57,6 +57,8 @@ export interface EditorData {
   readonly buildDepth: number;
   /** How far T leans the part to build where it plugs into a ball joint, in steps from 0, straight out of the socket (see ConnectTurn.lean). */
   readonly buildLean: number;
+  /** How far Y leans it toward its other side, the same steps (see ConnectTurn.side). */
+  readonly buildSide: number;
   readonly clipboard: Payload | null;
   /** Copied bricks waiting to be placed with the build tool. */
   readonly pastePayload: Payload | null;
@@ -76,8 +78,10 @@ export interface EditorData {
   readonly plugChoice: PlugChoice | null;
   /** With the build preview an axle in a hole: which of the places it could go to there it shows; null otherwise. */
   readonly depthChoice: PlugChoice | null;
-  /** With the build preview on a ball joint: how far it leans, of how far it could; null otherwise. */
+  /** With the build preview on a ball joint: how far T leans it, of how far it could; null otherwise. */
   readonly leanChoice: PlugChoice | null;
+  /** ... and how far Y leans it toward its other side; null otherwise. */
+  readonly sideChoice: PlugChoice | null;
   readonly toasts: readonly Toast[];
   readonly dialog: DialogId | null;
   readonly lastSavedAt: number | null;
@@ -107,6 +111,8 @@ export interface EditorActions {
   setBuildDepth(depth: number): void;
   /** Leans the part to build (or the pasted copy) this many steps on a ball joint, from 0, straight out of the socket. */
   setBuildLean(lean: number): void;
+  /** Leans it toward its other side, the same steps (Y). */
+  setBuildSide(side: number): void;
   /** Places the build payload (active part or paste) at a grid offset. */
   /** Places the build payload (or `turned`, the same turned to meet studs facing another way) at an offset. */
   placePayload(offset: Vec3, turned?: Payload): boolean;
@@ -142,6 +148,7 @@ export interface EditorActions {
   setPlugChoice(choice: PlugChoice | null): void;
   setDepthChoice(choice: PlugChoice | null): void;
   setLeanChoice(choice: PlugChoice | null): void;
+  setSideChoice(choice: PlugChoice | null): void;
   toast(message: string, tone?: ToastTone): void;
   dismissToast(id: number): void;
   openDialog(dialog: DialogId): void;
