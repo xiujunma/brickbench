@@ -67,6 +67,14 @@ describe('the browser app’s shell', () => {
     expect(APP_SHELL).not.toMatch(/AI agent/i);
   });
 
+  it('asks search engines not to index the app host, and serves robots.txt so they can read that', () => {
+    expect(APP_SHELL).toContain('<meta name="robots" content="noindex" />');
+    const robots = readFileSync(join(ROOT, 'public', 'robots.txt'), 'utf8');
+    expect(robots).toContain('User-agent: *');
+    expect(robots).toContain('Allow: /');
+    expect(robots).not.toContain('Sitemap:');
+  });
+
   it('links to the website and the source, from the top bar and from About', () => {
     expect(SITE_LINKS).toContain(`export const HOME_URL = '${SITE_URL}'`);
     expect(SITE_LINKS).toContain(`export const REPO_URL = '${REPO_URL}'`);

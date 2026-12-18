@@ -59,9 +59,9 @@ function body(context: SiteContext): Html {
   <div class="wrap feature-grid">
     <div class="feature-text">
       <h1 class="display">Open BrickLink Studio and LDraw files in your browser.</h1>
-      <p class="lede">BrickBench opens BrickLink Studio (.io) and LDraw (.ldr, .mpd) files, then edits them as brick models: move, paint and add parts, make instructions, and save LDraw that Studio, LeoCAD and LDView open. Free and open source, with no account.</p>
+      <p class="lede">BrickBench opens BrickLink Studio .io files and LDraw (.ldr, .mpd) files in your browser, lets you edit the model, and saves LDraw or glTF. Files stay on your computer.</p>
       <div class="actions">${button(context.appUrl, 'Open BrickBench', 'primary', 'browser')}${downloadButton(context)}</div>
-      <p class="fine">Then choose <strong>File › Open…</strong>, or drop the file on the window. Files stay on your computer.</p>
+      <p class="fine">Then choose <strong>File › Open…</strong>, or drop the file on the window.</p>
     </div>
     <figure class="shot">
       ${picture(context, {

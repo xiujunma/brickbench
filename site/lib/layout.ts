@@ -1,6 +1,6 @@
 /** The frame every page shares: the document head, the header and the footer. */
 import { brandMark, buildButton, icon, type SiteContext } from './components';
-import { ABOUT, doc, ISSUES_URL, LICENCE_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL, X_URL } from './config';
+import { ABOUT, doc, ISSUES_URL, LICENCE_URL, MAINTAINER_NAME, MAINTAINER_URL, PATTERNS_URL, readme, REPO_URL, SITE_URL, X_URL } from './config';
 import { html, raw, type Html } from './html';
 
 export type NavKey = 'features' | 'agents' | 'download';
@@ -89,6 +89,7 @@ function footer(context: SiteContext): Html {
       <div class="footer-about">
         <a class="brand" href="/">${brandMark()}${wordmark()}</a>
         <p>${ABOUT}</p>
+        <p>BrickBench is built in the open by <a href="${MAINTAINER_URL}">${MAINTAINER_NAME.replaceAll(' ', '\u00a0')}</a>. Source, issues and releases are on <a href="${REPO_URL}">GitHub</a>.</p>
       </div>
       ${column('BrickBench', [
         [context.appUrl, 'Build in your browser'],

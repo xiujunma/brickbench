@@ -1,5 +1,5 @@
 import { buildButton, button, downloadButton, FIGURE_SIZES, picture, type SiteContext } from '../lib/components';
-import { ABOUT, DEFINITION, LICENCE_URL, NEW_ISSUE_URL, REPO_URL, SITE_URL, X_URL } from '../lib/config';
+import { ABOUT, DEFINITION, LICENCE_URL, MAINTAINER_NAME, MAINTAINER_URL, NEW_ISSUE_URL, REPO_URL, SITE_URL, X_URL } from '../lib/config';
 import { brickDrawing } from '../lib/drawing';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
@@ -234,22 +234,29 @@ function body(context: SiteContext): Html {
 const SOFTWARE_ID = `${SITE_URL}/#software`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+const MAINTAINER_ID = `${SITE_URL}/#maintainer`;
 /** "brickbench.app": a second name for Google's site-name system to fall back on. */
 const SITE_DOMAIN = new URL(SITE_URL).host;
 
 type JsonLd = Readonly<Record<string, unknown>>;
 
-function screenshot(context: SiteContext, key: string, caption: string): JsonLd {
-  return { '@type': 'ImageObject', contentUrl: `${SITE_URL}${context.asset(key)}`, encodingFormat: 'image/webp', caption };
+function screenshot(context: SiteContext, key: string, caption: string, width: number, height: number): JsonLd {
+  const src = `${SITE_URL}${context.asset(key)}`;
+  return { '@type': 'ImageObject', url: src, contentUrl: src, encodingFormat: 'image/webp', width, height, caption };
 }
 
 function softwareNode(context: SiteContext): JsonLd {
   // the latest release, as the page names it; before the first release there is none
+  const published = context.downloads?.published;
   const latest = context.downloads
-    ? { softwareVersion: context.downloads.version, releaseNotes: context.downloads.notesUrl, downloadUrl: `${SITE_URL}/download/` }
+    ? {
+        softwareVersion: context.downloads.version,
+        releaseNotes: context.downloads.notesUrl,
+        ...(published && /^\d{4}-\d{2}-\d{2}/.test(published) ? { dateModified: published.slice(0, 10) } : {}),
+      }
     : {};
   return {
-    '@type': 'SoftwareApplication',
+    '@type': ['SoftwareApplication', 'WebApplication'],
     '@id': SOFTWARE_ID,
     name: 'BrickBench',
     url: `${SITE_URL}/`,
@@ -258,16 +265,38 @@ function softwareNode(context: SiteContext): JsonLd {
     disambiguatingDescription: `The free 3D brick builder at ${SITE_DOMAIN}, for the browser and the desktop.`,
     applicationCategory: 'DesignApplication',
     operatingSystem: 'Web browser, macOS, Windows, Linux',
+    browserRequirements: 'Requires an up-to-date browser with WebGL 2.',
+    softwareRequirements:
+      'macOS 13 Ventura or later; Windows 10 or 11, 64-bit; 64-bit Linux with FUSE 2 for the AppImage; graphics that can draw WebGL 2.',
     ...latest,
+    downloadUrl: `${SITE_URL}/download/`,
     installUrl: context.appUrl,
+    codeRepository: REPO_URL,
     image: `${SITE_URL}/og.jpg`,
-    screenshot: [screenshot(context, 'media/editor-1600.webp', EDITOR_ALT), screenshot(context, 'media/agent-panel-1440.webp', AGENT_PANEL_ALT)],
+    screenshot: [
+      screenshot(context, 'media/editor-1600.webp', EDITOR_ALT, 1600, 1000),
+      screenshot(context, 'media/agent-panel-1440.webp', AGENT_PANEL_ALT, 1440, 900),
+    ],
+    featureList: [
+      `Build from over ${thousands(FACTS.allParts)} LDraw parts in ${FACTS.colours} colours`,
+      'Snap parts sideways, upside down, and with Technic pins and hinges',
+      'Make PDF building instructions',
+      'Make time-lapse videos',
+      'Open BrickLink Studio .io and LDraw files',
+      'Desktop app for macOS, Windows and Linux that works offline',
+      'Optional AI agents in the desktop app through its MCP server',
+    ],
     isAccessibleForFree: true,
-    license: 'https://opensource.org/licenses/MIT',
-    offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    license: 'https://opensource.org/license/MIT',
+    offers: { '@type': 'Offer', price: 0, url: `${SITE_URL}/download/`, availability: 'https://schema.org/InStock' },
     sameAs: [REPO_URL, X_URL],
+    maintainer: { '@id': MAINTAINER_ID },
     publisher: { '@id': ORGANIZATION_ID },
   };
+}
+
+function maintainerNode(): JsonLd {
+  return { '@type': 'Person', '@id': MAINTAINER_ID, name: MAINTAINER_NAME, url: MAINTAINER_URL };
 }
 
 function webSiteNode(): JsonLd {
@@ -282,8 +311,16 @@ function organizationNode(): JsonLd {
     alternateName: SITE_DOMAIN,
     // what the footer says of it
     description: ABOUT,
+    disambiguatingDescription: `The free 3D brick builder at ${SITE_DOMAIN}, for the browser and the desktop.`,
     url: `${SITE_URL}/`,
-    logo: `${SITE_URL}/apple-touch-icon.png`,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${SITE_URL}/apple-touch-icon.png`,
+      contentUrl: `${SITE_URL}/apple-touch-icon.png`,
+      encodingFormat: 'image/png',
+      width: 180,
+      height: 180,
+    },
     sameAs: [REPO_URL, X_URL],
   };
 }
@@ -291,11 +328,11 @@ function organizationNode(): JsonLd {
 export const homePage: Page = {
   path: '/',
   file: 'index.html',
-  title: 'BrickBench: free 3D brick builder for your browser and desktop',
+  title: 'BrickBench: free 3D brick builder for browser and desktop',
   description: `Build 3D brick models in your browser from over ${thousands(FACTS.allParts)} parts, then make building instructions and time-lapse videos. Free, open source, no account needed.`,
   structuredData: (context) => ({
     '@context': 'https://schema.org',
-    '@graph': [softwareNode(context), webSiteNode(), organizationNode()],
+    '@graph': [softwareNode(context), webSiteNode(), organizationNode(), maintainerNode()],
   }),
   body,
 };

@@ -89,13 +89,23 @@ test.describe('every page', () => {
     await page.goto('/');
     const targets = await page.evaluate(() =>
       // links in the middle of a sentence, as in the trademark notice, need no room of their own
-      [...document.querySelectorAll('.site-nav a, .site-footer a:not(.brand, .footer-legal a), .site-footer button:not([hidden])')].map((element) => ({
+      [...document.querySelectorAll('.site-nav a, .site-footer a:not(.brand, .footer-about a, .footer-legal a), .site-footer button:not([hidden])')].map((element) => ({
         name: element.textContent?.trim() ?? '',
         height: element.getBoundingClientRect().height,
       })),
     );
     expect(targets.length).toBeGreaterThan(10);
     for (const { name, height } of targets) expect(height, name).toBeGreaterThanOrEqual(24);
+  });
+
+  test('underlines the GitHub link in the footer sentence, and leaves the footer wordmark without an underline', async ({ page }) => {
+    await answerCookiesBeforehand(page);
+    await page.goto('/');
+    const brand = page.locator('.site-footer a.brand');
+    const sentenceLinks = page.locator('.footer-about p a');
+    await expect(brand).toHaveCSS('text-decoration-line', 'none');
+    await expect(sentenceLinks).toHaveCount(2);
+    for (const link of await sentenceLinks.all()) await expect(link).toHaveCSS('text-decoration-line', 'underline');
   });
 
   test('gives a finger 44px to aim at on a phone: the menu, links on lines of their own, and copy buttons', async ({ page }) => {

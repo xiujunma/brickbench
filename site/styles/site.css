@@ -1466,6 +1466,7 @@ figcaption {
 }
 
 /* links in a sentence: underlined, as words in it, without the footer links' extra height */
+.site-footer .footer-about a:not(.brand),
 .site-footer .footer-legal a {
   display: inline;
   padding-block: 0;

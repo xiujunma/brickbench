@@ -20,6 +20,9 @@ export const ABOUT = `${DEFINITION}: a workshop for brick models, in your browse
 
 export const REPO = 'xiujunma/brickbench';
 export const REPO_URL = `https://github.com/${REPO}`;
+/** The public name and profile of the person who maintains BrickBench, as GitHub shows them. */
+export const MAINTAINER_NAME = 'Xiujun Ma';
+export const MAINTAINER_URL = 'https://github.com/xiujunma';
 /** BrickBench's own X profile, paired with the site wherever it appears. */
 export const X_URL = 'https://x.com/brickbench_app';
 export const ISSUES_URL = `${REPO_URL}/issues`;

@@ -61,7 +61,7 @@ function body(context: SiteContext): Html {
 export const privacyPage: Page = {
   path: '/privacy/',
   file: 'privacy/index.html',
-  title: 'Privacy at BrickBench',
+  title: 'Privacy at BrickBench: cookies, models and AI agents',
   description: 'What brickbench.app and the BrickBench app keep: Google Analytics only if you accept it, your models in your browser, and what goes to an AI agent.',
   body,
 };

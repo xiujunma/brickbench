@@ -11,7 +11,7 @@ import { checksumCommand } from '../pages/download';
 import { PRIVACY_CHANGED } from '../pages/privacy';
 import { AGENT_DESTINATIONS } from '../pages/shared';
 import { buildSite, llmsTxt, robots, sitemap } from './build';
-import { ABOUT, ANALYTICS_ID, APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, INSTALLERS_SIGNED, RELEASES_URL, REPO_URL, SITE_URL, X_URL } from './config';
+import { ABOUT, ANALYTICS_ID, APP_HAS_ACCOUNTS, DEFAULT_APP_URL, DEFINITION, INSTALLERS_SIGNED, MAINTAINER_NAME, MAINTAINER_URL, RELEASES_URL, REPO_URL, SITE_URL, X_URL } from './config';
 import { downloadsFrom, longDate, type Downloads } from './release';
 
 const SITE_DIR = resolve(import.meta.dir, '..');
@@ -121,6 +121,7 @@ describe('the built site', () => {
       expect(parsed.meta.get('og:image:height')).toBe('630');
       expect(parsed.meta.get('og:url')).toBe(`${SITE_URL}${page.path}`);
       expect(parsed.meta.get('twitter:card')).toBe('summary_large_image');
+      expect(parsed.meta.get('og:title')).toBe(page.title);
       expect(parsed.meta.get('twitter:title')).toBe(page.title);
       expect(parsed.meta.get('twitter:description')).toBe(page.description);
       expect(parsed.meta.get('twitter:image')).toBe(`${SITE_URL}/og.jpg`);
@@ -276,20 +277,58 @@ describe('the built site', () => {
       const data = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/s.exec(home)?.[1] ?? '{}') as { '@context'?: string; '@graph'?: Record<string, unknown>[] };
       expect(data['@context']).toBe('https://schema.org');
       const nodes = data['@graph'] ?? [];
-      expect(nodes.map((node) => node['@type']).sort()).toEqual(['Organization', 'SoftwareApplication', 'WebSite']);
-      const byType = new Map(nodes.map((node): [unknown, Record<string, unknown>] => [node['@type'], node]));
-      const software = byType.get('SoftwareApplication') ?? {};
+      expect(home.match(/<script type="application\/ld\+json">/g)).toHaveLength(1);
+      const byId = new Map(nodes.map((node): [unknown, Record<string, unknown>] => [node['@id'], node]));
+      const software = byId.get(`${SITE_URL}/#software`) ?? {};
+      const website = byId.get(`${SITE_URL}/#website`) ?? {};
+      const organization = byId.get(`${SITE_URL}/#organization`) ?? {};
+      expect(software['@type']).toEqual(['SoftwareApplication', 'WebApplication']);
+      expect(website['@type']).toBe('WebSite');
+      expect(organization['@type']).toBe('Organization');
       expect(software['installUrl']).toBe(out === before ? DEFAULT_APP_URL : 'https://brickbench.app/app');
-      expect(software['offers']).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'USD' });
+      expect(software['offers']).toEqual({
+        '@type': 'Offer',
+        price: 0,
+        url: `${SITE_URL}/download/`,
+        availability: 'https://schema.org/InStock',
+      });
+      expect(software['offers']).not.toHaveProperty('priceCurrency');
+      expect(software['license']).toBe('https://opensource.org/license/MIT');
       expect(String(software['description'])).toStartWith(DEFINITION);
+      expect(software['disambiguatingDescription']).toBe('The free 3D brick builder at brickbench.app, for the browser and the desktop.');
+      expect(software['browserRequirements']).toBe('Requires an up-to-date browser with WebGL 2.');
       expect(software['sameAs']).toEqual([REPO_URL, X_URL]);
+      expect(software['downloadUrl']).toBe(`${SITE_URL}/download/`);
+      expect(software['maintainer']).toEqual({ '@id': `${SITE_URL}/#maintainer` });
+      const maintainer = byId.get(`${SITE_URL}/#maintainer`) ?? {};
+      expect(maintainer['@type']).toBe('Person');
+      expect(maintainer['name']).toBe(MAINTAINER_NAME);
+      expect(maintainer['url']).toBe(MAINTAINER_URL);
       // the release's version only once there is a release
       expect(software['softwareVersion']).toBe(released ? '0.2.0' : undefined);
-      expect(byType.get('WebSite')?.['name']).toBe('BrickBench');
+      expect(software['dateModified']).toBe(released ? '2026-12-03' : undefined);
+      expect(website['name']).toBe('BrickBench');
       // the publisher in the footer's words
-      expect(byType.get('Organization')?.['description']).toBe(ABOUT);
-      expect(byType.get('Organization')?.['sameAs']).toEqual([REPO_URL, X_URL]);
-      expect(byType.get('WebSite')?.['url']).toBe(`${SITE_URL}/`);
+      expect(organization['description']).toBe(ABOUT);
+      expect(organization['disambiguatingDescription']).toBe('The free 3D brick builder at brickbench.app, for the browser and the desktop.');
+      expect(organization['sameAs']).toEqual([REPO_URL, X_URL]);
+      expect(organization['logo']).toEqual({
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/apple-touch-icon.png`,
+        contentUrl: `${SITE_URL}/apple-touch-icon.png`,
+        encodingFormat: 'image/png',
+        width: 180,
+        height: 180,
+      });
+      expect(website['url']).toBe(`${SITE_URL}/`);
+      const screenshots = software['screenshot'] as Record<string, unknown>[];
+      expect(screenshots).toHaveLength(2);
+      expect(screenshots[0]).toMatchObject({ '@type': 'ImageObject', width: 1600, height: 1000, encodingFormat: 'image/webp' });
+      expect(screenshots[1]).toMatchObject({ '@type': 'ImageObject', width: 1440, height: 900, encodingFormat: 'image/webp' });
+      expect(String(screenshots[0]?.['url'])).toMatch(/^https:\/\/brickbench\.app\/assets\/editor-1600\.[0-9a-f]{10}\.webp$/);
+      expect(JSON.stringify(data)).not.toContain('aggregateRating');
+      expect(JSON.stringify(data)).not.toContain('FAQPage');
+      expect(JSON.stringify(data)).not.toContain('priceCurrency');
       // every id is unique, every reference names an id that exists, and every address is absolute
       const ids = new Set(nodes.map((node) => node['@id']));
       expect(ids.size).toBe(nodes.length);
@@ -318,6 +357,16 @@ describe('the built site', () => {
     }
   });
 
+  it('names the GitHub profile that maintains BrickBench in every footer', async () => {
+    for (const page of PAGES) {
+      const markup = await readFile(join(before, page.file), 'utf8');
+      const about = /<div class="footer-about">.*?<\/div>/s.exec(markup)?.[0] ?? '';
+      expect(about, page.path).toContain(`BrickBench is built in the open by <a href="${MAINTAINER_URL}">${MAINTAINER_NAME.replaceAll(' ', '\u00a0')}</a>.`);
+      expect(about, page.path).toContain(`Source, issues and releases are on <a href="${REPO_URL}">GitHub</a>.`);
+      expect(about, page.path).not.toMatch(/founded by|created by/i);
+    }
+  });
+
   it('keeps every title and description short enough for search results to show whole', () => {
     for (const page of PAGES) {
       expect(page.title.length, page.title).toBeLessThanOrEqual(65);
@@ -325,12 +374,22 @@ describe('the built site', () => {
       expect(page.title, page.path).toContain('BrickBench');
     }
   });
+
+  it('uses the search titles that fit the 30–60 character display heuristic', () => {
+    expect(PAGES.find((page) => page.path === '/')?.title).toBe('BrickBench: free 3D brick builder for browser and desktop');
+    expect(PAGES.find((page) => page.path === '/features/')?.title).toBe('BrickBench features: 17,000 parts, instructions, LDraw');
+    expect(PAGES.find((page) => page.path === '/privacy/')?.title).toBe('Privacy at BrickBench: cookies, models and AI agents');
+  });
 });
 
 describe('opening Studio and LDraw files', () => {
   it('has a page for it, with the app’s own menu names', async () => {
     const markup = await readFile(join(before, 'open-files/index.html'), 'utf8');
     expect(markup).toContain('<h1 class="display">Open BrickLink Studio and LDraw files in your browser.</h1>');
+    expect(markup).toContain(
+      'BrickBench opens BrickLink Studio .io files and LDraw (.ldr, .mpd) files in your browser, lets you edit the model, and saves LDraw or glTF. Files stay on your computer.',
+    );
+    expect(markup).toContain('doesn’t open LEGO Digital Designer’s .lxf files directly');
     expect(markup).toContain('File › Open…');
     expect(markup).toContain('File › Export › LDraw model (.ldr)');
     expect(markup).toContain('What came in');
@@ -353,6 +412,7 @@ describe('opening Studio and LDraw files', () => {
     ]) {
       expect(home).toContain(`<h3>${question}</h3>`);
     }
+    expect(home).toContain('This is BrickBench, the 3D brick builder at brickbench.app.');
     // Google stopped showing FAQ rich results on 7 May 2026, so the answers are plain text
     expect(home).not.toContain('FAQPage');
   });
@@ -542,6 +602,7 @@ describe('sitemap and robots', () => {
     expect(map).toContain(`<loc>${SITE_URL}/</loc>`);
     expect(map).toContain(`<loc>${SITE_URL}/agents/</loc>`);
     expect(map).not.toContain('404');
+    expect(map).not.toContain('app.brickbench.app');
     expect(robots()).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
   });
 });
