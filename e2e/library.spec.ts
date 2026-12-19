@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from './fixtures';
-import { autosaved, chooseLibraryPart, counts, freshEditor, reloadEditor, savedBricks, spotsAround, viewportCentre } from './helpers';
+import { autosaved, chooseLibraryPart, counts, findSpot, freshEditor, reloadEditor, savedBricks, spotsAround, viewportCentre } from './helpers';
 
 /** Opens a model file through File › Open…. */
 async function openModelFile(page: Page, path: string): Promise<void> {
@@ -228,6 +228,38 @@ test.describe('LDraw parts library', () => {
       expect(frame?.partId).toBe('ldraw:60596');
       expect(brick?.y).toBe(18);
       expect(brick?.m).toBeUndefined();
+    });
+
+    test('closes the octagonal canopy across both rear hinges and lifts it with R', async ({ page }, testInfo) => {
+      test.slow();
+      const path = testInfo.outputPath('cockpit.brickbench.json');
+      const bricks = [
+        { part: 'ldraw:2618', color: 71, x: -5, y: 0, z: 0, r: 0 },
+        { part: 'ldraw:3010', color: 15, x: -2, y: 9, z: 0, r: 0 },
+        { part: 'ldraw:3937', color: 14, x: -2, y: 12, z: 0, r: 0 },
+        { part: 'ldraw:3937', color: 14, x: 0, y: 12, z: 0, r: 0 },
+      ];
+      await writeFile(path, JSON.stringify({ format: 'brickbench.model', version: 1, name: 'Cockpit', bricks }));
+      await freshEditor(page);
+      await openModelFile(page, path);
+      await expect(counts(page)).toHaveText('4 bricks');
+      await page.getByRole('button', { name: 'Library', exact: true }).click();
+      await chooseLibraryPart(page, '2598');
+      const centre = await viewportCentre(page);
+      // The rear ledge appears above and to the right of the centre in the opened model.
+      const hinge = await findSpot(page, { x: centre.x + 118, y: centre.y - 180 }, /X\s*-5\s+Y\s*12\s+Z\s*0\b/);
+      expect(hinge).not.toBeNull();
+      if (!hinge) return;
+      await page.mouse.click(hinge.x, hinge.y);
+      const closed = (await savedBricks(page, 5, 'Cockpit'))[4];
+      expect(closed?.partId).toBe('ldraw:2598');
+      expect(closed?.m?.[4]).toBeCloseTo(1, 6);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('v');
+      await page.mouse.click(centre.x, centre.y - 100);
+      await expect(counts(page)).toContainText('1 selected');
+      await page.keyboard.press('r');
+      await expect.poll(async () => (await savedBricks(page, 5, 'Cockpit'))[4]?.m?.[5]).toBeCloseTo(Math.sin(Math.PI / 12), 6);
     });
 
     test('builds with parts drawn in several colours, such as a wheel with its tyre', async ({ page }, testInfo) => {

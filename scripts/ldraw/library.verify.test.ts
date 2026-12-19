@@ -201,12 +201,6 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
       const set = [...new Set(joints.map((joint) => lineThrough(joint.at, joint.axis)))].sort();
       const radius = file === '2347.dat' ? BAR_RADIUS : undefined;
       const found = pivotsOf(file, first.axis, radius);
-      // the canopy holder's octagonal edge (2618) is drawn with plain shapes, with no round primitive on its line to check it by; every other
-      // hinge has one
-      if (file === '2618.dat') {
-        expect(found).toEqual([]);
-        continue;
-      }
       expect(`${file} ${found.slice(0, set.length).sort().join(' | ')}`).toBe(`${file} ${set.join(' | ')}`);
     }
     // LDraw's own assembled hinges and turntables: each brings its two halves' joints together, pointing the same way, which is how one
@@ -536,7 +530,7 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
       }
     }
     const set = Object.entries(CLIP_JOINTS).flatMap(([file, joints]) => joints.map((joint) => `${file} ${joint.kind}`));
-    expect(set.filter((joint) => joint.endsWith(' clip'))).toHaveLength(80);
+    expect(set.filter((joint) => joint.endsWith(' clip'))).toHaveLength(82);
     // the bars: the shaft of a bar with a clip that has a hole through it, drawn in pieces, and a Fabuland ladder's two pivots
     expect(set.filter((joint) => !joint.endsWith(' clip'))).toEqual(['48729b.dat bar', '4000.dat bar', '4000.dat bar']);
     // a super battle droid's hips and a droid's shoulders, which LDraw draws as closed cylinders, the rule for bars finds
@@ -557,7 +551,7 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
     // doors of two containers, a trailer's ramp and a trailer's base, and none left on a wheelbarrow with its wheels, a ladder on its
     // support or a winch with its drum, which fill theirs
     const clips: Readonly<Record<string, number>> = {
-      '48729a': 1, '48729b': 1, '59230': 2, '53989': 1, '10058': 1, '30376': 1, '41890': 1, '64796': 1, '42687': 1, '66788': 1, '28660': 1,
+      '48729a': 1, '48729b': 1, '59230': 2, '53989': 1, '10058': 1, '30376': 1, '53984': 1, '41890': 2, '64796': 1, '42687': 1, '66788': 1, '28660': 1,
       '30529': 1, '30529p01': 1, '30529p02': 1, '4491a': 1, '4491b': 2, '30082': 1, '59229': 1, '30127': 1, '30127p01': 1, '6020': 2, '30095': 4,
       '30239': 1, '30034': 1, '92107': 2, '47994': 2, '19159': 2, '30350a': 2, '30350ap01': 2, '30350ad01': 2,
       '45917': 2, '2527': 4, '633': 6, '30187': 1, '30041': 2, '2145': 2,
@@ -587,10 +581,10 @@ describe.skipIf(!LDRAW_DIR)('converting the real LDraw library', () => {
     // by less than a clip's length
     for (const file of ['30375cs0.dat', '30375cs1.dat', '30375cs2.dat', '30375cs3.dat', '30529c01.dat']) expect(`${file}: ${freeOf(file)}`).toBe(`${file}: clip clip barhole`);
     expect(joinsOf('30375cs0.dat').filter((j) => j.kind === 'clip')).toHaveLength(6);
-    // super battle droids, their arms' clips on their shoulders and their legs' on their hips: nothing is left of those bars
-    for (const file of ['41889c01.dat', '41889c02.dat']) {
-      expect(`${file}: ${freeOf(file)}`).toBe(`${file}: `);
-      expect(joinsOf(file).filter((j) => j.kind === 'clip')).toHaveLength(3);
+    // Only the hands are free. The second droid has a blaster in place of one hand.
+    for (const [file, hands] of [['41889c01.dat', 2], ['41889c02.dat', 1]] as const) {
+      expect(freeOf(file)).toBe(Array(hands).fill('clip').join(' '));
+      expect(joinsOf(file).filter((j) => j.kind === 'clip')).toHaveLength(3 + hands);
     }
     // a skeleton with its head on its neck and its legs' clips on its hips' two bars: its arms' bars are left; a motorcycle with its handlebars in its clip:
     // their two grips are left; a dragon with its wings' bars in its body's clips: too little of them is left

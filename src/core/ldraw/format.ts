@@ -63,8 +63,9 @@ export type SideStudEntry = readonly [number, number, number, number];
  * or a 2 × 4 hinge plate is seated on and its seat; ball joints, each
  * ball with the socket it snaps into: a towball, or a ball joint of a
  * towball's size, a Technic ball joint, a Bionicle's or a Constraction
- * figure's, and the larger balls of 16.5 mm, 18 mm and 19 mm; and the
- * octagonal canopy with the base it hinges on.
+ * figure's, and the larger balls of 16.5 mm, 18 mm and 19 mm. A minifigure
+ * baby's small neck, a drone's propeller and a mechanical arm's rod hole
+ * each take their own fitting.
  */
 export const CONNECTOR_KINDS = [
   'pin',
@@ -131,9 +132,14 @@ export const CONNECTOR_KINDS = [
   'socket18',
   'ball19',
   'socket19',
-  // the octagonal canopy and the base it hinges on
+  // Retain the two indices used for the octagonal canopy in version 25. It fits a pair of hinge brick bases.
   'octofinger',
   'octoholder',
+  'babyneck',
+  'babyhead',
+  'rotorhole',
+  'rotorpin',
+  'rodhole',
 ] as const;
 
 /**
@@ -234,14 +240,15 @@ export interface LDrawIndexEntry {
  * library built earlier lacks them, and counts as out of date), version
  * 25 the ball joints of other sizes, the balls held on both sides, the
  * half-pipe towball socket, the excavator bucket and the octagonal
- * canopy, and the minifigure parts that had nothing to place them by
- * (read as before; a library built earlier lacks them, and counts as out
- * of date).
+ * canopy, and the minifigure parts that had nothing to place them by.
+ * Version 26 corrects the canopy hinges and adds ball fittings, figure
+ * joints, propellers and rod holes. Earlier libraries still read but
+ * count as out of date.
  */
-export const LDRAW_INDEX_VERSION = 25;
+export const LDRAW_INDEX_VERSION = 26;
 
 /** Index formats the app reads: in a version 1 library every part fills its whole box. */
-export const READABLE_INDEX_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] as const;
+export const READABLE_INDEX_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26] as const;
 
 /** Most side studs an index entry lists: a brick with studs all round its sides has a few dozen. */
 export const MAX_SIDE_STUDS = 128;

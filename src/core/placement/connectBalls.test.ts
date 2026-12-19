@@ -36,6 +36,28 @@ const SOCKET: Vec3 = { x: 2.4, y: 0.4, z: 0.5 };
 const sockets = makeBrick({ id: 'sockets', partId: 'socket-plate' });
 
 describe('ball joints', () => {
+  it('lines up the magazine with the shooter whichever way it faces and loads one sphere in each place', () => {
+    for (const r of [0, 1, 2, 3] as const) {
+      const base = makeBrick({ id: 'shooter', partId: 'shooter', r });
+      const [hole, seat] = brickConnectors(base, lookup);
+      if (!hole || !seat) throw new Error('missing hole or seat');
+      const magazine = plug(base, 'magazine', { ...hole.at, y: 3 }, UP);
+      if (!magazine) throw new Error('missing magazine');
+      const [, next] = brickConnectors(magazine, lookup);
+      if (!next) throw new Error('missing seat');
+      expect(next.at.x).toBeCloseTo(seat.at.x);
+      expect(next.at.z).toBeCloseTo(seat.at.z);
+      expect(next.at.y).toBeCloseTo(seat.at.y + seat.length);
+      // The wall of the magazine is more than a stud from the ball's centre.
+      const wall = { ...next.at, x: next.at.x + 1.2 };
+      const loaded = plug(magazine, 'sphere', wall, UP, leaned(0), 'loaded');
+      if (!loaded) throw new Error('missing sphere');
+      expect(pluggedInto(loaded, magazine)).toBe(true);
+      expect(plug(magazine, 'sphere', wall, UP, leaned(0), 'extra', [loaded])).toBeNull();
+      expect(plug(base, 'sphere', seat.at, UP, leaned(0), 'bottom', [magazine, loaded])).not.toBeNull();
+    }
+  });
+
   it('snaps a towball into its socket middle to middle, its stem straight out of the mouth, the plates flat and in line', () => {
     const ball = plug(sockets, 'ball-plate', SOCKET, UP);
     expect(ball && box(ball)).toEqual({ x: [2.8, 4.8], y: [0, 0.4], z: [0, 1] });

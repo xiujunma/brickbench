@@ -9,9 +9,10 @@
  * A socket's centre is where a ball sits in it: the middle of a round
  * cavity; in an older towball socket, drawn as a plain bore, as deep as the
  * ball goes, touching what closes the bore; in a ring open both ways, in
- * its middle. ballJoints.verify.test.ts checks each against its part's
- * faces: a ball there meets them, goes no further in, and has a clear way
- * straight out of the mouth, the way most ways out of the socket lead.
+ * its middle. ballJoints.verify.test.ts checks those stops and the way
+ * out of each mouth against the part's faces. It checks the sweeper's
+ * prongs by their opposed holes and the shooter's magazine by the row of
+ * balls that fit together inside it.
  */
 import { TECHNIC_BALL_RADIUS, TOWBALL_RADIUS } from './balls.ts';
 import { setJoint, type FlatConnector } from './connectors.ts';
@@ -26,6 +27,7 @@ const BALL16 = 16.5 / 0.8;
 const BALL18 = 22.5;
 const BALL19 = 24;
 const ball16 = (at: V3, stem: V3): FlatConnector => setJoint('ball16', at, stem, 2 * BALL16);
+const socket16 = (at: V3, out: V3): FlatConnector => setJoint('socket16', at, out, 2 * BALL16);
 const ball18 = (at: V3, stem: V3): FlatConnector => setJoint('ball18', at, stem, 2 * BALL18);
 const ball19 = (at: V3, stem: V3): FlatConnector => setJoint('ball19', at, stem, 2 * BALL19);
 
@@ -40,6 +42,8 @@ export const BALL_SOCKETS: Readonly<Record<string, readonly FlatConnector[]>> = 
   '3183b.dat': [towSocket([0, 4, -22], [0, 0, -1])],
   '3183c.dat': [towSocket([0, 4, -18], [0, 0, -1])],
   '3613.dat': [towSocket([0, 0, -22], [0, 0, -1])],
+  // The street sweeper holds the ball between two flat prongs, centred on their opposed holes.
+  '2578a.dat': [towSocket([0, 0, 0], [0, 0, 1])],
   // a Technic steering arm's two, above and below its pivot, open to the side the suspension arms come from
   '6571.dat': [towSocket([0, -20, 0], [0, 0, 1]), towSocket([0, 20, 0], [0, 0, 1])],
   // the rings at the ends of Technic steering links, a ball pushed up into them from below: open both ways, with a stop above, with
@@ -64,6 +68,8 @@ export const BALL_SOCKETS: Readonly<Record<string, readonly FlatConnector[]>> = 
   's/89650s01.dat': [technicSocket([0, 0, 0.5], [0, 0, 1])],
   's/50898s01.dat': [technicSocket([0, 0, -19.7], [0, 0, -1])],
   's/90617s04.dat': [technicSocket([0, 0, 0.2], [0, 0, 1])],
+  // A shell clips over a beam's middle ball from the side. The beam passes through its jaws along Z in this file.
+  's/90640s03.dat': [technicSocket([0, 0, 0], [0, 0, 1])],
   '67695.dat': [technicSocket([0, 0, -20], [0, 0, -1])],
   '93571.dat': [technicSocket([0, 0, -20.1], [0, 0, -1])],
   // Constraction feet, open above
@@ -72,6 +78,14 @@ export const BALL_SOCKETS: Readonly<Record<string, readonly FlatConnector[]>> = 
   '62386.dat': [technicSocket([0, 0, 0], [0, -1, 0])],
   // a 2 × 4 plate's socket on its top, a half-pipe open upwards
   '3779.dat': [towSocket([20, -12, 0], [0, -1, 0])],
+  // The bottom sphere rests on the shooter's floor at Y = 27. With the magazine 60 up and 20 forward on its axle,
+  // three more touch in a column that bends 22.5° with the magazine. The last one stands proud of the opening.
+  '54271.dat': [socket16([0, 27 - BALL16, -70], [0, 0, -1])],
+  '53550.dat': [
+    socket16([0, 87 - 3 * BALL16, -50], [0, -1, 0]),
+    socket16([0, -16.05, -47.46], [0, -0.924, 0.383]),
+    socket16([0, -54.16, -31.68], [0, -0.924, 0.383]),
+  ],
   // an 18 mm steel ball's socket, the ball at its origin in LDraw's own assembly, its mouth away from the frame; a 19 mm ball's, the ball set 46 above the beam
   '92911.dat': [setJoint('socket18', [0, 0, 0], [0, 0, -1], 2 * BALL18)],
   // the cavity is drawn a little larger than the 19 mm ball
@@ -88,7 +102,8 @@ export const BALL_SOCKETS: Readonly<Record<string, readonly FlatConnector[]>> = 
 export const FIXED_BALLS: Readonly<Record<string, readonly FlatConnector[]>> = {
   // the ball in the middle of a Constraction limb, held in its fork
   's/90617s01.dat': [setJoint('technicball', [0, 0, 0], [0, -1, 0], 2 * TECHNIC_BALL_RADIUS)],
-  // a Technic ball with an axle hole right through it
+  // A beam's middle ball, held along Z with a pin hole through Y, and a loose ball with an axle hole right through it.
+  's/98577s02.dat': [{ ...setJoint('technicball', [0, 0, 0], [0, 0, 1], 2 * TECHNIC_BALL_RADIUS), throughBall: true }],
   '53585.dat': [setJoint('technicball', [0, 0, 0], [0, 1, 0], 2 * TECHNIC_BALL_RADIUS)],
   '54821.dat': [ball16([0, 0, 0], [0, -1, 0])],
   '99948.dat': [ball18([0, 0, 0], [0, -1, 0])],

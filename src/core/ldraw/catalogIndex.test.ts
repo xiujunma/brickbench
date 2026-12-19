@@ -174,6 +174,17 @@ describe('library index', () => {
     }
   });
 
+  it('keeps version 25 canopy numbers readable when adding the version 26 connections', () => {
+    const kinds = (version: number, numbers: number[]) => {
+      const connectors = numbers.map((k) => [k, 0, 0, 0, 1, 0, 0, 1]);
+      const [part] = parseLDrawIndex({ version, generated: '', parts: [{ ...BRICK, connectors }] }).parts;
+      if (!part) throw new Error('missing part');
+      return toPartDef(part).connectors?.map((c) => c.kind);
+    };
+    expect(kinds(25, [63, 64])).toEqual(['octofinger', 'octoholder']);
+    expect(kinds(26, [65, 66, 67, 68, 69])).toEqual(['babyneck', 'babyhead', 'rotorhole', 'rotorpin', 'rodhole']);
+  });
+
   it('reads which of a part’s connections are alike (version 15), and refuses a list that does not match them', () => {
     const beam: LDrawIndexEntry = {
       ...BRICK,

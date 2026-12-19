@@ -13,8 +13,9 @@ export function isPair(a: ConnectorKind, b: ConnectorKind, p: ConnectorKind, q: 
  * A pin into a pin hole, an axle into either kind of hole, a click hinge's
  * single finger into a fork, a minifigure's head on its neck, hips under
  * its waist, legs on the hips, arms at its shoulders and hands at its
- * wrists, a bar in a clip, a minifigure's hand or an open stud, and each
- * half of the older hinges and of the turntables with its own other half:
+ * wrists, a bar in a clip, a minifigure's hand, an open stud or a blind
+ * rod hole, and each half of the older hinges and of the turntables with
+ * its own other half:
  * among them a car roof's or a canopy's four fingers between its holder's
  * five, the two plates of a folding hinge plate, a control stick in its
  * base, and the tongue of a 1 × 8 hinge brick's one half in the yoke of the
@@ -24,7 +25,8 @@ export function isPair(a: ConnectorKind, b: ConnectorKind, p: ConnectorKind, q: 
  * the edges of another, an articulated joint's female half on its male's
  * pin, the hooks of a 2 × 2 plate with hinges round the next one's rod, and
  * a digger's bucket or a 2 × 4 hinge plate seated on a rod held in its
- * middle; and a ball in a socket of its size.
+ * middle. A ball fits a socket of its size. A small baby's head takes
+ * its own neck peg and a drone's propeller pin fits its own hole.
  */
 const PAIRS: readonly (readonly [ConnectorKind, ConnectorKind])[] = [
   ['pin', 'pinhole'],
@@ -61,6 +63,9 @@ const PAIRS: readonly (readonly [ConnectorKind, ConnectorKind])[] = [
   ['ball18', 'socket18'],
   ['ball19', 'socket19'],
   ['octofinger', 'octoholder'],
+  ['babyneck', 'babyhead'],
+  ['rotorhole', 'rotorpin'],
+  ['bar', 'rodhole'],
 ];
 
 export function mates(a: ConnectorKind, b: ConnectorKind): boolean {

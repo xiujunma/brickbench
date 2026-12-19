@@ -6,6 +6,7 @@ import { filledCells } from './cells.ts';
 import { colourFor, type ColourTable } from './colours.ts';
 import type { Flattener, FlatTriangle } from './flatten.ts';
 import { fitPart, type PartFit } from './fit.ts';
+import { normalizeName } from './library.ts';
 import { buildMesh, joinColourMeshes, type LayeredMeshData, type MeshTriangle } from './mesh.ts';
 import type { V3 } from './parse.ts';
 
@@ -189,5 +190,12 @@ export function convertPart(file: string, flattener: Flattener, colours: ColourT
   const all = bounds(part.triangles, () => true) ?? body;
   const extent = [all.min[0] + ox, all.min[1] + oy, all.min[2] + oz, all.max[0] + ox, all.max[1] + oy, all.max[2] + oz] as const;
   const alike = alikeConnectors(placed, connectors, extent);
-  return { ok: true, mesh, fit, solids: filledCells(placed, fit), sideStuds, connectors, extent, alike, triangles: part.triangles.length };
+  // The cockpit's rim studs stand on the four ledges at LDraw Y = 0. Counting their tops as a solid plate
+  // lifts the hinge supports and leaves a gap under the canopy. Keep the studs in the mesh and the bores in the index.
+  const bodyFaces = normalizeName(file) === '2618.dat' ? placed.filter((_, i) => {
+    const t = part.triangles[i];
+    return !t?.stud || Math.max(t.a[1], t.b[1], t.c[1]) > 0;
+  }) : placed;
+  const solids = filledCells(bodyFaces, fit);
+  return { ok: true, mesh, fit, solids, sideStuds, connectors, extent, alike, triangles: part.triangles.length };
 }

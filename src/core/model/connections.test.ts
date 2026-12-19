@@ -99,6 +99,17 @@ describe('connections of placed parts', () => {
     expect(turnsFreely('dollhips', 'dollwaist')).toBe(false);
   });
 
+  it('keep the small baby’s neck, propeller pins and mechanical arms’ rod holes distinct', () => {
+    for (const [a, b] of [['babyneck', 'babyhead'], ['rotorhole', 'rotorpin'], ['rodhole', 'bar']] as const) {
+      expect(mates(a, b)).toBe(true);
+      expect(mates(b, a)).toBe(true);
+      expect(turnsFreely(a, b)).toBe(true);
+    }
+    for (const [a, b] of [['babyneck', 'head'], ['babyneck', 'dollhead'], ['neck', 'babyhead'], ['dollneck', 'babyhead'], ['rotorhole', 'pin'], ['rotorhole', 'bar'], ['rodhole', 'rotorpin'], ['rodhole', 'axle']] as const) {
+      expect(mates(a, b)).toBe(false);
+    }
+  });
+
   it('are plugged together when they mate, lie on one line and overlap along it', () => {
     const beam = makeBrick({ id: 'beam', partId: 'beam' });
     const pin = plug(beam, 'pin', { x: 0.55, y: 1.2, z: 1.45 }, UP, 'pin');

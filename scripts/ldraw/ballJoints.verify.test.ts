@@ -12,7 +12,7 @@ import { BALL_SOCKETS } from './ballJoints.ts';
 import type { FlatConnector } from './connectors.ts';
 import type { FlatTriangle } from './flatten.ts';
 import { normalizeName } from './library.ts';
-import { connectionsOf, library, trianglesOf } from './libraryShapes.verify.ts';
+import { connectionsOf, joinsOf, library, reach, together, trianglesOf, wallAt, withModel } from './libraryShapes.verify.ts';
 import { parseLDraw, type V3 } from './parse.ts';
 
 const LDRAW_DIR = process.env['LDRAW_DIR'];
@@ -31,22 +31,6 @@ const minus = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const times = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-
-/** How far a ray from `from` going `way` (a unit vector) goes before it meets a face: Infinity where it meets none. */
-const reach = (from: V3, way: V3, faces: readonly FlatTriangle[]): number =>
-  faces.reduce((nearest, { a, b, c }) => {
-    const [ab, ac] = [minus(b, a), minus(c, a)];
-    const p = cross(way, ac);
-    const det = dot(ab, p);
-    if (Math.abs(det) < 1e-12) return nearest;
-    const s = minus(from, a);
-    const u = dot(s, p) / det;
-    const q = cross(s, ab);
-    const v = dot(way, q) / det;
-    const k = dot(ac, q) / det;
-    return u >= 0 && v >= 0 && u + v <= 1 && k > 1e-6 ? Math.min(nearest, k) : nearest;
-  }, Infinity);
 
 /** The point of a face nearest a point (Ericson, Real-Time Collision Detection, 5.1.5). */
 const nearestOn = (p: V3, { a, b, c }: FlatTriangle): V3 => {
@@ -116,7 +100,7 @@ const filesIn = (file: string, seen: ReadonlySet<string> = new Set()): ReadonlyS
   );
 };
 
-/** Parts with sockets, how many each has: every socket set by hand is on one of them. */
+/** Parts with round sockets, and how many each has. Open fittings are checked against their own shapes below. */
 const WITH_SOCKETS: Readonly<Record<string, number>> = {
   // towball sockets, and Joint-8 ones: friction and square, on a blaster, bores in plates, an arm piece, a steering arm, a locking
   // hinge, and the rings of steering links
@@ -179,6 +163,90 @@ describe.skipIf(!LDRAW_DIR)('ball joints in the LDraw library', () => {
     for (const file of ['58176.dat', '4844b.dat']) expect(`${file} ${listed(file, BALLS).length}`).toBe(`${file} 0`);
   });
 
+  it('finds the beam’s faceted ball once, between its supports and round the middle of its three pin holes', () => {
+    const file = '98577.dat';
+    expect(listed(file, BALLS)).toEqual(['technicball 0,0,0 0,0,1']);
+    expect(listed(file, ['pinhole'])).toEqual(['pinhole 0,0,-20 0,1,0', 'pinhole 0,0,0 0,1,0', 'pinhole 0,0,20 0,1,0']);
+    const ball = connectionsOf(file).find((c) => c.kind === 'technicball');
+    if (!ball) throw new Error('missing beam ball');
+    const points = trianglesOf(file).flatMap((t) => [t.a, t.b, t.c]);
+    const onBall = points.filter((p) => Math.abs(Math.hypot(...minus(p, ball.at)) - ball.length / 2) < 0.1);
+    expect(new Set(onBall.map(shown)).size).toBeGreaterThan(80);
+    expect(Math.max(...points.map(([x]) => x))).toBeCloseTo(ball.length / 2, 2);
+    // The other beams turn the same subfile both ways.
+    for (const other of ['98590.dat', '24010.dat', '24190.dat']) {
+      expect(listed(other, BALLS).filter((entry) => entry.startsWith('technicball 0,40,0 '))).toEqual(['technicball 0,40,0 0,1,0']);
+    }
+  });
+
+  it('fits a shell over the beam with both ends of the beam clear of its jaws', () => {
+    // The socket clips on from the side. Both supports pass between its jaws, along the shell's Y.
+    for (const file of ['90636.dat', '90638.dat', '90639.dat', '90640.dat', '90641.dat', '90650.dat', '90652.dat']) {
+      expect(listed(file, SOCKETS)).toEqual(['technicsocket 0,0,0 0,1,0']);
+    }
+    // The shoulder and breastplate use the same socket twice, one mirrored.
+    for (const [file, x] of [['90649.dat', 40], ['98604.dat', 80]] as const) {
+      expect(listed(file, SOCKETS)).toEqual([`technicsocket -${x},0,0 1,0,0`, `technicsocket ${x},0,0 -1,0,0`]);
+    }
+    const shell = '90641.dat';
+    const socket = connectionsOf(shell).find((c) => c.kind === 'technicsocket');
+    if (!socket) throw new Error('missing shell socket');
+    const { gap, deeper, mouthOpen } = seated(shell, socket);
+    expect(gap).toBeGreaterThan(-0.75);
+    expect(gap).toBeLessThan(0);
+    expect(deeper).toBeGreaterThan(0.1);
+    expect(mouthOpen).toBe(true);
+    expect(reach(socket.at, times(socket.axis, -1), trianglesOf(shell))).toBe(Infinity);
+    const assembly = withModel('beam.ldr', '1 16 0 0 0 1 0 0 0 0 1 0 -1 0 98577.dat\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 90641.dat');
+    expect(together(joinsOf('beam.ldr', assembly), 'technicball', 'technicsocket', true)).toBe(1);
+  });
+
+  it('centres a towball between the street sweeper’s two pierced prongs and against the back stop', () => {
+    const file = '2578a.dat';
+    expect(listed(file, SOCKETS)).toEqual(['towsocket 0,0,0 0,0,1']);
+    const socket = connectionsOf(file).find((c) => c.kind === 'towsocket');
+    if (!socket) throw new Error('missing brush holder socket');
+    // The rigid mesh shows the prongs at rest, 12 LDU apart. Their holes face each other across the gap.
+    const holes: FlatConnector = { ...socket, axis: [0, 1, 0] };
+    for (const side of [-1, 1]) {
+      expect([5, 7, 9, 11, 13].map((s) => wallAt(file, holes, side * s, 3).inwards)).toEqual([0, 1, 1, 1, 0]);
+    }
+    expect(reach(socket.at, times(socket.axis, -1), trianglesOf(file))).toBe(socket.length / 2);
+    expect(reach(socket.at, socket.axis, trianglesOf(file))).toBe(Infinity);
+    expect(listed('2578b.dat', SOCKETS)).toEqual([]);
+  });
+
+  it('fits four 16.5 mm balls against the floor of the shooter and up the bend of its magazine', () => {
+    const [ball] = connectionsOf('54821.dat').filter((c) => c.kind === 'ball16');
+    const shooter = '54271.dat';
+    const magazine = '53550.dat';
+    const sockets = (file: string) => connectionsOf(file).filter((c) => c.kind === 'socket16');
+    const bottom = sockets(shooter);
+    const above = sockets(magazine).sort((a, b) => b.at[1] - a.at[1]);
+    expect(bottom).toHaveLength(1);
+    expect(above).toHaveLength(3);
+    const [first] = bottom;
+    if (!ball || !first) throw new Error('missing ball or shooter socket');
+    const radius = ball.length / 2;
+    expect(first.length).toBe(ball.length);
+    expect(reach(first.at, [0, 1, 0], trianglesOf(shooter))).toBeCloseTo(radius, 3);
+    expect(reach(first.at, first.axis, trianglesOf(shooter))).toBe(Infinity);
+    // The magazine's axle goes from Y = 30 to 50, down the shooter's hole at Z = -20 from Y = -30.
+    const offset: V3 = [0, -60, -20];
+    const centres = [first.at, ...above.map((c) => plus(c.at, offset))];
+    for (const [i, at] of centres.entries()) {
+      const gap = Math.min(gapAt(at, radius, trianglesOf(shooter)), gapAt(minus(at, offset), radius, trianglesOf(magazine)));
+      expect(gap).toBeGreaterThanOrEqual(-0.01);
+      expect(gap).toBeLessThan(0.5);
+      const previous = centres[i - 1];
+      if (previous) expect(Math.hypot(...minus(at, previous))).toBeCloseTo(2 * radius, 2);
+    }
+    for (const socket of above) {
+      expect(socket.length).toBe(2 * radius);
+      expect(reach(socket.at, socket.axis, trianglesOf(magazine))).toBeGreaterThan(2 * radius);
+    }
+  });
+
   it('sets each socket where a ball sits in its part, facing out of its mouth', () => {
     for (const [file, count] of Object.entries(WITH_SOCKETS)) {
       const sockets = connectionsOf(file).filter((c) => SOCKETS.includes(c.kind));
@@ -196,7 +264,8 @@ describe.skipIf(!LDRAW_DIR)('ball joints in the LDraw library', () => {
         expect(`${where} ${outOfMouth > 0.7 || (outOfMouth > -0.5 && alongLine > 0.7)}`).toBe(`${where} true`);
       }
     }
-    const drawn = new Set(Object.keys(WITH_SOCKETS).flatMap((file) => [...filesIn(file)]));
+    const checked = [...Object.keys(WITH_SOCKETS), '90641.dat', '2578a.dat', '54271.dat', '53550.dat'];
+    const drawn = new Set(checked.flatMap((file) => [...filesIn(file)]));
     for (const file of Object.keys(BALL_SOCKETS)) expect(`${file} ${drawn.has(file)}`).toBe(`${file} true`);
   });
 });

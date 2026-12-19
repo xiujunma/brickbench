@@ -1,7 +1,25 @@
 import { expect, test } from './fixtures';
-import { chooseLibraryPart, counts, freshEditor, savedBricks, spotsAround, viewportCentre } from './helpers';
+import { chooseLibraryPart, counts, freshEditor, plugNear, savedBricks, spotsAround, viewportCentre } from './helpers';
 
 test.describe('Ball joints', () => {
+  test('loads a 16.5 mm sphere between the arms of the Bionicle shooter', async ({ page }) => {
+    test.slow();
+    await freshEditor(page);
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await chooseLibraryPart(page, '54271');
+    const centre = await viewportCentre(page);
+    await page.mouse.click(centre.x, centre.y);
+    await expect(counts(page)).toHaveText('1 brick');
+
+    await chooseLibraryPart(page, '54821');
+    expect(await plugNear(page, centre, /Y\s*1\.[56]/, 1)).not.toBeNull();
+    const [shooter, sphere] = await savedBricks(page, 2);
+    expect(sphere?.partId).toBe('ldraw:54821');
+    expect((sphere?.x ?? NaN) - (shooter?.x ?? NaN)).toBeCloseTo(2, 4);
+    expect(sphere?.y).toBeCloseTo(1.578, 3);
+    expect(sphere?.m?.[7]).toBeCloseTo(1, 6);
+  });
+
   test('snaps a towball into its socket; T leans it 15° at a time, ⇧T the other way, and Y to the side', async ({ page }) => {
     // starts the editor and searches the library twice
     test.slow();

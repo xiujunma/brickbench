@@ -331,6 +331,11 @@ export const HINGE_BASE = part('hinge-base', 2, 1, 3, [{ kind: 'hingebase', at: 
 export const HINGE_TOP = part('hinge-top', 2, 1, 2, [{ kind: 'hingetop', at: { x: 0, y: 0.3, z: 0 }, axis: X, length: 2 }]);
 /** A 2 × 2 top for the same base, as LDraw 6134: its pivot under one of its two rows of studs, the other row reaching a stud to the side. */
 export const HINGE_TOP_2X2 = part('hinge-top-2x2', 2, 2, 2, [{ kind: 'hingetop', at: { x: 0, y: 0.3, z: 0.5 }, axis: X, length: 2 }]);
+/** The octagonal canopy's two hinge tops, as LDraw 2598. */
+const CANOPY = part('canopy', 10, 10, 12, [
+  { kind: 'hingetop', at: { x: -1, y: 0.7, z: -4.5 }, axis: X, length: 2 },
+  { kind: 'hingetop', at: { x: 1, y: 0.7, z: -4.5 }, axis: X, length: 2 },
+]);
 
 /** A 2 × 2 turntable's base and top, as LDraw 3680 and 3679: they turn about the upright through their middle. */
 export const TURN_BASE = part('turn-base', 2, 2, 1, [{ kind: 'turnbase', at: { x: 0, y: 0.1, z: 0 }, axis: { x: 0, y: -1, z: 0 }, length: 0.2 }]);
@@ -494,8 +499,22 @@ export const SOCKET_PLATE = part('socket-plate', 2, 1, 1, [{ kind: 'towsocket', 
 /** A Technic ball joint's socket, open upwards, in a 1 × 1 block: a towball is too small for it. */
 export const TECHNIC_SOCKET = part('technic-socket', 1, 1, 3, [{ kind: 'technicsocket', at: { x: 0, y: 0.8, z: 0 }, axis: Y, length: 1.281 }]);
 
+/** A shooter and the bottom of a magazine. The spheres touch 2.5 studs in front of the axle. */
+const SHOOTER = part('shooter', 6, 5, 9, [
+  { kind: 'axlehole', at: { x: 0, y: 2.5, z: -1.1 }, axis: Y, length: 1 },
+  { kind: 'socket16', at: { x: 0, y: 1.5, z: 1.4 }, axis: Z, length: 2.0625 },
+]);
+const MAGAZINE = part('magazine', 3, 5, 16, [
+  { kind: 'axle', at: { x: 0, y: 0.5, z: -1.5 }, axis: Y, length: 1 },
+  { kind: 'socket16', at: { x: 0, y: 1.5625, z: 1 }, axis: Y, length: 2.0625 },
+]);
+const SPHERE = part('sphere', 2, 2, 5, [{ kind: 'ball16', at: { x: 0, y: 1, z: 0 }, axis: Y, length: 2.0625 }]);
+
 /** A 1 × 1 round brick with an open stud, as LDraw 3062b: a bar-sized hole down its stud. */
 export const ROUND_BRICK = part('round-brick', 1, 1, 3, [{ kind: 'barhole', at: { x: 0, y: 1.3, z: 0 }, axis: Y, length: 0.2 }]);
+
+/** A blind hole like the one in the mechanical arm 22392, open at the top. */
+const ROD_HOLE = part('rod-hole', 1, 1, 2, [{ kind: 'rodhole', at: { x: 0, y: 0.5, z: 0 }, axis: Y, length: 0.6 }]);
 
 /** A bracket with two open studs on its front, as the library build gives the row of them on LDraw 7674: the holes down them lie a fifth of a stud out of its cells. */
 export const STUDDED_BRACKET = part('studded-bracket', 2, 1, 3, [
@@ -574,6 +593,7 @@ const TECHNIC = new Map(
     ARM_LEFT,
     HAND,
     BAR,
+    ROD_HOLE,
     TWIN_BAR,
     LEANING_HOLES,
     CLIP_PLATE,
@@ -593,6 +613,7 @@ const TECHNIC = new Map(
     HINGE_BASE,
     HINGE_TOP,
     HINGE_TOP_2X2,
+    CANOPY,
     TURN_BASE,
     TURN_TOP,
     TURN_BASE_4,
@@ -624,6 +645,9 @@ const TECHNIC = new Map(
     BALL_PLATE,
     SOCKET_PLATE,
     TECHNIC_SOCKET,
+    SHOOTER,
+    MAGAZINE,
+    SPHERE,
   ].map((p) => [p.id, p]),
 );
 
