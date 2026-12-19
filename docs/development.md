@@ -55,7 +55,13 @@ How the tests run there:
 - Signing the installers needs an Apple Developer ID and a Windows code-signing certificate; until then the macOS app is signed ad hoc.
 - Pushing a version tag (`v*`) builds the installers on each system in CI (`.github/workflows/desktop.yml`) and keeps them as artifacts, from which a release takes them.
 
-How it works:
+### Desktop updates
+
+The packaged Windows installer and Linux AppImage use `electron-updater`, bundled into the Electron main process. `electron/updateCheck.ts` checks the latest public GitHub release. `electron/updates.ts` accepts an installer for that same stable version and platform and waits for confirmation before restarting. Development builds, unpacked Linux builds and the ad-hoc Mac build keep the GitHub download link. Mac updates will need Developer ID signing, a ZIP target and a published `latest-mac.yml` feed.
+
+Keep the asset names in `electron-builder.yml` and `electron/updateAssets.ts` in sync. The desktop workflow keeps `latest.yml` and the NSIS blockmap with the Windows installer, and `latest-linux.yml` with the AppImage, which has an embedded blockmap. The release workflow checks the feeds against the tag, filenames and installer SHA-512 hashes before publishing. Renaming installers after packaging breaks the feeds. Run `bun scripts/checkUpdate.ts vX.Y.Z` with both sets of assets in `release/` to check them locally.
+
+### How the desktop app works
 
 - Electron shows the built web app from a scheme of its own, `brickbench://app`, which serves only the app's own files (a `file://` page couldn't load the parts library).
 - The page runs sandboxed, with no access to Node or your files; a small preload script passes it menu commands and the files you open. Links to websites open in your browser, and the page can't navigate anywhere else.

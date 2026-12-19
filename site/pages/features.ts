@@ -208,7 +208,7 @@ function notDoneYet(context: SiteContext): Html {
     <ul class="ticks">
       <li><strong>Some ways round.</strong> Where two ways of plugging a part in look the same, BrickBench doesn’t yet tell them apart, and a pasted group tips only on a ball joint.</li>
       ${APP_HAS_ACCOUNTS ? '' : html`<li><strong>Accounts.</strong> ${host} has no accounts or gallery yet, and the desktop app shares models by file.</li>`}
-      <li><strong>Updating itself.</strong> The desktop app tells you when a new version is out, but doesn’t install it: download it from the <a href="/download/">download page</a>.</li>
+      <li><strong>Automatic updates on Mac.</strong> The Mac app tells you when a new version is out. Get the installer from the <a href="/download/">download page</a>.</li>
       ${INSTALLERS_SIGNED ? '' : html`<li><strong>Signed installers.</strong> Until they are (<a href="${SIGNING_ISSUE_URL}">issue 13</a>), your system asks before it opens the desktop app the first time.</li>`}
     </ul>
   </div>

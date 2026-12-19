@@ -31,11 +31,16 @@ jobs:
           - name: Windows
             os: windows-latest
             flags: --win --x64
-            files: release/*.exe
+            files: |
+              release/*.exe
+              release/*.exe.blockmap
+              release/latest.yml
           - name: Linux
             os: ubuntu-latest
             flags: --linux --x64
-            files: release/*.AppImage
+            files: |
+              release/*.AppImage
+              release/latest-linux.yml
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

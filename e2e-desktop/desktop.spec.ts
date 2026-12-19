@@ -279,6 +279,37 @@ test('carries out commands from the app menu', async () => {
   await page.keyboard.press('Escape');
 });
 
+test('Help checks for updates even when the start-up check is disabled', async () => {
+  const answer = await app.evaluate(async ({ Menu, app, dialog, net }) => {
+    const item = Menu.getApplicationMenu()?.getMenuItemById('check-for-updates');
+    if (!item) throw new Error('No update menu item');
+    const fetch = net.fetch;
+    const show = dialog.showMessageBox;
+    const version = app.getVersion();
+    let request = '';
+    try {
+      net.fetch = async (url) => {
+        request = String(url);
+        return Response.json({ tag_name: 'v' + version, html_url: 'https://github.com/xiujunma/brickbench/releases/tag/v' + version });
+      };
+      const message = await new Promise<string>((resolve) => {
+        dialog.showMessageBox = async (...args: [Electron.MessageBoxOptions] | [Electron.BaseWindow, Electron.MessageBoxOptions]) => {
+          const options = args.length === 2 ? args[1] : args[0];
+          resolve(options.message);
+          return { response: 0, checkboxChecked: false };
+        };
+        item.click();
+      });
+      return { request, message };
+    } finally {
+      net.fetch = fetch;
+      dialog.showMessageBox = show;
+    }
+  });
+  expect(answer.request).toBe('https://api.github.com/repos/xiujunma/brickbench/releases/latest');
+  expect(answer.message).toBe('BrickBench is up to date.');
+});
+
 test('says where a saved model went, as the Save dialog chose', async () => {
   const saves = join(folder, 'saves');
   await mkdir(saves);

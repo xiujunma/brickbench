@@ -10,8 +10,8 @@ import { AGENT_DESTINATIONS } from './shared';
  * site/lib/build.test.ts fails when the words change, until both move together.
  */
 export const PRIVACY_CHANGED = {
-  date: '2026-12-07',
-  fingerprint: '364148d266968ea754ac6b5bb4d3370948746cb304d99bdfb8c7009de031c90f',
+  date: '2026-12-19',
+  fingerprint: '050f2b606f23b40ef2ab526668a1119de0b30760f61c968e20978fe1d5cc7c79',
 } as const;
 
 /** The cookie Google Analytics keeps a visit in: `_ga_` and the measurement ID without its "G-" (Google's "_ga_<container-id>"). */
@@ -47,7 +47,7 @@ function body(context: SiteContext): Html {
     <h2 id="app">The app</h2>
     ${appStorage(context)}
     <p>BrickBench downloads only its own files, such as the parts you use, with no tracking or adverts; the server logs those requests as it does the website’s. A share link carries the model after its <code>#</code>, which browsers never send to the site.</p>
-    <p>The desktop app asks GitHub for BrickBench’s latest release when it starts, and when you choose <strong>Help › Check for Updates…</strong>, so it can say when a newer version is out. GitHub sees that request as it would a visit to the project’s page; nothing you have built is sent.</p>
+    <p>The desktop app asks GitHub for BrickBench’s latest release when it starts, and when you choose <strong>Help › Check for Updates…</strong>, so it can say when a newer version is out. Versions that support automatic updates on Windows and Linux also download the update from GitHub. GitHub sees these requests as it would a visit to the project’s page. Nothing you have built is sent.</p>
 
     <h2 id="agents">AI agents</h2>
     <p>If you connect an AI agent in the desktop app, what you ask it and the model it works on go to whoever runs the agent, under your own account or API key: ${AGENT_DESTINATIONS} The AI agents page says <a href="/agents/#privacy">what an agent can and can’t do in BrickBench</a>.</p>

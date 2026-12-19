@@ -46,7 +46,14 @@ jobs:
           fi
           echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
 
-      - name: Collect the installers
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Collect the installers and update feeds
         uses: actions/download-artifact@v8
         with:
           pattern: BrickBench-*
@@ -55,15 +62,10 @@ jobs:
           run-id: ${{ steps.build.outputs.run-id }}
           github-token: ${{ github.token }}
 
-      - name: Name the installers as the earlier releases did
-        working-directory: release
+      - name: Verify update feeds against the tag and installers
         env:
           TAG: ${{ inputs.tag }}
-        run: |
-          version="${TAG#v}"
-          mv "BrickBench-$version.dmg" "BrickBench-$version-x64.dmg"
-          mv "BrickBench-$version.AppImage" "BrickBench-$version-x86_64.AppImage"
-          mv "BrickBench Setup $version.exe" "BrickBench-Setup-$version.exe"
+        run: bun scripts/checkUpdate.ts "$TAG"
 
       - name: Write the checksums
         working-directory: release

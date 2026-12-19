@@ -1,8 +1,7 @@
 /**
  * Whether a newer BrickBench has been released: the desktop app asks GitHub
- * for the project's latest release, says so when it is newer, and sends
- * people to its page to download. Nothing here imports Electron, so the
- * rules are plain to test.
+ * for the project's latest release. The main process uses its version
+ * to check the update feed and its page as a fallback (updates.ts).
  */
 
 /** A BrickBench release: the version it is, and the page that downloads it. */

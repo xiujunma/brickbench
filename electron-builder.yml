@@ -1,6 +1,13 @@
 # Packages BrickBench as a desktop app: `bun run desktop:dist` (see scripts/desktop.ts).
 appId: app.brickbench.desktop
 productName: BrickBench
+# Generate app-update.yml and the release feeds even with --publish never.
+# The release workflow uploads these names verbatim, including the architecture.
+publish:
+  provider: github
+  owner: xiujunma
+  repo: brickbench
+artifactName: '${productName}-${version}-${arch}.${ext}'
 copyright: BrickBench. LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this software.
 
 directories:
@@ -58,6 +65,7 @@ win:
   target: nsis
 
 nsis:
+  artifactName: '${productName}-Setup-${version}.${ext}'
   oneClick: false
   allowToChangeInstallationDirectory: true
 

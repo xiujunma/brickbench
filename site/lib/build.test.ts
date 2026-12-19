@@ -519,7 +519,7 @@ describe('the download page', () => {
     }
     expect(home).toContain('What’s new in 0.2.0');
     // how to check a download, with a command for each system that has an installer, what each system needs,
-    // and that the app says when there is a new version but doesn't install it
+    // how the app updates, including the manual route for older builds
     expect(page).toContain('href="https://github.com/x/y/releases/download/v0.2.0/SHA256SUMS.txt"');
     expect(page).toContain('<code class="command">shasum -a 256 &quot;$HOME/Downloads/BrickBench-0.2.0-arm64.dmg&quot;</code>');
     expect(page).toContain('<code class="command">Get-FileHash &quot;$HOME\\Downloads\\BrickBench Setup 0.2.0.exe&quot;</code>');
@@ -527,7 +527,8 @@ describe('the download page', () => {
     expect(page).toContain('macOS 13');
     expect(page).toContain('about 650 MB');
     expect(page).toContain('WebGL 2');
-    expect(page).toContain('tells you when a new version is out');
+    expect(page).toContain('Restart and install');
+    expect(page).toContain('On Mac and in older versions');
     expect(page).toContain('The newest version is listed here, and every version in');
     expect(page).toContain(`<a href="${RELEASES_URL}">`);
   });
@@ -569,7 +570,7 @@ describe('the features page', () => {
     expect(page).toContain('3,145 sets from 2018 on');
     expect(page).toContain('<h2 id="not-done-yet-heading">Not done yet.</h2>');
     expect(page).toContain(`href="${REPO_URL}#not-done-yet"`);
-    expect(page).toContain('<strong>Updating itself.</strong> The desktop app tells you when a new version is out');
+    expect(page).toContain('<strong>Automatic updates on Mac.</strong> The Mac app tells you when a new version is out');
     expect(page.includes('issue 13')).toBe(!INSTALLERS_SIGNED);
   });
 

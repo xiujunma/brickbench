@@ -89,7 +89,7 @@ function checkDownload(downloads: Downloads): Html {
     </div>`;
 }
 
-/** What each system needs, and how a new version arrives while the app can't update itself. */
+/** What each system needs and how to install a new version. */
 function requirements(): Html {
   return html`<div class="install-note">
       <h3>What it needs</h3>
@@ -97,10 +97,10 @@ function requirements(): Html {
         <li><strong>macOS:</strong> ${OLDEST_MACOS} or later, on Apple silicon or an Intel processor.</li>
         <li><strong>Windows:</strong> Windows 10 or 11, 64-bit.</li>
         <li><strong>Linux:</strong> 64-bit Linux, with FUSE 2 for the AppImage.</li>
-        <li><strong>Disk space:</strong> about 650 MB once installed, and room for the installer while you install. On Linux the AppImage is the app, so it needs only its own size.</li>
+        <li><strong>Disk space:</strong> about 650 MB once installed, and room for the installer while you install. On Linux, leave room for the new AppImage while it downloads.</li>
         <li><strong>Graphics:</strong> graphics that can draw WebGL 2. Without graphics acceleration BrickBench still runs, but skips shadows and draws in less detail.</li>
       </ul>
-      <p>The desktop app tells you when a new version is out and offers its page on GitHub, but doesn’t install it itself yet. The newest version is listed here, and every version in <a href="${RELEASES_URL}">BrickBench’s releases on GitHub</a>: download it and install it the same way.</p>
+      <p>Choose <strong>Help › Check for Updates…</strong> in the desktop app. On Windows and Linux, versions with automatic updates download the new version in the background. Save your work before choosing <strong>Restart and install</strong>. On Mac and in older versions, follow the link to download the installer. The newest version is listed here, and every version in <a href="${RELEASES_URL}">BrickBench’s releases on GitHub</a>: download it and install it the same way.</p>
     </div>`;
 }
 
