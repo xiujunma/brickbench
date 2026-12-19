@@ -50,13 +50,15 @@ export function unit(v: Vec3): Vec3 {
   return { x: v.x / size, y: v.y / size, z: v.z / size };
 }
 
-export function isHole(connector: { readonly kind: string }): boolean {
-  return connector.kind === 'pinhole' || connector.kind === 'axlehole' || connector.kind === 'barhole';
+function isHole(connector: WorldConnector): boolean {
+  return connector.kind === 'pinhole' || connector.kind === 'axlehole' || connector.kind === 'barhole' || connector.kind === 'rodhole';
 }
 
 /** How near the cursor must be to a connection to plug into it (see MOUTH_REACH). */
 export function reachOf(socket: WorldConnector): number {
   if (isHole(socket)) return MOUTH_REACH;
+  // Aim at the wall of the magazine. Its hollow middle is more than a stud from either outer face.
+  if (socket.kind === 'socket16') return socket.length / 2 + REACH;
   return isRound(socket.kind) || FINGERED.includes(socket.kind) || socket.kind === 'clip' ? REACH : JOINT_REACH;
 }
 
@@ -66,7 +68,7 @@ export function reachOf(socket: WorldConnector): number {
  * the one nearer the cursor.
  */
 export function mouthOf(socket: WorldConnector, point: Vec3): 1 | -1 {
-  if (socket.kind === 'barhole') return 1;
+  if (socket.kind === 'barhole' || socket.kind === 'rodhole') return 1;
   return dot(minus(point, socket.at), socket.axis) < 0 ? -1 : 1;
 }
 
@@ -126,20 +128,26 @@ function isSlimAbout(bar: Connector, shape: Shape): boolean {
 }
 
 /**
- * The ends of a part's bar that go down an open stud, each as the way the
- * bar's own axis then points: +1 out of the stud (its near end went in), -1
+ * The ends of a part's bar that go into a rod hole, each as the way the
+ * bar's own axis then points: +1 out of the hole (its near end went in), -1
  * into it (its far end did). An end goes in when it is free, the part
  * reaching no further that way, so the rest of the part stands out of the
- * stud; and a bar that stands upright in its part goes in by its bottom
+ * hole. In an open stud a bar that stands upright goes in by its bottom
  * only, so an antenna stacks on its base rather than standing on its head.
  */
-function barEnds(bar: Connector, shape: Shape): (1 | -1)[] {
-  if (!isSlimAbout(bar, shape)) return [];
-  const upright = Math.abs(bar.axis.y) > 0.999;
+function barEnds(bar: Connector, shape: Shape, stud: boolean): (1 | -1)[] {
+  if (stud && !isSlimAbout(bar, shape)) return [];
+  const upright = stud && Math.abs(bar.axis.y) > 0.999;
   // the far end (where the axis points) is the top of an upright bar whose axis points up, the near end of one whose axis points down
   const isTop = (way: 1 | -1): boolean => upright && way * bar.axis.y > 0;
   const goesIn = (way: 1 | -1): boolean => isFreeEnd(bar, shape, way) && !isTop(way);
   return [...(goesIn(-1) ? [1 as const] : []), ...(goesIn(1) ? [-1 as const] : [])];
+}
+
+/** Which way a blind rod hole goes onto a bar. Its mouth faces back along the bar from the nearer free end. */
+export function rodHoleWay(bar: Connector, shape: Shape, side: 1 | -1): 1 | -1 | undefined {
+  const ends = barEnds(bar, shape, false);
+  return ends.length === 2 ? (side === 1 ? -1 : 1) : ends[0];
 }
 
 /** Whether a bar's end is free: its far end (`way` 1, where its axis points) or its near one, the part reaching no further that way than the bar does. */
@@ -175,7 +183,8 @@ export function sticksOut(bar: Connector, shape: Shape): boolean {
  */
 export function plugsInto(plug: Connector, socket: WorldConnector, shape: Shape): boolean {
   if (!mates(plug.kind, socket.kind) || plug.kind === 'barhole') return false;
-  return socket.kind !== 'barhole' || barEnds(plug, shape).length > 0;
+  if (socket.kind === 'barhole' || socket.kind === 'rodhole') return barEnds(plug, shape, socket.kind === 'barhole').length > 0;
+  return true;
 }
 
 /** How much of a pin a hole must go onto, or of a hole an axle into, to hold (GRIP): a stud, or all of the shorter of the two. */
@@ -252,6 +261,7 @@ export function seatIn(plug: Connector, socket: WorldConnector, side: 1 | -1, ta
   const stop = stopIn(socket, side, taken);
   const room = half - stop;
   if (room < grip - playOf(grip)) return null;
+  // A short bar can only go in until its support meets the mouth of a blind hole.
   const depth = through ? room : Math.min(grip, room);
   // where its end in the hole is, from the hole's middle: as far as it goes reckoned as ever, so that no part's place moves by a rounding
   const end = depth === room ? stop : half - depth;
@@ -295,7 +305,7 @@ export function placeOn(plug: Connector, socket: WorldConnector, hit: Hit, taken
       // in at the mouth under the cursor, as far as it goes: to its collar
       return clear(side * (half - reach)) ? at(side * half, -side * reach) : null;
     }
-    // a bar down an open stud as far as it goes; an axle a stud in, by a free end of it (fitsOf seats it for each way it is turned)
+    // A bar goes as far as its support lets it. An axle starts a stud in, by a free end.
     return seatIn(plug, socket, side, taken, socket.kind === 'barhole');
   }
   if (socket.kind === 'pin') {
@@ -306,6 +316,11 @@ export function placeOn(plug: Connector, socket: WorldConnector, hit: Hit, taken
       from = Math.max(from, stretch.to);
     }
     return half - from >= enough ? at(from, reach) : null;
+  }
+  if (plug.kind === 'rodhole') {
+    // The bar stops at the blind end, or its part meets the mouth first on a shorter bar.
+    const middle = -way * Math.abs(half - reach);
+    return clear(middle) ? along(socket.at, socket.axis, middle) : null;
   }
   if (socket.kind === 'axle' || socket.kind === 'bar') {
     // along the axle or bar to where the cursor is, in half studs from its end, and off its ends as far as `off` lets it; clear of what is on it, at the
@@ -361,8 +376,8 @@ export function endsFor(plug: Connector, socket: WorldConnector, hit: Hit, shape
   const flip = (v: Vec3): Vec3 => ({ x: -v.x, y: -v.y, z: -v.z });
   if (isBallJoint(socket.kind)) return [socket.axis];
   if (plug.kind === 'pin' && isHole(socket)) return [mouthOf(socket, hit.point) < 0 ? socket.axis : flip(socket.axis)];
-  // an open stud's axis points out of it
-  if (socket.kind === 'barhole') return barEnds(plug, shape).map((way) => (way > 0 ? socket.axis : flip(socket.axis)));
-  if (socket.kind === 'hip') return [asTarget > 0 ? socket.axis : flip(socket.axis)];
+  // An open stud or rod hole points out of its mouth.
+  if (socket.kind === 'barhole' || socket.kind === 'rodhole') return barEnds(plug, shape, socket.kind === 'barhole').map((way) => (way > 0 ? socket.axis : flip(socket.axis)));
+  if (socket.kind === 'hip' || plug.kind === 'rodhole') return [asTarget > 0 ? socket.axis : flip(socket.axis)];
   return [socket.axis, flip(socket.axis)];
 }

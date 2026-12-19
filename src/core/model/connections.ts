@@ -19,7 +19,7 @@ export interface WorldConnector {
 }
 
 /** Connections lie on one line to within this, in world units (half an LDraw unit, as files round them). */
-const ON_LINE = 0.025;
+export const JOINT_TOLERANCE = 0.025;
 /** ... and run along it to within about 2.5°. */
 const PARALLEL = 0.999;
 
@@ -59,7 +59,7 @@ export function turnsFreely(a: ConnectorKind, b: ConnectorKind): boolean {
 
 /** Round connections, whose own turn about their axis means nothing to what plugs into them. */
 export function isRound(kind: ConnectorKind): boolean {
-  return ['pin', 'pinhole', 'axle', 'axlehole', 'bar', 'barhole'].includes(kind);
+  return ['pin', 'pinhole', 'axle', 'axlehole', 'bar', 'barhole', 'rodhole'].includes(kind);
 }
 
 /** How far a point lies from a connection's line. */
@@ -71,7 +71,7 @@ function offLine(point: Vec3, connector: WorldConnector): number {
 
 /** Whether two connections lie on one line. */
 export function onOneLine(a: WorldConnector, b: WorldConnector): boolean {
-  return Math.abs(dot(a.axis, b.axis)) >= PARALLEL && offLine(b.at, a) <= ON_LINE;
+  return Math.abs(dot(a.axis, b.axis)) >= PARALLEL && offLine(b.at, a) <= JOINT_TOLERANCE;
 }
 
 /**
@@ -97,10 +97,10 @@ export function isBallJoint(kind: ConnectorKind): boolean {
  */
 export function engaged(a: WorldConnector, b: WorldConnector): boolean {
   if (!mates(a.kind, b.kind)) return false;
-  if (isBallJoint(a.kind)) return Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y, a.at.z - b.at.z) <= ON_LINE;
+  if (isBallJoint(a.kind)) return Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y, a.at.z - b.at.z) <= JOINT_TOLERANCE;
   if (!onOneLine(a, b)) return false;
   const s = dot(minus(b.at, a.at), a.axis);
-  return Math.min(a.length / 2, s + b.length / 2) - Math.max(-a.length / 2, s - b.length / 2) > ON_LINE;
+  return Math.min(a.length / 2, s + b.length / 2) - Math.max(-a.length / 2, s - b.length / 2) > JOINT_TOLERANCE;
 }
 
 /** Whether two placed parts are plugged together: a connection of one in a connection of the other. */

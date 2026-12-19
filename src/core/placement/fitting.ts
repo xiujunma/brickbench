@@ -7,7 +7,7 @@
  * build area.
  */
 import { GRID_LIMIT, MAX_LAYER, PLATE_HEIGHT } from '../grid';
-import { along, brickConnectors, dot, engaged, FINGERED, hasRoom, onOneLine, placeConnector, stretchOn, type Stretch, type WorldConnector } from '../model/connections';
+import { along, brickConnectors, dot, engaged, FINGERED, hasRoom, mates, onOneLine, placeConnector, stretchOn, type Stretch, type WorldConnector } from '../model/connections';
 import { brickCellBox, brickOrigin, brickTurn } from '../model/geometry';
 import type { Brick } from '../model/types';
 import { rotateBy } from '../orientation';
@@ -15,7 +15,7 @@ import { isOutOfBounds } from '../model/spatial';
 import type { Connector, PartLookup } from '../parts/types';
 import { endsOf, isGroup, movedSpan, placedPart, placeOf, spanInFrame, spanOf, touching, unionOf, type Holding, type Motion, type Span } from './holding';
 import type { PayloadBrick } from './payload';
-import { isHole, minus, shapeOf } from './seating';
+import { length, minus, shapeOf } from './seating';
 
 /** The stretches of one of the target's connections that parts already plugged into it take. */
 export type TakenOf = (socket: WorldConnector) => readonly Stretch[];
@@ -107,6 +107,29 @@ export function onOneHinge(seated: readonly Seat[]): boolean {
   return !hinge || hinges.every((other) => onOneLine(hinge, other));
 }
 
+/** Allow a tenth of an LDraw unit for rounding when two adjoining connections meet at their edges. */
+const EDGE_SLACK = 0.005;
+
+/** A canopy can span two neighbouring hinge bricks. Count both seats when judging the fits at either base. */
+export function adjacentBases(base: WorldConnector, around: readonly WorldConnector[]): WorldConnector[] {
+  return around.filter((c) =>
+    c.kind === 'hingebase' && onOneLine(base, c) && dot(base.axis, c.axis) > 0 &&
+    Math.abs(length(minus(c.at, base.at)) - (base.length + c.length) / 2) < EDGE_SLACK,
+  );
+}
+
+/** The magazine can go four ways onto the shooter's axle hole. Prefer the one where the next two balls touch. */
+export function feedsShooter(holding: Holding, motion: Motion, near: readonly number[], places: readonly WorldConnector[]): boolean {
+  return near.some((index) => {
+    const { origin, turn } = placeOf(holding, motion, index);
+    return holding.parts[index]?.plugs.some((plug) => {
+      if (plug.kind !== 'socket16') return false;
+      const { at } = placeConnector(plug, origin, turn);
+      return places.some((other) => Math.abs(length(minus(at, other.at)) - other.length) < EDGE_SLACK);
+    });
+  });
+}
+
 /** How far an axle must reach into a hole to be in it, telling whether a hole has two of a part's axles, in studs: a hair, clear of the lattice parts are drawn on and of rounding. */
 const INTO = 0.005;
 
@@ -122,7 +145,7 @@ export function twoInOne(holding: Holding, motion: Motion, near: readonly number
     const { origin, turn } = placeOf(holding, motion, index);
     const plugs: readonly Connector[] = holding.parts[index]?.plugs ?? [];
     const axles = plugs.filter((plug) => plug.kind === 'axle').map((plug) => placeConnector(plug, origin, turn));
-    return axles.length > 1 && sockets.some((hole) => isHole(hole) && hole.kind !== 'barhole' && axles.filter((axle) => onOneLine(hole, axle) && reachIn(hole, axle) > INTO).length > 1);
+    return axles.length > 1 && sockets.some((hole) => mates('axle', hole.kind) && axles.filter((axle) => onOneLine(hole, axle) && reachIn(hole, axle) > INTO).length > 1);
   });
 }
 

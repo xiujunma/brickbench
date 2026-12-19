@@ -11,10 +11,15 @@ import { partConnections } from './bare.ts';
 import { allConnectors, type FlatConnector } from './connectors.ts';
 import { Flattener, type FlatTriangle } from './flatten.ts';
 import { directorySource, memorySource, type LibrarySource } from './library.ts';
-import { parseLDraw, type Transform } from './parse.ts';
+import { meet } from './lineRays.ts';
+import { parseLDraw, type Transform, type V3 } from './parse.ts';
 
 export const library: LibrarySource = directorySource(process.env['LDRAW_DIR'] ?? '');
 export const flattener = new Flattener(library);
+
+/** Distance to the first face along a unit ray, or Infinity when the ray misses the part. */
+export const reach = (from: V3, way: V3, faces: readonly FlatTriangle[]): number =>
+  faces.reduce((nearest, t) => Math.min(nearest, meet(from, way, t)?.far ?? Infinity), Infinity);
 
 /** A source with LDraw's files, and one more of our own on top. */
 export const withModel = (name: string, text: string): LibrarySource => {
@@ -90,7 +95,7 @@ export const pivotOf = (file: string, axis: readonly [number, number, number], r
  */
 export const facingAt = (file: string, joint: FlatConnector, s: number, radius: number): number => {
   let out = 0;
-  for (const { a, b, c } of new Flattener(library).flatten(file).triangles) {
+  for (const { a, b, c } of trianglesOf(file)) {
     const corners = [a, b, c].map((p) => {
       const off = [p[0] - joint.at[0], p[1] - joint.at[1], p[2] - joint.at[2]] as const;
       const along = off[0] * joint.axis[0] + off[1] * joint.axis[1] + off[2] * joint.axis[2];

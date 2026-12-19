@@ -351,6 +351,24 @@ test.describe('Technic, hinges and minifigures', () => {
     expect((last?.z ?? NaN) - (first?.z ?? NaN)).toBeCloseTo(3.95, 3);
   });
 
+  test('fits a wide printed baby head on the small neck, facing forwards', async ({ page }) => {
+    test.slow();
+    await freshEditor(page);
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await chooseLibraryPart(page, '25128');
+    const centre = await viewportCentre(page);
+    await page.mouse.click(centre.x, centre.y);
+    await expect(counts(page)).toHaveText('1 brick');
+
+    await chooseLibraryPart(page, '73125p01');
+    expect(await plugNear(page, centre, /Y\s*3(?![\d.])/, 1)).not.toBeNull();
+    const [body, head] = await savedBricks(page, 2);
+    expect(head?.partId).toBe('ldraw:73125p01');
+    expect(head?.y).toBe(3);
+    expect((head?.x ?? NaN) - (body?.x ?? NaN)).toBeCloseTo(-0.5, 4);
+    expect(head?.m?.[8]).toBeCloseTo(1, 6);
+  });
+
   test('puts a minifigure together: hips and legs, a torso on them, a head on top that turns', async ({ page }) => {
     // starts the editor and searches the library three times
     test.slow();

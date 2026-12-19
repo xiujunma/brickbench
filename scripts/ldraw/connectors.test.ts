@@ -148,6 +148,19 @@ describe('minifigure joints', () => {
     expect(finishConnectors(flattenPart('head.dat', source).connectors).map((c) => c.kind)).toEqual(['head']);
   });
 
+  it('keep a baby’s neck peg for the small head and leave neither joint free on the assembled figure', () => {
+    const source = memorySource({
+      '4-4cyli.dat': certified(tube(0, 1)),
+      's/25128s01.dat': certified('1 16 0 -32 0 4 0 0 0 8 0 0 0 4 4-4cyli.dat'),
+      's/73125s01.dat': body,
+      'baby.dat': certified('1 16 0 0 0 1 0 0 0 1 0 0 0 1 s/25128s01.dat\n1 16 0 -24 0 -1 0 0 0 1 0 0 0 1 s/73125s01.dat'),
+    });
+    const free = (file: string) => finishConnectors(flattenPart(file, source).connectors).map((c) => c.kind);
+    expect(free('s/25128s01.dat')).toEqual(['babyneck']);
+    expect(free('s/73125s01.dat')).toEqual(['babyhead']);
+    expect(free('baby.dat')).toEqual([]);
+  });
+
   it('take the peg on a Friends figure’s torso for its head alone, though it is a bar’s size, and leave a bar elsewhere one', () => {
     // a peg of a bar's radius, 13.5 long, its top 18.3 over the torso's origin, `x` from its middle
     const peg = (x: number): string => `1 16 ${x} -18.3 0 4 0 0 0 13.5 0 0 0 4 4-4cyli.dat`;
@@ -330,7 +343,10 @@ describe('bars and clips', () => {
     ]);
     expect(found('30350a.dat')).toHaveLength(2);
     expect(found('30350ap01.dat')).toEqual(found('30350a.dat'));
-    expect(found('53989.dat')).toEqual([{ kind: 'clip', at: [0, 0, 0], axis: [0, 0, 1], length: 8 }]);
+    expect(found('53989.dat')).toEqual([
+      { kind: 'clip', at: [0, 0, 0], axis: [0, 0, 1], length: 8 },
+      { kind: 'rodhole', at: [33, 17.5, 0], axis: [1, 0, 0], length: 10 },
+    ]);
     // the shoulders are bars for an arm's clip, each pointing in from its closed end; with an arm on one, that bar and the arm's
     // clip are taken
     const shoulder = (x: number): ReturnType<typeof round> => ({ kind: 'bar', at: [x, -32, 0], axis: [-Math.sign(x), 0, 0], length: 8.5 });

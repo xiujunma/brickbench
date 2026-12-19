@@ -8,10 +8,11 @@
  * and submodels those of its instructions (see seedPlan).
  */
 import { getColor } from '../../colors';
-import { GRID_LIMIT, MAX_LAYER, STUD_STEP, cleanZero } from '../../grid';
+import { GRID_LIMIT, MAX_LAYER, PLATE_HEIGHT, STUD_STEP, cleanZero } from '../../grid';
 import type { PartNumbers } from '../../inventory/match';
+import { JOINT_TOLERANCE } from '../../model/connections';
 import { groupCellBox, turnedSize } from '../../model/geometry';
-import { isRotation, isUpright, orthonormalize, type Orientation, type Turn } from '../../orientation';
+import { isRotation, isUpright, orthonormalize, turnOf, type Orientation, type Turn } from '../../orientation';
 import { fromLDrawTurn } from '../ldraw';
 import type { IdFactory } from '../../model/ids';
 import { modelFromBricks } from '../../model/model';
@@ -115,7 +116,7 @@ interface Candidate {
   readonly steps: readonly number[];
 }
 
-/** A candidate where it goes: on whole cells, or, off them, on the nearest whole LDraw unit; and whether its submodel was moved. */
+/** A candidate on the grid or loose, and whether its submodel was moved. */
 interface OnGrid {
   readonly candidate: Candidate;
   readonly cell: GridSpot;
@@ -195,9 +196,9 @@ function nearestTo(own: Lattice, model: Lattice): Lattice {
  * on as one piece, on the grid most of the model's upright parts share, or
  * moved up to half a cell onto a grid of its own when more of its upright
  * parts fit that way (a train body resting a little above its bogies,
- * say). Upright parts on that grid go on whole cells; parts on their sides,
- * and upright parts between studs, go exactly where they stand, on the
- * nearest whole LDraw unit.
+ * say). Upright parts on that grid go on whole cells. Parts on their sides
+ * or between studs go on the nearest LDraw unit unless doing so could pull
+ * a joint apart. Those and parts at an angle come in loose.
  */
 function fitToGrid(candidates: readonly Candidate[]): OnGrid[] {
   const onCells = (c: Candidate): boolean => isUpright(c.r) && !c.m;
@@ -221,12 +222,19 @@ function fitToGrid(candidates: readonly Candidate[]): OnGrid[] {
   return candidates.map((candidate) => {
     const fit = lattices.get(candidate.group) ?? { lattice: model, moved: false };
     const { spot } = candidate;
-    const { lattice } = fit;
-    // loose parts exactly where they are, along the same grid as the rest
-    const cell = candidate.m
-      ? { x: spot.x - lattice.x, y: spot.y - lattice.y, z: spot.z - lattice.z }
-      : ((onCells(candidate) ? snapToLattice(spot, lattice) : null) ?? snapExactly(spot, lattice));
-    return { candidate, cell, moved: fit.moved };
+    const { lattice, moved } = fit;
+    const grid = onCells(candidate) ? snapToLattice(spot, lattice) : null;
+    if (grid) return { candidate, cell: grid, moved };
+    const exact = { x: spot.x - lattice.x, y: spot.y - lattice.y, z: spot.z - lattice.z };
+    if (candidate.m) return { candidate, cell: exact, moved };
+    const cell = snapExactly(spot, lattice);
+    // Rounding the two halves of a joint in different directions can unseat it. Off the stud
+    // grid, allow each half at most half the joint's play, whichever comes first in the file.
+    const shift = Math.hypot(cell.x - exact.x, (cell.y - exact.y) * PLATE_HEIGHT, cell.z - exact.z);
+    if (candidate.part.connectors?.length && shift > JOINT_TOLERANCE / 2) {
+      return { candidate: { ...candidate, m: turnOf(candidate.r) }, cell: exact, moved };
+    }
+    return { candidate, cell, moved };
   });
 }
 

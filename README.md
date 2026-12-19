@@ -91,9 +91,6 @@ Requires [Bun](https://bun.sh) 1.4 or later and a browser with WebGL 2. Bun runs
 
 ## Not done yet
 
-- **Connections LDraw draws with plain shapes,** which the library build can't find:
-  - a Constraction beam's middle ball (98577), a place for the 16.5 mm Bionicle sphere in its shooter (54271) and magazine (53550), and the street sweeper's brush holder (2578a), which LDraw draws with no cavity a towball sits in;
-  - minifigure parts that LDraw has no assembled figure or neck hole to place by: more characters' heads (Squidward's, Yoda's, an Ewok's), droids' and mechanical arms and legs, big figures' arms and hands, minifigure babies, and a ghost's or a genie's lower half.
 - Telling apart ways that look the same where the axis of a joint or a pin keeps two connections apart (a plain torso on hips, turned half round).
 - Tipping over a pasted group (`T` tips the part you build; a pasted group turns with `R` only, and leans with `T` and `Y` only on a ball joint).
 - Accounts in the desktop app (it shares models by file for now). [Accounts and the gallery](docs/accounts.md) are on a hosted site that runs the API; app.brickbench.app does not, yet.

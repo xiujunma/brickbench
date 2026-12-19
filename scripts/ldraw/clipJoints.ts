@@ -41,10 +41,11 @@ export const CLIP_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> = {
   '59230.dat': [clip(AT_ORIGIN, ACROSS), clip([0, 40, 0], ALONG)],
   '53989.dat': [clip(AT_ORIGIN, ALONG)],
   '10058.dat': [clip(AT_ORIGIN, ACROSS)],
-  // a battle droid's legs, which clip onto the bar of its torso's hips
+  // A battle droid's legs and a mechanical leg clip onto the bar across the hips.
   '30376.dat': [clip([0, -38, 0], ACROSS)],
+  '53984.dat': [clip([0, -46.14, 10.2], ACROSS, 7.9)],
   // a super battle droid: its arms, plain and with a blaster, clip onto its body's shoulders, and its legs onto the bar of its hips
-  '41890.dat': [clip(AT_ORIGIN, ACROSS)],
+  '41890.dat': [clip(AT_ORIGIN, ACROSS), clip([5.6, 56, 0], ACROSS, 8.4)],
   '64796.dat': [clip(AT_ORIGIN, ACROSS)],
   '42687.dat': [clip([0, -62.5, 0], ACROSS)],
   // figures' bent arms, whose hands are clips eleven long

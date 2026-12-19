@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { ballPiece, ballsOf, ballStems, isSphere, TECHNIC_BALL_RADIUS, TOWBALL_RADIUS } from './balls.ts';
 import type { FlatConnector } from './connectors.ts';
-import type { FlatTriangle } from './flatten.ts';
+import { flattenPart, type FlatTriangle } from './flatten.ts';
+import { memorySource } from './library.ts';
 import type { Transform, V3 } from './parse.ts';
 
 /** A uniform scale by `size`, at `t`. */
@@ -70,6 +71,17 @@ describe('ballsOf', () => {
 });
 
 describe('ballStems', () => {
+  it('turns the known line through a pierced ball with the beam, even with less than half its surface showing', () => {
+    const source = memorySource({
+      's/98577s02.dat': '0 BFC CERTIFY CCW\n3 16 0 0 0 1 0 0 0 1 0',
+      'beam.dat': '0 BFC CERTIFY CCW\n1 16 10 20 30 1 0 0 0 0 -1 0 1 0 s/98577s02.dat',
+    });
+    const beam = flattenPart('beam.dat', source);
+    const [middle] = ballStems(beam.connectors, beam.triangles);
+    expect(middle).toMatchObject({ kind: 'technicball', at: [10, 20, 30], length: 2 * TECHNIC_BALL_RADIUS });
+    expect(rounded(middle?.axis ?? [0, 0, 0])).toEqual([0, 1, 0]);
+  });
+
   it('points each ball along its stem: from its centre to what of its part joins it', () => {
     const drawn = [...sphere([0, 0, 0], 8), ...neck([0, 0, 0], 6, 20)];
     const [stemmed] = ballStems([ball('towball', [0, 0, 0], 8)], drawn);

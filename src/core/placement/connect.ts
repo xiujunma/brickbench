@@ -14,13 +14,14 @@
  * of one that the others leave free (holding.ts).
  */
 import { PLATE_HEIGHT, type Vec3 } from '../grid';
-import { along, brickConnectors, connectionsAround, dot, FINGERED, isBallJoint, isRound, SET_JOINTS, takenOn, type Stretch, type WorldConnector } from '../model/connections';
+import { along, brickConnectors, connectionsAround, dot, FINGERED, isBallJoint, isRound, onOneLine, SET_JOINTS, takenOn, type Stretch, type WorldConnector } from '../model/connections';
 import { brickCellBox, brickTurn } from '../model/geometry';
+import { isPair } from '../model/mates';
 import type { Brick } from '../model/types';
 import { multiplyTurns, rotateBy, transposeTurn, turnAbout, type Turn } from '../orientation';
 import type { Connector, ConnectorKind, PartDef, PartLookup } from '../parts/types';
 import type { Attachment } from './attach';
-import { haveRoom, inTheWayOf, isOutside, nearParts, NOTHING_TAKEN, onOneHinge, ROOM_ASIDE, seatsOf, spanOfBrick, twoInOne, type Room, type TakenOf } from './fitting';
+import { adjacentBases, feedsShooter, haveRoom, inTheWayOf, isOutside, nearParts, NOTHING_TAKEN, onOneHinge, ROOM_ASIDE, seatsOf, spanOfBrick, twoInOne, type Room, type TakenOf } from './fitting';
 import { holdingOf, isGroup, motionOf, placedPart, wholeMiddle, type Holding, type Motion, type Span } from './holding';
 import type { Payload, PayloadBrick } from './payload';
 import type { Hit } from './ray';
@@ -39,6 +40,7 @@ import {
   pushesIn,
   reachOf,
   reachTo,
+  rodHoleWay,
   seatIn,
   shapeOf,
   squareTo,
@@ -133,9 +135,8 @@ const DRAWN_ABOUT = 0.05;
  * Whether a part is drawn about this connection of its own: LDraw draws a
  * part that turns on something about the point it turns on, a droid's or a
  * skeleton's arm about the clip at its shoulder. Such a part goes onto a
- * bar that sticks out of its part, a shoulder, by that clip rather than by
- * another of its clips, its hand's, where it stands as upright either way
- * and is not left under the ground (see fitsOf).
+ * shoulder by that clip when it stands as upright either way and clears
+ * the ground (see fitsOf).
  */
 function drawnAbout(plug: Connector, part: PartDef): boolean {
   const origin = part.ldraw?.origin;
@@ -168,6 +169,8 @@ function leanOf(plug: Connector, joint: WorldConnector, lean: number, side: numb
 
 /** Joints whose halves LDraw draws the same way round, pivots and all, though they face each other about that pivot (see restTurn). */
 const FACING_ON_PIVOT: readonly ConnectorKind[] = ['jointmale', 'jointfemale'];
+/** These parts also share an orientation at rest. Wide ears or hair can make a head's box overlap less sideways. */
+const SAME_FACING: readonly ConnectorKind[] = ['neck', 'head', 'babyneck', 'babyhead', 'rotorhole', 'rotorpin'];
 
 /**
  * How the half of a hinge or a turntable goes onto its other half, there
@@ -188,14 +191,14 @@ function restTurn(plug: Connector, socket: WorldConnector, target: Brick): Turn 
 }
 
 /**
- * The ways a plug is turned to try it in a socket: the one way a hinge's
- * or a turntable's half goes on at rest; for any other connection, each
- * way it can point along the socket (endsFor, which judges it as `framed`,
- * in the frame the payload's `shape` is in), at every quarter turn about
- * it. Each is the turn of the plug's own part.
+ * A hinge, turntable, head or propeller starts in its resting position.
+ * For other connections try each way it can point along the socket at
+ * every quarter turn about it. endsFor judges the plug as `framed`, in
+ * the same frame as the payload's `shape`. Each turn applies to the
+ * part carrying the plug.
  */
 function turnsFor(plug: Connector, framed: Connector, socket: WorldConnector, hit: Hit, shape: Shape, target: Brick, asTarget: 1 | -1): Turn[] {
-  if (SET_JOINTS.includes(socket.kind)) return [restTurn(plug, socket, target)];
+  if (SET_JOINTS.includes(socket.kind) || SAME_FACING.includes(socket.kind)) return [restTurn(plug, socket, target)];
   return endsFor(framed, socket, hit, shape, asTarget).flatMap((axis) => {
     const lined = turnTaking(plug.axis, axis);
     return [0, 1, 2, 3].map((spin) => multiplyTurns(turnAbout(axis, (spin * Math.PI) / 2), lined));
@@ -254,7 +257,7 @@ function canPlugInto(holding: Holding, socket: WorldConnector): boolean {
  * room, two axles of a part would be in one hole, or it would go into two
  * of the target's hinges on different lines.
  */
-type Judge = (motion: Motion, about: boolean, by: number) => number[] | null;
+type Judge = (motion: Motion, plug: Connector, shoulder: number, by: number) => number[] | null;
 
 /**
  * The brick the payload plugs into, as fitting the payload to it asks
@@ -275,7 +278,8 @@ function targetOf(brick: Brick, sockets: readonly WorldConnector[], lookup: Part
 function judgeAt(holding: Holding, socket: WorldConnector, target: Target, lookup: PartLookup, room: Room): Judge {
   const { sockets, box: targetBox, span: targetSpan } = target;
   const facing = isRound(socket.kind) ? null : brickTurn(target.brick);
-  return (motion, about, by) => {
+  const ballSeats = socket.kind === 'axle' || socket.kind === 'axlehole' ? sockets.filter((c) => c.kind === 'socket16') : [];
+  return (motion, plug, shoulder, by) => {
     const near = nearParts(holding, motion, targetSpan);
     const seated = seatsOf(holding, motion, near, sockets);
     if (!haveRoom(seated, room) || twoInOne(holding, motion, near, sockets) || !onOneHinge(seated)) return null;
@@ -284,17 +288,25 @@ function judgeAt(holding: Holding, socket: WorldConnector, target: Target, looku
     const [a, , , , e, , , , i] = motion.turn;
     // upright as the payload is held: a part on its own as it is drawn, parts held together as they are
     const upright = motion.frame[4] ?? 0;
-    return [outside, -seated.length, -upright, about ? 0 : 1, inTheWayOf(placed, targetBox, lookup), facing ? -closeness(facing, motion.turn) : 0, by, -(a + e + i)];
+    const aligned = ballSeats.length > 0 && feedsShooter(holding, motion, near, ballSeats);
+    // Where the two ends of an axle pin take the same space, prefer the pin in a round hole and the axle in a cross hole.
+    // On longer runs keep judging by how much room each leaves for other parts.
+    const axleInPinHole = socket.length <= 1 && isPair(plug.kind, socket.kind, 'axle', 'pinhole');
+    return [
+      outside, -seated.length, aligned ? 0 : 1, -upright, -shoulder, axleInPinHole ? 1 : 0,
+      inTheWayOf(placed, targetBox, lookup), facing ? -closeness(facing, motion.turn) : 0, by, -(a + e + i),
+    ];
   };
 }
 
 /**
  * Every way the payload plugs into the socket, scored: first a way it can
  * be built, inside the build area and not into the ground, then the most
- * of its connections plugged into the target's (a torso on both the hips'
- * studs, not one), then most upright, then, on a bar that sticks out of
- * its part, by the clip the part is drawn about before any other of its
- * clips (drawnAbout), then least in the target's way as their boxes tell
+ * of its connections plugged into the target's (a torso on both studs of
+ * the hips), with a magazine aligned on its shooter, then most upright.
+ * Prefer an arm's shoulder clip (drawnAbout), with its hand inwards on a
+ * pair of shoulders, and a pin in a short round hole over an axle.
+ * Then least in the target's way as their boxes tell
  * it, then (but for round connections, whose turn means nothing) facing
  * most as the target does, then an axle into a hole from the side the
  * cursor is on before one through it from the other (see inByFreeEnd),
@@ -322,6 +334,11 @@ function fitsOf(holding: Holding, socket: WorldConnector, hit: Hit, aimed: Targe
       ? targetPart?.connectors?.[sockets.findIndex((other) => other.kind === socket.kind && length(minus(other.at, socket.at)) < 1e-9 && Math.abs(dot(other.axis, socket.axis)) > 1 - 1e-9)]
       : undefined;
   const owner = targetPart ? shapeOf(targetPart) : undefined;
+  // A super battle droid's shoulders are two bars pointing outwards, each held at both ends.
+  // A neck between shoulders makes a row of three, so the neck cannot count as a shoulder.
+  const row = socket.kind === 'bar' ? sockets.filter((c) => c.kind === 'bar' && c !== socket && onOneLine(c, socket)) : [];
+  const opposite = row.length === 1 && row[0] && dot(row[0].axis, socket.axis) < 0 ? row[0] : undefined;
+  const shoulder = socket.kind === 'bar' && (opposite !== undefined || (own !== undefined && owner !== undefined && sticksOut(own, owner)));
   const judge = judgeAt(holding, socket, aimed, lookup, room);
   const side = mouthOf(socket, hit.point);
   const fits: Fit[] = [];
@@ -329,13 +346,17 @@ function fitsOf(holding: Holding, socket: WorldConnector, hit: Hit, aimed: Targe
     const held = holding.parts[part];
     if (!held) continue;
     // which way the part points along the socket, turned as the target is: by its own connection, however the payload has the part turned
-    const asTarget = dot(rotateBy(brickTurn(target), plug.axis), socket.axis) < 0 ? -1 : 1;
+    const asTarget = plug.kind === 'rodhole' && own && owner
+      ? rodHoleWay(own, owner, side)
+      : dot(rotateBy(brickTurn(target), plug.axis), socket.axis) < 0 ? -1 : 1;
+    if (asTarget === undefined) continue;
     const middle = placeOn(plug, socket, hit, room.taken(socket), asTarget, offEnds(framed, holding.shape, socket, own, owner));
     if (middle === null) continue;
     // an axle turned to have come through a hole, the rest of its part beyond the far face, goes as far as it goes
     const through = pushesIn(plug, socket) ? seatIn(plug, socket, side, room.taken(socket), true) : null;
-    // an arm on a shoulder: by the clip it is drawn about (only a clip goes onto a bar), onto a bar with a free end
-    const about = socket.kind === 'bar' && drawnAbout(plug, held.part) && own !== undefined && owner !== undefined && sticksOut(own, owner);
+    // An arm on a shoulder goes on by the clip it is drawn about.
+    const about = shoulder && plug.kind === 'clip' && drawnAbout(plug, held.part);
+    const hand = about && opposite ? held.plugs.find((p) => p !== plug && p.kind === 'clip') : undefined;
     for (const turn of turnsFor(plug, framed, socket, hit, held.shape, target, asTarget)) {
       const by = through && !inByFreeEnd(framed, holding.shape, motionOf(holding, part, middle, turn).frame, socket, side) ? 1 : 0;
       // a bar shorter than the clip it goes into lies against what holds it, the clip off its free end
@@ -343,7 +364,9 @@ function fitsOf(holding: Holding, socket: WorldConnector, hit: Hit, aimed: Targe
       if (shift === null) continue;
       const seat = by ? (through ?? middle) : along(middle, socket.axis, shift);
       const origin = minus(seat, rotateBy(turn, plug.at));
-      const score = judge(motionOf(holding, part, origin, turn), about, by);
+      // On a pair of shoulders the hand hangs towards the middle, as on the assembled droid.
+      const inward = hand && opposite && dot(rotateBy(turn, minus(hand.at, plug.at)), minus(opposite.at, socket.at)) > 0;
+      const score = judge(motionOf(holding, part, origin, turn), plug, inward ? 2 : about ? 1 : 0, by);
       if (score) fits.push({ part, plug: held.first + index, turn, origin, middle: seat, score });
     }
   }
@@ -482,13 +505,13 @@ type Box = ReturnType<typeof brickCellBox>;
 /**
  * How T turns the payload from its best fit, by its connection `plug` at
  * `socket` (see attachToConnector): end over end where it stands, where it
- * is `flipped`, but in an open stud, open only at its top; on a ball joint,
+ * is `flipped`, except in a stud or a blind rod hole. On a ball joint,
  * leant `lean` steps toward one side of itself and `side` toward the other
  * (leanOf).
  */
 function tipOf(flipped: boolean, lean: number, side: number, holding: Holding, best: Fit, plug: Connector, socket: WorldConnector, lookup: PartLookup): Turn {
   if (isBallJoint(socket.kind)) return leanOf(plug, socket, lean, side);
-  if (!flipped || socket.kind === 'barhole') return IDENTITY;
+  if (!flipped || socket.kind === 'barhole' || socket.kind === 'rodhole' || plug.kind === 'rodhole') return IDENTITY;
   const motion = motionOf(holding, best.part, best.origin, best.turn);
   const placed = holding.parts.map((_, index) => placedPart(holding, motion, index, lookup));
   return turnAbout(overAxis(best, socket.axis, middleOf(placed, lookup)), Math.PI);
@@ -523,8 +546,7 @@ function socketsNear(holding: Holding, sockets: readonly WorldConnector[], hit: 
 }
 
 /** What the parts already plugged into the target's connections take of each, among `others`: worked out once for each connection asked about. */
-function takenAround(target: Brick, others: Iterable<Brick>, lookup: PartLookup): TakenOf {
-  const around = connectionsAround(target, others, lookup);
+function takenAround(around: readonly WorldConnector[]): TakenOf {
   const taken = new Map<WorldConnector, readonly Stretch[]>();
   return (socket) => {
     const known = taken.get(socket) ?? takenOn(socket, around);
@@ -561,8 +583,10 @@ export function attachToConnector(hit: Hit, target: Brick, payload: Payload, tur
   const all = brickConnectors(target, lookup);
   const near = socketsNear(holding, all, hit);
   if (near.length === 0) return null;
-  const aimed = targetOf(target, all, lookup);
-  const takenOf = takenAround(target, others, lookup);
+  const around = connectionsAround(target, others, lookup);
+  const base = near.find((socket) => socket.kind === 'hingebase');
+  const aimed = targetOf(target, base ? [...all, ...adjacentBases(base, around)] : all, lookup);
+  const takenOf = takenAround(around);
   const room: Room = { taken: takenOf, own: true };
   const roomy = fitsAt(holding, near, hit, aimed, lookup, room);
   const found = roomy ?? fitsAt(holding, near.filter((socket) => !BRICK_JOINTS.includes(socket.kind)), hit, aimed, lookup, ROOM_ASIDE);

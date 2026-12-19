@@ -49,6 +49,8 @@ export interface FlatConnector {
    * left out.
    */
   readonly turn?: number;
+  /** A ball held on both sides whose line is known from its mould, even with a hole through it. */
+  readonly throughBall?: true;
   /**
    * For a bar or an axle, how far past each of its ends a part on it may
    * hang off it, in LDU: past the end its axis points from, then past the
@@ -329,13 +331,12 @@ export function placeConnector(connector: FlatConnector, matrix: Transform, inve
   if (stretch === 0) return null;
   const [px, py, pz] = connector.at;
   return {
-    kind: connector.kind,
+    ...connector,
     at: [a * px + b * py + c * pz + matrix.t[0], d * px + e * py + f * pz + matrix.t[1], g * px + h * py + i * pz + matrix.t[2]],
     axis: scale(along, 1 / stretch),
     length: connector.length * stretch,
     outward: inverted ? -connector.outward : connector.outward,
     across: connector.across * widening(matrix, connector.axis),
-    ...(connector.turn === undefined ? {} : { turn: connector.turn }),
   };
 }
 
@@ -490,7 +491,7 @@ export function allConnectors(pieces: readonly FlatConnector[]): FlatConnector[]
 }
 
 /** Rods and what holds them: one may go on past the other, and be free there. Any other kind is a joint, taken whole. */
-const RODS_AND_HOLDERS: readonly ConnectorKind[] = ['pin', 'pinhole', 'axle', 'axlehole', 'bar', 'clip', 'barhole'];
+const RODS_AND_HOLDERS: readonly ConnectorKind[] = ['pin', 'pinhole', 'axle', 'axlehole', 'bar', 'clip', 'barhole', 'rodhole'];
 
 /** How far a connection may reach past its mate and still be wholly in it, in LDU. */
 const TAKEN_SLACK = 1;
@@ -534,9 +535,9 @@ export function finishConnectors(pieces: readonly FlatConnector[]): FlatConnecto
   return all.filter((a) => !all.some((b) => b !== a && ((plugged(a, b) && takenBy(a, b)) || isNeckOf(a, b))));
 }
 
-/** Whether `bar` is the peg on a Friends figure's torso its head goes on, `neck` that peg's joint: a bar's size, it is no bar to hold. */
+/** A Friends figure's or minifigure baby's neck peg can itself be drawn as a bar. Only the neck joint is free. */
 function isNeckOf(bar: FlatConnector, neck: FlatConnector): boolean {
-  if (bar.kind !== 'bar' || neck.kind !== 'dollneck' || !coaxial(bar, neck)) return false;
+  if (bar.kind !== 'bar' || (neck.kind !== 'dollneck' && neck.kind !== 'babyneck') || !coaxial(bar, neck)) return false;
   const [b0, b1] = span(bar, neck);
   return Math.min(b1, neck.length / 2) > Math.max(b0, -neck.length / 2);
 }

@@ -145,8 +145,7 @@ export const HINGE_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> = 
   '2347.dat': [joint('hingeseat', AT_ORIGIN, ACROSS, 40)],
   // a 5 × 3 excavator bucket: the same seat as the other buckets, on the rod of a digger's arm, its rounds centred 24 back and 14 down
   '3433.dat': [joint('hingeseat', [-24, 14, 0], ALONG, 40)],
-  // an octagonal canopy, its fingers along the back edge, and the base they go on, at that base's rear edge. LDraw draws the base's
-  // half with plain shapes, so the pivot is the edge, not a round primitive
-  '2598.dat': [joint('octofinger', [0, 82, 90], BEHIND, 80)],
-  '2618.dat': [joint('octoholder', [0, 0, 90], BEHIND, 80)],
+  // The octagonal canopy has two hinge brick tops along its back edge. In set 6575 two 3937 bases sit a brick above
+  // the four rear studs of 2618. Their pivots are then 14 LDU above the rim, just as these are above the canopy's lip.
+  's/2598s01.dat': [joint('hingetop', [-20, 82, 90], ACROSS, 40), joint('hingetop', [20, 82, 90], ACROSS, 40)],
 };

@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'bun:test';
 import type { FlatConnector } from './connectors.ts';
-import { freeOf, joinsOf, rodAt, together, withModel } from './libraryShapes.verify.ts';
+import { flattener, freeOf, joinsOf, rodAt, together, trianglesOf, wallAt, withModel } from './libraryShapes.verify.ts';
 
 const LDRAW_DIR = process.env['LDRAW_DIR'];
 
@@ -27,6 +27,34 @@ const pair = (first: string, placed: string, second: string): FlatConnector[] =>
   joinsOf('pair.ldr', withModel('pair.ldr', `1 16 0 0 0 1 0 0 0 1 0 0 0 1 ${first}\n1 16 ${placed} ${second}`));
 
 describe.skipIf(!LDRAW_DIR)('the hinges LDraw draws with plain shapes', () => {
+  it('closes the octagonal canopy flush with the cockpit rim on two hinge bricks, as in set 6575', () => {
+    const cockpit = '2618.dat';
+    expect(joinsOf(cockpit).some((c) => c.kind === 'octoholder' || c.kind === 'hingebase')).toBe(false);
+    expect(flattener.flatten(cockpit).topStuds.filter(([, , z]) => z === 90)).toEqual(
+      expect.arrayContaining([-30, -10, 10, 30].map((x) => [x, 0, 90])),
+    );
+    const [base] = joinsOf('3937.dat');
+    if (!base) throw new Error('missing hinge base');
+    const rim = Math.min(...trianglesOf(cockpit).flatMap((t) => [t.a[1], t.b[1], t.c[1]]));
+    // The ledge is one brick below the rim and a 3937 stands on the brick on it. Its pivot is 14 above its foot.
+    const hinges = [-20, 20].map((x) => `1 16 ${x} -48 90 1 0 0 0 1 0 0 0 1 3937.dat`);
+    for (const file of ['2598.dat', '2598ps1.dat', '2598ps2.dat']) {
+      const lip = Math.max(...trianglesOf(file).flatMap((t) => [t.a[1], t.b[1], t.c[1]]));
+      const closed = `1 16 0 ${rim - lip} 0 1 0 0 0 1 0 0 0 1 ${file}`;
+      const model = withModel('cockpit.ldr', [...hinges, closed].join('\n'));
+      expect(together(joinsOf('cockpit.ldr', model), 'hingebase', 'hingetop', true)).toBe(2);
+      const tops = joinsOf(file).filter((c) => c.kind === 'hingetop');
+      expect(tops).toHaveLength(2);
+      for (const top of tops) {
+        for (const s of [-18, 18]) {
+          expect(rodAt(file, top, s)).toBe(true);
+          expect(wallAt('3937.dat', base, s).inwards).toBeGreaterThan(0.65);
+        }
+        expect(rodAt(file, top, 0)).toBe(false);
+      }
+    }
+  });
+
   it('finds a hinge plate’s wide finger, and the two at the edges of another that it goes between', () => {
     expect(freeOf('u1125.dat')).toBe('widefinger');
     expect(freeOf('u1126.dat')).toBe('edgefingers');

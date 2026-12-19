@@ -495,6 +495,45 @@ describe('bars and clips', () => {
     expect(plug(upright, 'round-brick', { x: 0.8, y: 2.1, z: 0.5 }, { x: 1, y: 0, z: 0 })).toBeNull();
   });
 
+  it('fits a bar in a blind rod hole to its stop, from the open side only', () => {
+    const hole = makeBrick({ id: 'hole', partId: 'rod-hole' });
+    const top = { x: 0.5, y: 0.8, z: 0.5 };
+    const bar = plug(hole, 'bar', top, UP);
+    if (!bar) throw new Error('no bar');
+    expect(connectionIn(bar, hole)?.at.y).toBeCloseTo(0.2 + 1.5);
+    expect(answer([bar], hole, 'bar', top, UP)).toBe('none');
+    // An antenna goes in by its free tip, even with T. A rung has neither end free.
+    const mast = plug(hole, 'antenna', top, UP, { spin: 0, flipped: true });
+    expect(mast?.m?.[4]).toBeCloseTo(-1);
+    expect(plug(hole, 'rung', top, UP)).toBeNull();
+  });
+
+  it('fits a blind rod hole onto the nearer free end of a bar, facing back along it', () => {
+    const bar = makeBrick({ id: 'bar', partId: 'bar', y: 5 });
+    for (const [y, centre, way] of [[5, 4.7, -1], [2, 2.3, 1]] as const) {
+      const at = { x: 0.5, y, z: 0.5 };
+      const hole = plug(bar, 'rod-hole', at, UP, { spin: 0, flipped: true });
+      if (!hole) throw new Error('no rod hole');
+      const held = connectionIn(hole, bar);
+      expect(held?.at.y).toBeCloseTo(centre);
+      expect(held?.axis.y).toBeCloseTo(way);
+      expect(answer([hole], bar, 'rod-hole', at, UP)).toBe('none');
+    }
+    const rung = makeBrick({ id: 'rung', partId: 'rung' });
+    expect(plug(rung, 'rod-hole', { x: 0.5, y: 0.6, z: 0.5 }, UP)).toBeNull();
+  });
+
+  it('stops a short bar where its plate reaches the rod hole’s mouth, whichever part goes on first', () => {
+    const hole = makeBrick({ id: 'hole', partId: 'rod-hole' });
+    const stub = plug(hole, 'bar-stub', { x: 0.5, y: 0.8, z: 0.5 }, UP);
+    if (!stub) throw new Error('no bar');
+    expect(connectionIn(stub, hole)?.at.y).toBeCloseTo(0.8 - 0.2);
+    const plate = makeBrick({ id: 'plate', partId: 'bar-stub', y: 2 });
+    const onto = plug(plate, 'rod-hole', { x: 1.9, y: 1, z: 0.5 }, { x: 1, y: 0, z: 0 });
+    if (!onto) throw new Error('no hole');
+    expect(connectionIn(onto, plate)?.at.x).toBeCloseTo(1.5 + 0.3);
+  });
+
   it('stands a part in an open stud only by the free bottom end of its bar', () => {
     const round = makeBrick({ id: 'round', partId: 'round-brick' });
     const top = { x: 0.55, y: 1.4, z: 0.5 };

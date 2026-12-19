@@ -90,16 +90,19 @@ const PIECE = 0.5;
  * A part's connections with each ball pointing along its stem (stemOf);
  * a ball of which its part draws no more than a dome (BALL_SHARE), that
  * nothing of its part joins, or that its part joins all round, left out;
- * the others as they are.
+ * the others as they are. The shared drawing of the pierced beam ball
+ * gives both the ball and the line of its supports.
  */
 export function ballStems(connectors: readonly FlatConnector[], triangles: readonly FlatTriangle[]): FlatConnector[] {
   return connectors.flatMap((connector): FlatConnector[] => {
     if (!BALL_SIZES.some(({ kind }) => kind === connector.kind)) return [connector];
+    // A pin hole and two supports can leave less than BALL_SHARE of a known ball exposed (98577).
+    if (connector.throughBall) return [{ ...connector, axis: throughAxis(connector.axis) }];
     const share = drawnShare(connector, triangles);
     if (share < BALL_SHARE) return [];
     const stem = stemOf(connector, triangles);
     if (stem) return [{ ...connector, axis: stem }];
-    // set by hand and already pointing (not the stand-in up axis): a hole through it that does not pick a line of its own
+    // A hand-set ball may already point along a hole that doesn't pick a line of its own (90623).
     const unset = connector.axis[0] === 0 && connector.axis[1] === -1 && connector.axis[2] === 0;
     return unset ? [] : [connector];
   });
@@ -189,21 +192,21 @@ function pieceOf(centre: V3, t: Corners, inner: number, outer: number): Pull {
 
 /**
  * How near nothing a part of a line's way is that counts as none (see
- * signOf): the faces LDraw draws a part with leave a line that runs along an
+ * throughAxis): the faces LDraw draws a part with leave a line that runs along an
  * axis as much as a thousandth or so off it, one way or the other.
  */
 const NONE_ALONG = 1e-2;
 
 /** Which way a line through a ball points: the way with a positive part on Y, then on Z, then on X, a part nearer nothing than NONE_ALONG counting as none. */
-function signOf(v: V3): 1 | -1 {
+function throughAxis(v: V3): V3 {
   const first = [v[1], v[2], v[0]].find((part) => Math.abs(part) > NONE_ALONG) ?? 0;
-  return first < 0 ? -1 : 1;
+  return first < 0 ? [-v[0], -v[1], -v[2]] : v;
 }
 
 /**
  * The line a pull makes when it is balanced, two sides of the ball and not
  * all round it: the way the pull is spread most (its second moments), when
- * that is most of it. Its sign is signOf's, so a hole through a ball points
+ * that is most of it. Its sign is throughAxis's, so a hole through a ball points
  * the same way each time, however the faces about it lean by a hair.
  */
 function alongBothSides(pull: Pull): V3 | null {
@@ -222,8 +225,7 @@ function alongBothSides(pull: Pull): V3 | null {
   }
   const along = pull.xx * v[0] * v[0] + pull.yy * v[1] * v[1] + pull.zz * v[2] * v[2] + 2 * (pull.xy * v[0] * v[1] + pull.xz * v[0] * v[2] + pull.yz * v[1] * v[2]);
   if (along < ONE_LINE * pull.total) return null;
-  const sign = signOf(v);
-  return [v[0] * sign, v[1] * sign, v[2] * sign];
+  return throughAxis(v);
 }
 
 function quarters({ a, b, c }: Corners): Corners[] {

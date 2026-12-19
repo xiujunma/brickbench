@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { Rotation } from '../../grid';
 import { partNumbersOf } from '../../inventory/match';
+import { pluggedTogether } from '../../model/connections';
+import { connectorLookup } from '../../model/connectorTestParts';
 import { createIdFactory } from '../../model/ids';
 import { allBricks, modelFromBricks } from '../../model/model';
 import type { Brick } from '../../model/types';
@@ -129,6 +131,30 @@ describe('importLDraw', () => {
     const again = parseDocument(serializeDocument(doc), getPart, createIdFactory('a'));
     if (!again.ok) throw new Error(again.error);
     expect(allBricks(again.value.doc.model).map((b) => [b.x, b.y, b.z, b.m !== undefined])).toEqual(allBricks(doc.model).map((b) => [b.x, b.y, b.z, b.m !== undefined]));
+  });
+
+  it('keeps a sphere in its socket even when the file lists the sphere first', () => {
+    const shooter = connectorLookup('shooter');
+    const sphere = connectorLookup('sphere');
+    const socket = shooter?.connectors?.find((c) => c.kind === 'socket16');
+    if (!shooter || !sphere || !socket) throw new Error('missing test parts');
+    const seat = { ...socket, at: { x: 0, y: 1.48, z: 1.42 } };
+    const parts = new Map<string, PartDef>([
+      ['ldraw:shooter', { ...shooter, id: 'ldraw:shooter', connectors: [seat], ldraw: { file: 'shooter.dat', origin: [0, 0, 0] } }],
+      ['ldraw:sphere', { ...sphere, id: 'ldraw:sphere', ldraw: { file: 'sphere.dat', origin: [0, 1, 0] } }],
+    ]);
+    const lookup: PartLookup = (id) => parts.get(id) ?? getPart(id);
+    const numbers = { ...NUMBERS, known: new Set([...NUMBERS.known, 'shooter', 'sphere']) };
+    // Rounding the sphere's corner by 0.4 LDU on each of two axes would put its centre over 0.5 LDU from the socket.
+    const { doc } = imported([
+      line(4, 0, -29.6, -28.4, 'sphere.dat'),
+      line(1, 0, 0, 0, 'shooter.dat'),
+      line(14, 130, -8, 10, '3024.dat'),
+    ], 'Loaded.ldr', context(lookup, numbers));
+    const [ball, holder] = allBricks(doc.model);
+    if (!ball || !holder) throw new Error('missing assembly');
+    expect(pluggedTogether(ball, holder, lookup)).toBe(true);
+    expect(holder.m).toBeUndefined();
   });
 
   it('brings parts in upside down and on their sides, and parts between studs, where they stand', () => {

@@ -10,9 +10,10 @@
  * of their own, join where the classic ones do (16360.dat, 21019b.dat), and
  * so do other arms and legs LDraw puts on a classic torso or classic hips:
  * long ones, wings, flippers, robots' (87858.dat, 10677.dat, 87857.dat and
- * others). A head moulded other than the classic one joins where its neck
- * hole opens at its underside, as a classic head's does, found by the hole's
- * cylinder: LDraw has no assembled figure with one.
+ * others). Other heads join where the neck hole opens at the underside.
+ * Where a mould has no cylinder primitive, the checks measure room for
+ * the neck against the faces of the head. The small baby's peg takes
+ * heads of its own size. The big figure uses axle pins at the shoulders.
  *
  * A Friends figure joins by joints of its own, which fit no minifigure's:
  * its head on a peg on top of its torso, the peg's top against the top of
@@ -33,6 +34,8 @@ const ALONG: V3 = [0, 0, 1];
 /** A head's underside, `under` LDU under its origin, where the hole the neck goes up into opens: 24 under the hollow stud on top of a standard head. */
 const headAt = (under: number): FlatConnector[] => [joint('head', [0, under, 0], UP, 4)];
 const HEAD = headAt(24);
+const BABY_HEAD = [joint('babyhead', [0, 0, 0], UP, 8)];
+const HIP_STUD = [joint('hips', [0, 0, 0], UP, 5.5)];
 /** A leg's top, on the hips' axle, where its body is drawn from. */
 const LEG = [joint('leg', [0, 0, 0], ACROSS, 20)];
 /** An arm's shoulder, where it turns in the torso, and a wrist, where its hand turns in it, `at` along `axis`. */
@@ -47,9 +50,9 @@ const SHOULDERS = [joint('shoulder', [-15.552, 9, 0], [0.985, 0.17, 0], 6), join
 const TORSO = [NECK, joint('waist', [-10, 32, 0], UP, 5.5), joint('waist', [10, 32, 0], UP, 5.5), ...SHOULDERS];
 
 /**
- * Heads moulded other than the classic one: of each mould, the file that
- * draws its neck hole, and how far under that file's origin the hole opens,
- * at the head's underside, where it rests on the torso.
+ * Heads moulded other than the classic one. For each mould, a file shared by
+ * its prints and the height of the neck opening below that file's origin.
+ * Ears, hair and tentacles may hang well below it.
  */
 const OTHER_HEADS: Readonly<Record<string, number>> = {
   // with a solid stud, with a stud with a small hole, a robot's, with a vented stud, the old classic one's other half
@@ -58,6 +61,7 @@ const OTHER_HEADS: Readonly<Record<string, number>> = {
   's/98384s01.dat': 24,
   's/28621s01.dat': 24,
   's/3626bs01.dat': 24,
+  's/43693s00.dat': 24,
   // cuboid, cuboid with a raised rectangle, round, giant, and three tall ones of 2 × 2 studs
   's/19729s01.dat': 33,
   's/23766s01.dat': 36.5,
@@ -66,17 +70,60 @@ const OTHER_HEADS: Readonly<Record<string, number>> = {
   's/67902s01.dat': 32,
   's/67649s01.dat': 40,
   's/67650s01.dat': 56,
+  's/67887s01.dat': 32,
   // heads drawn about their underside
+  's/12607s01.dat': 0,
+  's/13195s01.dat': 0,
+  's/13809s01.dat': 0,
+  's/14396s01.dat': 0,
+  's/15522s01.dat': 0,
+  's/15523s01.dat': 0,
+  's/15524s01.dat': 0,
+  's/15525s01.dat': 0,
   's/15527s01.dat': 0,
+  's/15529s01.dat': 0,
+  's/18955s00.dat': 0,
+  's/24629s01.dat': 0,
+  's/24633s00.dat': 0,
+  's/26051s01.dat': 0,
+  's/26056s03.dat': 0,
   's/27956s01.dat': 0,
   's/31512s01.dat': 0,
   's/30480s00.dat': 0,
   's/41880s01.dat': 0,
   's/42109s01.dat': 0,
   's/43745s01.dat': 0,
+  's/47545s01.dat': 0,
+  's/49588s01.dat': 0,
+  's/54873s01.dat': 0,
+  's/57901s01.dat': 0,
+  's/61200s01.dat': 0,
+  's/64767s01.dat': 0,
+  's/64805s01.dat': 0,
   's/64808s01.dat': 0,
-  's/24629s01.dat': 0,
+  's/69974s01.dat': 0,
+  's/74604s03.dat': 0,
+  's/84859s01.dat': 0,
+  's/84860s01.dat': 0,
+  's/84861s00.dat': 0,
+  's/84862s01.dat': 0,
+  's/84863s00.dat': 0,
+  's/85947s01.dat': 0,
   's/87570s01.dat': 0,
+  's/89515s01.dat': 0,
+  's/89534s01.dat': 0,
+  's/89646s01.dat': 0,
+  's/89647s01.dat': 0,
+  's/89677s01.dat': 0,
+  's/92759s01.dat': 0,
+  's/93064s01.dat': 0,
+  's/93065s01.dat': 0,
+  's/93066s01.dat': 0,
+  's/97457s00.dat': 0,
+  's/97459s01.dat': 0,
+  's/98150s01.dat': 0,
+  's/98154s01.dat': 0,
+  's/105196s01.dat': 0,
 };
 
 /** A Friends figure's shoulders, `apart` from its middle, at the mouths of the holes its arms' pins go `deep` into. */
@@ -103,8 +150,9 @@ export const MINIFIG_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> 
   's/3626bs02.dat': HEAD,
   's/3626cs01.dat': HEAD,
   's/3626cs02.dat': HEAD,
-  // each of the two studs on top of the hips, which go up into the torso
-  'hipstud.dat': [joint('hips', [0, 0, 0], UP, 5.5)],
+  // The two studs on the hips also come without base edges, as on a ghost or genie.
+  'hipstud.dat': HIP_STUD,
+  'hipstuda.dat': HIP_STUD,
   // the hips' body: the axle the legs turn on, 12 LDU down, right across
   's/3815bs01.dat': [joint('hip', [0, 12, 0], ACROSS, 40)],
   's/3817cs01.dat': LEG,
@@ -134,6 +182,29 @@ export const MINIFIG_JOINTS: Readonly<Record<string, readonly FlatConnector[]>> 
   ...Object.fromEntries(Object.entries(OTHER_HEADS).map(([file, under]) => [file, headAt(under)])),
   // a hand, by the pin along its Z it turns on, and its grip, which holds a bar like a clip
   '3820.dat': [joint('hand', [0, 0, 0], [0, 0, 1], 13), joint('clip', [0, -0.823, -9.895], [0, -0.9681, -0.2504], 11)],
+
+  // The small baby's neck peg fits the hole at the underside of its head (25128p01c01).
+  's/25128s01.dat': [joint('babyneck', [0, -24, 0], UP, 8)],
+  's/24581s01.dat': BABY_HEAD,
+  's/73125s01.dat': BABY_HEAD,
+  's/33464s01.dat': BABY_HEAD,
+  's/35530s01.dat': BABY_HEAD,
+  's/100662s01.dat': BABY_HEAD,
+  // Maggie takes a standard head and arms. Her body's !HELP gives the shoulder positions and their 3.576° slope.
+  '15526.dat': [NECK, joint('shoulder', [-13.5, 8, 0], [1, 0.0625, 0], 6), joint('shoulder', [13.5, 8, 0], [1, -0.0625, 0], 6)],
+
+  // Big figures use axle pins at the shoulders and the hands' own pins at the wrists (10128p01c01).
+  // The other arm and hand are drawn by mirroring these. The hand grips a bar from Y = -9.745 up to its tapered edge.
+  '10154.dat': [joint('axlehole', [10, 0, 0], ACROSS, 20), joint('pinhole', [30, 40, -31], ALONG, 18)],
+  '10127.dat': [joint('clip', [0, -14.1, -20], UP, 8.71)],
+
+  // The rod holes in both mechanical forearms and the two in the shoulder. Each axis points out of the open end.
+  '53989.dat': [joint('rodhole', [33, 17.5, 0], ACROSS, 10)],
+  '98313.dat': [joint('rodhole', [33, 17.5, 0], ACROSS, 10)],
+  '22392.dat': [joint('rodhole', [-15, 4, 0], UP, 12), joint('rodhole', [-4, 0, 0], ACROSS, 8)],
+  // The drone's four arms each take a propeller on a pin half a bar's diameter.
+  's/66967s01.dat': [joint('rotorhole', [21, -8, 21], UP, 5)],
+  '54568.dat': [joint('rotorpin', [0, 0, 0], UP, 5)],
 
   // Friends figures: the girl's, boy's and woman's torso; the man's, wider; the dual-moulded torsos' inner mould, under all four,
   // and the outer moulds' shoulders, the man's wider

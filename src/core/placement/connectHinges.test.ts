@@ -3,7 +3,7 @@ import { brickConnectors, engaged } from '../model/connections';
 import { connectorLookup as lookup } from '../model/connectorTestParts';
 import { makeBrick } from '../model/testUtils';
 import type { Brick } from '../model/types';
-import { box, plug, UP } from './connectTesting';
+import { box, plug, STILL, UP } from './connectTesting';
 
 /** Whether one brick is plugged into the other by some pair of their connections. */
 function pluggedInto(a: Brick, b: Brick): boolean {
@@ -18,6 +18,20 @@ function turned(brick: Brick | null): string {
 }
 
 describe('hinges that fit only their own other half', () => {
+  it('fits the canopy to two adjacent bases, leaving an occupied neighbour clear', () => {
+    const left = makeBrick({ id: 'left', partId: 'hinge-base' });
+    const right = makeBrick({ id: 'right', partId: 'hinge-base', x: 2 });
+    const here = { x: 3, y: 1.2, z: 0.5 };
+    const across = plug(right, 'canopy', here, UP, STILL, 'across', [left]);
+    expect(across?.x).toBe(-3);
+    expect(across && pluggedInto(across, left)).toBe(true);
+    const top = plug(left, 'hinge-top', { ...here, x: 1 }, UP, STILL, 'top');
+    if (!top) throw new Error('missing top');
+    const clear = plug(right, 'canopy', here, UP, STILL, 'clear', [left, top]);
+    expect(clear?.x).toBe(-1);
+    expect(clear && pluggedInto(clear, left)).toBe(false);
+  });
+
   it('fits a hinge plate’s wide finger between the two at the edges of another, the plates end to end, and into no other plate’s fingers', () => {
     // the two fingers on its +X end, about a pivot half a stud beyond the plate, at x 2.5
     const edges = makeBrick({ id: 'edges', partId: 'edge-fingers' });
