@@ -620,8 +620,9 @@ export function attachToConnector(hit: Hit, target: Brick, payload: Payload, tur
   const by = nearParts(holding, motion, aimed.span);
   return {
     ...attachmentOf(placedBy(motion), lookup),
-    // as it ends up, turned by R and T: another of its connections may have come to one that is taken, or clear of one
-    free: haveRoom(seatsOf(holding, motion, by, all), room) && !twoInOne(holding, motion, by, all),
+    // as it ends up, turned by R and T: another of its connections may have come to one that is taken, or clear of one;
+    // T can turn a canopy's other hinge top into the base on the far side of the one aimed at
+    free: haveRoom(seatsOf(holding, motion, by, aimed.sockets), room) && !twoInOne(holding, motion, by, aimed.sockets),
     ways: { at: ways.findIndex((way) => way.plugs.includes(best.plug)), plugs: ways.map((way) => way.best.plug) },
     ...(pushes ? { depths: { at: deeper, of: places.length } } : {}),
     ...(ball ? { leans: { at: lean, of: LEANS, side: aside } } : {}),

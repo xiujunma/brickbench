@@ -110,10 +110,13 @@ export function onOneHinge(seated: readonly Seat[]): boolean {
 /** Allow a tenth of an LDraw unit for rounding when two adjoining connections meet at their edges. */
 const EDGE_SLACK = 0.005;
 
-/** A canopy can span two neighbouring hinge bricks. Count both seats when judging the fits at either base. */
+/**
+ * A canopy can span two neighbouring hinge bricks. Count both seats when judging the fits at either base.
+ * A base turned half round holds a top on the same line (see engaged), so it counts whichever way it faces.
+ */
 export function adjacentBases(base: WorldConnector, around: readonly WorldConnector[]): WorldConnector[] {
   return around.filter((c) =>
-    c.kind === 'hingebase' && onOneLine(base, c) && dot(base.axis, c.axis) > 0 &&
+    c.kind === 'hingebase' && onOneLine(base, c) &&
     Math.abs(length(minus(c.at, base.at)) - (base.length + c.length) / 2) < EDGE_SLACK,
   );
 }

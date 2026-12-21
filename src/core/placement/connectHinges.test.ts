@@ -3,7 +3,7 @@ import { brickConnectors, engaged } from '../model/connections';
 import { connectorLookup as lookup } from '../model/connectorTestParts';
 import { makeBrick } from '../model/testUtils';
 import type { Brick } from '../model/types';
-import { box, plug, STILL, UP } from './connectTesting';
+import { ask, box, plug, STILL, UP } from './connectTesting';
 
 /** Whether one brick is plugged into the other by some pair of their connections. */
 function pluggedInto(a: Brick, b: Brick): boolean {
@@ -30,6 +30,39 @@ describe('hinges that fit only their own other half', () => {
     const clear = plug(right, 'canopy', here, UP, STILL, 'clear', [left, top]);
     expect(clear?.x).toBe(-1);
     expect(clear && pluggedInto(clear, left)).toBe(false);
+  });
+
+  it('has no room for a canopy that T turns over into a neighbouring base that already holds a top', () => {
+    // Three bases in a row, raised so the canopy can hang below them, and a top in the left one.
+    const [left, middle, right] = [0, 2, 4].map((x, i) => makeBrick({ id: `base${i}`, partId: 'hinge-base', x, y: 12 }));
+    if (!left || !middle || !right) throw new Error('missing bases');
+    const here = { x: 3, y: 6, z: 0.5 };
+    const top = plug(left, 'hinge-top', { ...here, x: 1 }, UP, STILL, 'top');
+    if (!top) throw new Error('missing top');
+    const over = { spin: 0, flipped: true };
+    // Turned over about the middle base, the canopy's other hinge top comes round from the right base into the left.
+    const flipped = ask(middle, 'canopy', here, UP, over, 'canopy', [left, right, top]);
+    expect(flipped && pluggedInto(flipped.brick, left)).toBe(true);
+    expect(flipped?.free).toBe(false);
+    // With the left base empty, the same turn is free.
+    expect(ask(middle, 'canopy', here, UP, over, 'canopy', [left, right])?.free).toBe(true);
+  });
+
+  it('counts a neighbouring base turned half round as a seat for the canopy', () => {
+    const base = makeBrick({ id: 'base', partId: 'hinge-base' });
+    const here = { x: 1, y: 1.2, z: 0.5 };
+    // An occupied base on the right, turned half round: the canopy keeps clear of it.
+    const taken = makeBrick({ id: 'taken', partId: 'hinge-base', x: 2, r: 2 });
+    const top = plug(taken, 'hinge-top', { ...here, x: 3 }, UP, STILL, 'top');
+    if (!top) throw new Error('missing top');
+    const clear = plug(base, 'canopy', here, UP, STILL, 'clear', [taken, top]);
+    expect(clear?.x).toBe(-5);
+    expect(clear && pluggedInto(clear, taken)).toBe(false);
+    // An empty one on the left, turned half round: the canopy spans both bases.
+    const empty = makeBrick({ id: 'empty', partId: 'hinge-base', x: -2, r: 2 });
+    const across = plug(base, 'canopy', here, UP, STILL, 'across', [empty]);
+    expect(across?.x).toBe(-5);
+    expect(across && pluggedInto(across, empty)).toBe(true);
   });
 
   it('fits a hinge plate’s wide finger between the two at the edges of another, the plates end to end, and into no other plate’s fingers', () => {

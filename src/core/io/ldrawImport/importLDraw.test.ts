@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { Rotation } from '../../grid';
-import { partNumbersOf } from '../../inventory/match';
+import { partNumbersOf, type PartNumbers } from '../../inventory/match';
 import { pluggedTogether } from '../../model/connections';
 import { connectorLookup } from '../../model/connectorTestParts';
+import { brickFloor } from '../../model/geometry';
 import { createIdFactory } from '../../model/ids';
 import { allBricks, modelFromBricks } from '../../model/model';
 import type { Brick } from '../../model/types';
@@ -47,6 +48,20 @@ const BASEPLATE: PartDef = {
   keywords: ['baseplate'],
 };
 const R1 = '0 0 -1 0 1 0 1 0 0';
+/** Half a turn about X, and about Z: upside down either way. */
+const UPSIDE_DOWN = '1 0 0 0 -1 0 0 0 -1';
+const UPSIDE_DOWN_TURNED = '-1 0 0 0 -1 0 0 0 1';
+
+/** A lookup and part numbers that know these connector test parts as LDraw parts, each drawn about the point its origin gives (in studs). */
+function withTestParts(origins: Readonly<Record<string, readonly [number, number, number]>>): { readonly lookup: PartLookup; readonly numbers: PartNumbers } {
+  const parts = new Map<string, PartDef>();
+  for (const [id, origin] of Object.entries(origins)) {
+    const part = connectorLookup(id);
+    if (!part) throw new Error(`missing test part ${id}`);
+    parts.set(`ldraw:${id}`, { ...part, id: `ldraw:${id}`, ldraw: { file: `${id}.dat`, origin } });
+  }
+  return { lookup: (id) => parts.get(id) ?? getPart(id), numbers: { ...NUMBERS, known: new Set([...NUMBERS.known, ...Object.keys(origins)]) } };
+}
 
 describe('importLDraw', () => {
   it('opens what the LDraw export writes as the same model', () => {
@@ -155,6 +170,47 @@ describe('importLDraw', () => {
     if (!ball || !holder) throw new Error('missing assembly');
     expect(pluggedTogether(ball, holder, lookup)).toBe(true);
     expect(holder.m).toBeUndefined();
+  });
+
+  it('moves a ball with its socket when the grid moves the socket’s part', () => {
+    const { lookup, numbers } = withTestParts({ shooter: [0, 0, 0], sphere: [0, 1, 0] });
+    // The shooter stands 0.4 LDU off the plates' grid along x and z, and goes onto it. The sphere sits in its socket.
+    const { doc } = imported([
+      line(4, 0.4, -30, -28.4, 'sphere.dat'),
+      line(1, 0.4, 0, -0.4, 'shooter.dat'),
+      line(14, 130, -8, 10, '3024.dat'),
+      line(14, 170, -8, 10, '3024.dat'),
+      line(14, 210, -8, 10, '3024.dat'),
+    ], 'Loaded.ldr', context(lookup, numbers));
+    const [ball, holder] = allBricks(doc.model);
+    if (!ball || !holder) throw new Error('missing assembly');
+    expect(pluggedTogether(ball, holder, lookup)).toBe(true);
+    expect(holder.m).toBeUndefined();
+  });
+
+  it('squares a part with connections that nothing plugs into, however far off whole LDraw units it stands', () => {
+    const { lookup, numbers } = withTestParts({ finger: [0, 0, 0] });
+    // Upside down at the bottom of the model, 0.4 LDU off whole units along x: its hinge's knuckle reaches below its cells.
+    const { doc, report } = imported([line(4, 10.4, -24, 0, 'finger.dat', UPSIDE_DOWN), line(1, 200, -48, 0, '3001.dat')], 'hinge.ldr', context(lookup, numbers));
+    expect(report.leftOut).toEqual([]);
+    const [hinge] = allBricks(doc.model);
+    expect(hinge?.partId).toBe('ldraw:finger');
+    expect(hinge?.m).toBeUndefined();
+  });
+
+  it('stands a hinge that stays where the file has it on the ground, though its knuckles reach below its cells', () => {
+    const { lookup, numbers } = withTestParts({ finger: [0, 0, 0], fork: [0, 0, 0] });
+    // A click hinge upside down at the bottom of the model, 0.4 LDU off whole units along x, the fork turned to face the finger about one pivot.
+    const { doc, report } = imported([
+      line(4, 10.4, -24, 0, 'finger.dat', UPSIDE_DOWN),
+      line(4, 50.4, -24, 0, 'fork.dat', UPSIDE_DOWN_TURNED),
+      line(1, 200, -48, 0, '3001.dat'),
+    ], 'hinge.ldr', context(lookup, numbers));
+    expect(report.leftOut).toEqual([]);
+    const [finger, fork] = allBricks(doc.model);
+    if (!finger || !fork) throw new Error('missing hinge');
+    expect(pluggedTogether(finger, fork, lookup)).toBe(true);
+    expect(Math.min(...[finger, fork].map((b) => brickFloor(b, lookup)))).toBeGreaterThanOrEqual(0);
   });
 
   it('brings parts in upside down and on their sides, and parts between studs, where they stand', () => {

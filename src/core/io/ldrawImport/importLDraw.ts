@@ -10,14 +10,14 @@
 import { getColor } from '../../colors';
 import { GRID_LIMIT, MAX_LAYER, PLATE_HEIGHT, STUD_STEP, cleanZero } from '../../grid';
 import type { PartNumbers } from '../../inventory/match';
-import { JOINT_TOLERANCE } from '../../model/connections';
-import { groupCellBox, turnedSize } from '../../model/geometry';
+import { brickConnectors, engaged, JOINT_TOLERANCE, type WorldConnector } from '../../model/connections';
+import { brickCellBox, brickFloor, groupCellBox, turnedSize, type PlacedPart } from '../../model/geometry';
 import { isRotation, isUpright, orthonormalize, turnOf, type Orientation, type Turn } from '../../orientation';
 import { fromLDrawTurn } from '../ldraw';
 import type { IdFactory } from '../../model/ids';
 import { modelFromBricks } from '../../model/model';
 import type { Brick } from '../../model/types';
-import type { PartDef, PartLookup } from '../../parts/types';
+import type { CellBox, PartDef, PartLookup } from '../../parts/types';
 import { BASEPLATE_SIZES, DEFAULT_SCENE, MAX_BRICKS, collectBricks, type BrickRecord, type ModelDocument, type Result, type SceneSettings } from '../modelFile';
 import { toPalette, type PaletteMatch } from './colours';
 import { flatten, type Placement } from './flatten';
@@ -191,14 +191,48 @@ function nearestTo(own: Lattice, model: Lattice): Lattice {
   return { x: near(own.x, model.x, STUD_STEP), y: near(own.y, model.y, 1), z: near(own.z, model.z, STUD_STEP) };
 }
 
+/** How far rounding may move one half of a joint: half its play, so that the two halves, each moved so, stay plugged together (see engaged). */
+const HALF_PLAY = JOINT_TOLERANCE / 2;
+
+/** How far apart two spots are, in studs. */
+function distance(a: GridSpot, b: GridSpot): number {
+  return Math.hypot(a.x - b.x, (a.y - b.y) * PLATE_HEIGHT, a.z - b.z);
+}
+
+/** A candidate as a loose part at `cell`, with a lookup that knows its part: to ask where its connections are, and how low it reaches. */
+function placedAt(candidate: Candidate, cell: GridSpot): { readonly brick: PlacedPart; readonly lookup: PartLookup } {
+  return { brick: { partId: candidate.part.id, ...cell, r: candidate.r, m: candidate.m ?? turnOf(candidate.r) }, lookup: () => candidate.part };
+}
+
+/** A candidate's connections where the file puts it, and the cells around them. */
+interface Plugs {
+  readonly box: CellBox;
+  readonly connectors: readonly WorldConnector[];
+}
+
+/** Whether two boxes of cells come within a cell of each other, as the boxes of parts plugged together do. */
+function nearBoxes(a: CellBox, b: CellBox): boolean {
+  return a.x0 - 1 <= b.x1 && b.x0 - 1 <= a.x1 && a.y0 - 1 <= b.y1 && b.y0 - 1 <= a.y1 && a.z0 - 1 <= b.z1 && b.z0 - 1 <= a.z1;
+}
+
+/** The candidates the `index`-th is plugged into where the file puts them all: by one of its connections engaged with one of theirs. */
+function partnersOf(index: number, plugs: readonly (Plugs | null)[]): number[] {
+  const own = plugs[index];
+  if (!own) return [];
+  return plugs.flatMap((other, i) =>
+    i !== index && other && nearBoxes(own.box, other.box) && own.connectors.some((mine) => other.connectors.some((theirs) => engaged(mine, theirs))) ? [i] : [],
+  );
+}
+
 /**
  * Places the candidates, in the model's order. Each use of a submodel goes
  * on as one piece, on the grid most of the model's upright parts share, or
  * moved up to half a cell onto a grid of its own when more of its upright
  * parts fit that way (a train body resting a little above its bogies,
  * say). Upright parts on that grid go on whole cells. Parts on their sides
- * or between studs go on the nearest LDraw unit unless doing so could pull
- * a joint apart. Those and parts at an angle come in loose.
+ * or between studs go on the nearest LDraw unit, unless that could pull
+ * apart a joint they are in (see joined). Those and parts at an angle come
+ * in loose.
  */
 function fitToGrid(candidates: readonly Candidate[]): OnGrid[] {
   const onCells = (c: Candidate): boolean => isUpright(c.r) && !c.m;
@@ -219,23 +253,47 @@ function fitToGrid(candidates: readonly Candidate[]): OnGrid[] {
     lattices.set(group, { lattice: moved ? own : model, moved });
   }
 
-  return candidates.map((candidate) => {
-    const fit = lattices.get(candidate.group) ?? { lattice: model, moved: false };
+  // Each candidate where its own place puts it, and `exact`, where the file has it, along the same grid. A part settled there
+  // stays: on the cells, at an angle, with no connections, or rounded no further than half a joint's play.
+  const fits = candidates.map((candidate) => {
+    const { lattice, moved } = lattices.get(candidate.group) ?? { lattice: model, moved: false };
     const { spot } = candidate;
-    const { lattice, moved } = fit;
-    const grid = onCells(candidate) ? snapToLattice(spot, lattice) : null;
-    if (grid) return { candidate, cell: grid, moved };
     const exact = { x: spot.x - lattice.x, y: spot.y - lattice.y, z: spot.z - lattice.z };
-    if (candidate.m) return { candidate, cell: exact, moved };
-    const cell = snapExactly(spot, lattice);
-    // Rounding the two halves of a joint in different directions can unseat it. Off the stud
-    // grid, allow each half at most half the joint's play, whichever comes first in the file.
-    const shift = Math.hypot(cell.x - exact.x, (cell.y - exact.y) * PLATE_HEIGHT, cell.z - exact.z);
-    if (candidate.part.connectors?.length && shift > JOINT_TOLERANCE / 2) {
-      return { candidate: { ...candidate, m: turnOf(candidate.r) }, cell: exact, moved };
-    }
-    return { candidate, cell, moved };
+    const grid = onCells(candidate) ? snapToLattice(spot, lattice) : null;
+    const cell = grid ?? (candidate.m ? exact : snapExactly(spot, lattice));
+    const settled = grid !== null || candidate.m !== undefined || !candidate.part.connectors?.length || distance(cell, exact) <= HALF_PLAY;
+    return { candidate, cell, exact, moved, settled };
   });
+  if (fits.every((fit) => fit.settled)) return fits.map(({ candidate, cell, moved }) => ({ candidate, cell, moved }));
+
+  // where the file puts the connections of the candidates that have any
+  const plugs = candidates.map((candidate): Plugs | null => {
+    if (!candidate.part.connectors?.length) return null;
+    const { brick, lookup } = placedAt(candidate, candidate.spot);
+    return { box: brickCellBox(brick, lookup), connectors: brickConnectors(brick, lookup) };
+  });
+  return fits.map(({ candidate, cell, exact, moved, settled }, index) => {
+    if (settled) return { candidate, cell, moved };
+    return joined(candidate, exact, moved, partnersOf(index, plugs).map((partner) => fits[partner]).filter((fit) => fit !== undefined)) ?? { candidate, cell, moved };
+  });
+}
+
+/**
+ * Where a part goes that rounding would move further than half a joint's
+ * play, given the parts it is plugged into where the file puts them:
+ * rounded in two directions, the two halves of a joint can come apart.
+ * Plugged into nothing, it rounds as any part does (null). Otherwise it
+ * comes in loose, as a part that fits into another does, moved as far as
+ * the first of those whose place is settled, so that their joint holds as
+ * the file has it: as the grid moves a part on the cells, or as rounding
+ * moves one off them. With none settled, it stays where the file has it,
+ * and those each move at most half the play from there.
+ */
+function joined(candidate: Candidate, exact: GridSpot, moved: boolean, partners: readonly { readonly cell: GridSpot; readonly exact: GridSpot; readonly settled: boolean }[]): OnGrid | null {
+  if (partners.length === 0) return null;
+  const anchor = partners.find((partner) => partner.settled);
+  const cell = anchor ? { x: exact.x + anchor.cell.x - anchor.exact.x, y: exact.y + anchor.cell.y - anchor.exact.y, z: exact.z + anchor.cell.z - anchor.exact.z } : exact;
+  return { candidate: { ...candidate, m: turnOf(candidate.r) }, cell, moved };
 }
 
 interface Span {
@@ -272,7 +330,13 @@ function settle(placed: readonly OnGrid[]): Settled[] {
   const sizes = placed.map(({ candidate }) => turnedSize(candidate.part, candidate.m ?? candidate.r));
   const x = modelSpan(placed.map(({ cell }, i) => ({ lo: cell.x, hi: cell.x + (sizes[i]?.w ?? 1) })), 2 * GRID_LIMIT);
   const z = modelSpan(placed.map(({ cell }, i) => ({ lo: cell.z, hi: cell.z + (sizes[i]?.d ?? 1) })), 2 * GRID_LIMIT);
-  const y = modelSpan(placed.map(({ cell }, i) => ({ lo: cell.y, hi: cell.y + (sizes[i]?.h ?? 1) })), MAX_LAYER);
+  // a loose part by how low it really reaches, which may be below its box, as the building area judges it (see brickFloor)
+  const floor = ({ candidate, cell }: OnGrid): number => {
+    if (!candidate.m) return cell.y;
+    const { brick, lookup } = placedAt(candidate, cell);
+    return brickFloor(brick, lookup);
+  };
+  const y = modelSpan(placed.map((on, i) => ({ lo: floor(on), hi: on.cell.y + (sizes[i]?.h ?? 1) })), MAX_LAYER);
   const dx = -Math.floor((x.lo + x.hi) / 2);
   const dz = -Math.floor((z.lo + z.hi) / 2);
   // by whole plates, so the parts on whole cells stay on them, even under a turned part's half plate
