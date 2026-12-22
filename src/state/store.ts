@@ -5,7 +5,7 @@ import { compose, quarterTurn } from '../core/orientation';
 import { createHistory, pushHistory, redo, squashSince, undo } from '../core/history';
 import { clampRef } from '../core/instructions/plan';
 import { DEFAULT_STEP_OPTIONS } from '../core/instructions/steps';
-import { DEFAULT_SCENE } from '../core/io/modelFile';
+import { DEFAULT_SCENE, MAX_NAME_LENGTH } from '../core/io/modelFile';
 import { holdOf } from '../core/model/connections';
 import { rotateGroup, turnBricksAbout } from '../core/model/geometry';
 import type { IdFactory } from '../core/model/ids';
@@ -23,7 +23,6 @@ import type { DialogId, EditorData, EditorState, SelectMode, ToastTone } from '.
 const JOINT_STEP = Math.PI / 12;
 
 export const DEFAULT_NAME = 'Untitled model';
-const MAX_NAME_LENGTH = 120;
 const MAX_TOASTS = 4;
 const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 

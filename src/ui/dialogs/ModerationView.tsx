@@ -3,7 +3,7 @@ import type { ReportedModel, ReportReason, StoppedAccount } from '../../core/clo
 import { CloudError, cloudApi } from '../../state/cloudApi';
 import { deleteAsModerator, moderateModel, stopAccount } from '../../state/online';
 import { Icon } from '../components/Icon';
-import { bricksText, dateText, ModelCard } from './ModelCard';
+import { bricksText, dateText, ModelCard, OnlinePicture } from './ModelCard';
 
 const REASON_WORDS: Readonly<Record<ReportReason, string>> = {
   offensive: 'offensive',
@@ -74,7 +74,8 @@ export function ModerationView() {
             return (
               <ModelCard
                 key={model.id}
-                model={model}
+                name={model.name}
+                picture={<OnlinePicture model={model} />}
                 details={
                   <>
                     by {model.owner.name} · {bricksText(model.bricks)}

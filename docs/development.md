@@ -97,7 +97,7 @@ src/
               batches, selection and preview layers, ground, viewport, thumbnails,
               glTF export
   editor/     connects state and scene: pointer gestures, keyboard, drag and drop
-  state/      zustand store and actions, selectors, autosave, file commands, accounts
+  state/      zustand store and actions, selectors, autosave and saved models, file commands, accounts
               and models online
   ui/         React panels, dialogs and toasts
   agent/      the build tools agents call, the link to the agent bridge, and the chat

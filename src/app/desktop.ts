@@ -22,6 +22,7 @@ const openDialog = (dialog: DialogId) => (): void => editorStore.getState().open
 /** What each menu command does: what the same choice in the page's own File menu, or the same keys, do. */
 const ACTIONS: Readonly<Record<MenuCommand, () => unknown>> = {
   new: newModel,
+  'your-models': openDialog('your-models'),
   'open-sample': openSample,
   save: saveModelFile,
   'export-ldraw': exportLDrawFile,

@@ -12,7 +12,7 @@ const THIRD_PARTY = `${import.meta.env.BASE_URL}third-party-licences.txt`;
 const IN_DESKTOP_APP = desktopApi() !== null;
 const KEPT_WHERE = IN_DESKTOP_APP ? 'on this computer' : 'in this browser’s storage';
 const KEEPING = IN_DESKTOP_APP
-  ? 'Save the models you want to keep as files (File › Save).'
+  ? 'Your models stay in the app until you delete them (File › Your models). Save the ones that matter to a file too (File › Save).'
   : 'Clearing this site’s data in your browser deletes what is kept here, so save the models you want to keep as files (File › Save).';
 /** Who gets what you ask an agent, agent by agent, in the words of the website's AI agents and privacy pages (site/lib/otherTexts.test.ts checks). */
 const AGENT_DESTINATIONS =

@@ -6,7 +6,7 @@ import { useEditor } from '../../state/editorStore';
 import { copyGalleryLink, moderateModel, openOnline, reportModel } from '../../state/online';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
-import { bricksText, dateText, ModelCard } from './ModelCard';
+import { bricksText, dateText, ModelCard, OnlinePicture } from './ModelCard';
 import { ModerationView } from './ModerationView';
 
 const SEARCH_DELAY_MS = 300;
@@ -135,7 +135,8 @@ function GalleryView({ onOpened }: { readonly onOpened: () => void }) {
               return (
                 <ModelCard
                   key={model.id}
-                  model={model}
+                  name={model.name}
+                  picture={<OnlinePicture model={model} />}
                   details={
                     <>
                       by {model.owner.name}

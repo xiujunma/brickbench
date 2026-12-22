@@ -170,7 +170,8 @@ test.describe('files', () => {
     }
   });
 
-  test('asks before opening a file over the current model', async ({ page }) => {
+  test('asks before opening a file over a model the browser will not keep', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }));
     await freshEditor(page);
     const centre = await viewportCentre(page);
     await page.mouse.click(centre.x, centre.y);
@@ -194,6 +195,10 @@ test.describe('files', () => {
     await expect(counts(page)).toHaveText('2 bricks');
     await openFile('accept');
     await expect(counts(page)).toHaveText('1 brick');
+
+    await page.getByRole('button', { name: 'File' }).click();
+    await page.getByRole('menuitem', { name: 'Your models…' }).click();
+    await expect(page.getByRole('dialog', { name: 'Your models', exact: true })).toContainText('not letting BrickBench keep your models');
   });
 
   test('exports an LDraw file', async ({ page }) => {

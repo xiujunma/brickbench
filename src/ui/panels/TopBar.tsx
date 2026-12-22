@@ -45,6 +45,7 @@ function FileMenu() {
         return (
           <>
             <MenuItem icon="plus" label="New model" onSelect={run(newModel)} />
+            <MenuItem icon="tiles" label="Your models…" onSelect={run(() => openDialog('your-models'))} />
             <MenuItem icon="folder" label="Open…" shortcut={shortcut('O')} onSelect={run(openModelFile)} />
             <MenuItem icon="save" label="Save to file" shortcut={shortcut('S')} onSelect={run(saveModelFile)} />
             {online && <MenuItem icon="cloud" label="Save online" onSelect={run(saveOnline)} />}
@@ -227,7 +228,7 @@ function SaveStatus() {
   if (!savedAt) return null;
   const time = new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return (
-    <span className="save-status" title="Your model autosaves in this browser">
+    <span className="save-status" title="Models save themselves as you build: see File › Your models">
       Saved {time}
     </span>
   );

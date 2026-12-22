@@ -35,6 +35,7 @@ export function menuTemplate(actions: MenuActions): MenuItemConstructorOptions[]
     label: 'File',
     submenu: [
       item('New Model', 'new', 'CmdOrCtrl+N'),
+      item('Your Models…', 'your-models'),
       { id: 'open', label: 'Open…', accelerator: 'CmdOrCtrl+O', click: () => actions.open() },
       item('Open Sample Cottage', 'open-sample'),
       separator,

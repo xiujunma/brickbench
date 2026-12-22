@@ -7,11 +7,12 @@ import { createIdFactory } from '../core/model/ids';
 import { getPart } from '../core/parts/catalog';
 import { getEngine } from '../editor/engineRegistry';
 import { cottageSample } from '../samples/cottage';
-import { confirmReplace } from './confirmReplace';
 import { editorStore } from './editorStore';
 import { pickFile, saveBlob, saveText } from './files';
 import { inventory } from './inventory';
+import { leaveOpenModel } from './leaveModel';
 import { partLibrary, usesLibraryParts } from './library';
+import { settleOpenModel } from './openModel';
 import { bricksOf } from './selectors';
 import { discardBackup, readBackup } from './sessionBackup';
 
@@ -45,6 +46,8 @@ export async function parseModelText(text: string): Promise<Result<ParsedDocumen
 export function showDocument(parsed: ParsedDocument, message: string): void {
   const { loadDocument, toast } = state();
   loadDocument(parsed.doc);
+  // the whole of it is where it came from: this part joins the saved models only if it is built on
+  if (parsed.skippedBricks > 0) settleOpenModel(editorStore);
   getEngine()?.frameAll();
   toast(message, 'success');
   for (const warning of parsed.warnings) toast(warning, 'info');
@@ -64,7 +67,7 @@ export async function openGivenFile(file: File): Promise<void> {
     if (kind !== 'brickbench') {
       // the importer and zip.js load only when an LDraw or Studio file is opened
       const { openLDrawModel } = await import('./ldrawOpen');
-      await openLDrawModel(file, kind, { editor: editorStore, library: partLibrary, confirm: confirmReplace });
+      await openLDrawModel(file, kind, { editor: editorStore, library: partLibrary, confirm: leaveOpenModel });
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
@@ -76,7 +79,7 @@ export async function openGivenFile(file: File): Promise<void> {
       toast(result.error, 'error');
       return;
     }
-    if (!confirmReplace(`Open “${result.value.doc.name}”?`)) return;
+    if (!(await leaveOpenModel(`Open “${result.value.doc.name}”?`))) return;
     showDocument(result.value, `Opened “${result.value.doc.name}”.`);
   } catch (error: unknown) {
     toast(`Could not read the file: ${errorMessage(error)}`, 'error');
@@ -97,27 +100,24 @@ export async function recoverEarlierSession(): Promise<void> {
     toast(`The earlier session could not be opened: ${result.error}`, 'error');
     return;
   }
-  if (!confirmReplace('Open your earlier session?')) return;
+  if (!(await leaveOpenModel('Open your earlier session?'))) return;
   showDocument(result.value, `Recovered “${result.value.doc.name}”.`);
   if (result.value.skippedBricks === 0) discardBackup();
   else toast('Some bricks still could not be restored, so the copy is kept for another try.', 'error');
 }
 
-export function newModel(): void {
-  const { history, newModel: reset } = state();
-  if (history.present.bricks.size > 0 && !window.confirm('Start a new model? The current one will be cleared (save it first if you want to keep it).')) {
-    return;
-  }
-  reset();
+export async function newModel(): Promise<void> {
+  if (!(await leaveOpenModel('Start a new model?'))) return;
+  state().newModel();
   getEngine()?.resetView();
 }
 
-export function openSample(): void {
-  const { history, loadDocument, toast } = state();
-  if (history.present.bricks.size > 0 && !window.confirm('Open the sample cottage? Your current model will be replaced (save it first if you want to keep it).')) {
-    return;
-  }
+export async function openSample(): Promise<void> {
+  if (!(await leaveOpenModel('Open the sample cottage?'))) return;
+  const { loadDocument, toast } = state();
   loadDocument(cottageSample(importIds));
+  // it can be opened again at any time, so it joins the saved models only once it changes
+  settleOpenModel(editorStore);
   getEngine()?.frameAll();
   toast('Opened the sample cottage. Have a look around, then make it your own.', 'success');
 }

@@ -18,12 +18,12 @@ import type { EditorState } from './types';
 export const MAX_LDRAW_BYTES = 64 * 1024 * 1024;
 const importIds = createIdFactory('l');
 
-/** What opening a file needs from the rest of the app: the editor, the parts library, and a way to ask before replacing the model. */
+/** What opening a file needs from the rest of the app: the editor, the parts library, and leave to replace the open model. */
 export interface OpenDependencies {
   readonly editor: StoreApi<EditorState>;
   readonly library: Pick<PartLibrary, 'load'>;
-  /** Asks before the current model is replaced; true to go ahead. */
-  readonly confirm: (prompt: string) => boolean;
+  /** Whether the open model can make way: it is saved, or the person agrees when asked with this prompt. */
+  readonly confirm: (prompt: string) => boolean | Promise<boolean>;
 }
 
 function readModelText(file: File, kind: 'ldraw' | 'studio'): Promise<Result<string>> {
@@ -94,7 +94,7 @@ export async function openLDrawModel(file: File, kind: 'ldraw' | 'studio', deps:
     return;
   }
   const coverage = report.placed < report.parts ? ` ${count(report.placed)} of its ${count(report.parts)} parts can come in.` : '';
-  if (!deps.confirm(`Open “${doc.name}”?${coverage}`)) return;
+  if (!(await deps.confirm(`Open “${doc.name}”?${coverage}`))) return;
   loadDocument(doc);
   getEngine()?.frameAll();
   toast(openedMessage(doc.name, report), 'success');

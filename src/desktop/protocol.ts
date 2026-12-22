@@ -33,6 +33,7 @@ export const CHANNELS = {
 /** Menu commands the page carries out, as its own File menu and keys do. */
 export const MENU_COMMANDS = [
   'new',
+  'your-models',
   'open-sample',
   'save',
   'export-ldraw',

@@ -1,6 +1,7 @@
 /**
- * A model's picture for the gallery: the whole model, from the angle the
- * building instructions use, on white, drawn the way their pages are.
+ * A model's picture for the gallery and the lists of models: the whole
+ * model, from the angle the building instructions use, on white, drawn the
+ * way their pages are.
  */
 import { DEFAULT_VIEW_DIRECTION } from '../core/instructions/camera';
 import type { SceneSettings } from '../core/io/modelFile';
@@ -12,18 +13,25 @@ import type { MeshSource } from './meshStore';
 export const THUMBNAIL_WIDTH = 480;
 export const THUMBNAIL_HEIGHT = 360;
 
-/** A JPEG data URL of the model; throws when WebGL cannot draw it. */
+export interface ModelThumbnail {
+  /** A JPEG data URL. */
+  readonly url: string;
+  /** The parts drawn as plain boxes, as their shapes could not be loaded. */
+  readonly missing: readonly string[];
+}
+
+/** Draws the model; throws when WebGL cannot. */
 export async function renderModelThumbnail(
   bricks: readonly Brick[],
   settings: SceneSettings,
   lookup: PartLookup,
   meshes: MeshSource | null,
-): Promise<string> {
+): Promise<ModelThumbnail> {
   const renderer = new InstructionRenderer(lookup, { baseplate: settings, highlight: false, meshes });
   try {
-    await renderer.preload(new Set(bricks.map((brick) => brick.partId)));
+    const missing = await renderer.preload(new Set(bricks.map((brick) => brick.partId)));
     renderer.setView(bricks, DEFAULT_VIEW_DIRECTION, settings.baseplateSize > 0);
-    return renderer.renderStep([], bricks, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT);
+    return { url: renderer.renderStep([], bricks, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT), missing };
   } finally {
     renderer.dispose();
   }

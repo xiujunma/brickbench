@@ -275,7 +275,7 @@ test.describe('LDraw parts library', () => {
       expect(errors).toEqual([]);
     });
 
-    test('keeps a session it could not fully restore, and recovers it later', async ({ page }) => {
+    test('keeps a session it could not fully restore, to open again later', async ({ page }) => {
       const bricks = [
         { part: 'brick-2x4', color: 4, x: 0, y: 0, z: 0, r: 0 },
         { part: 'ldraw:3001', color: 1, x: 0, y: 3, z: 0, r: 0 },
@@ -290,15 +290,15 @@ test.describe('LDraw parts library', () => {
       }, saved);
       await page.reload();
       await expect(counts(page)).toHaveText('1 brick');
-      await expect(page.getByText(/1 brick from your last session could not be restored/)).toBeVisible();
+      await expect(page.getByText(/1 brick from your last session could not be restored\. All of “Kept” is still in File › Your models/)).toBeVisible();
 
       libraryDown = false;
       await page.getByRole('button', { name: 'File' }).click();
-      page.once('dialog', (dialog) => void dialog.accept());
-      await page.getByRole('menuitem', { name: 'Recover earlier session' }).click();
+      await page.getByRole('menuitem', { name: 'Your models…' }).click();
+      const kept = page.getByRole('dialog', { name: 'Your models', exact: true }).getByRole('listitem', { name: 'Kept' });
+      await expect(kept).toContainText('2 bricks');
+      await kept.getByRole('button', { name: 'Open' }).click();
       await expect(counts(page)).toHaveText('2 bricks');
-      await page.getByRole('button', { name: 'File' }).click();
-      await expect(page.getByRole('menuitem', { name: 'Recover earlier session' })).toHaveCount(0);
     });
   });
 });

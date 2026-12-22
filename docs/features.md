@@ -8,7 +8,8 @@ What BrickBench does while you build. The [README](../README.md) is the short to
 - **Sideways and upside down (SNOT).** Point at a stud on a part's side, as on a brick with studs on its sides or a bracket, and the part you build faces out from it, its underside on the stud; build on the studs of a part on its side, or under studs facing down, the same way. `R` spins the part about its top, and `T` tips it over, on its side or upside down, to lay it anywhere. Parts off the grid are placed exactly, to the LDraw unit, and collide by the space they really fill.
 - **Technic, hinges, minifigures, bars and clips.** Build a pin, axle, beam, gear, wheel, hinge, turntable, minifigure part, bar or clip at a part with a connection it fits, and it plugs in. `C` plugs it in by another of its connections, `D` pushes an axle further into its hole, and `R` swings parts on a hinge, turntable, pin, axle or bar 15° at a time. See [Connections](connections.md).
 - **Tools:** Build, Select & move (click, Shift-click, box select, drag to move), Paint and Erase, plus an eyedropper (Alt-click) and rotate, nudge, copy, paste and duplicate.
-- **Undo** (up to 200 steps) and **autosave** in the browser.
+- **Undo,** up to 200 steps.
+- **Every model saved as you build.** **File › Your models…** shows them all with their pictures, to open, duplicate or delete, so starting or opening another model never costs you the one you have. If two tabs change the same model, both versions are kept. They stay in this browser until you delete them or clear its data, so save the ones that matter to a file too.
 - **Fast with big models.** Resting bricks are instanced, one draw call per part type, and studs hidden under other bricks are skipped. Rendering only happens when something changes.
 
 ## Parts and colours

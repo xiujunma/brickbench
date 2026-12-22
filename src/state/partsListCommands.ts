@@ -5,14 +5,10 @@ import { editorStore } from './editorStore';
 import { pickFile } from './files';
 import { inventory, isStorable, listSize, MAX_LISTS, nameFromFile, ownedListFrom } from './inventory';
 import { partLibrary } from './library';
+import { randomId } from './randomId';
 
 /** Rebrickable CSV, BrickLink XML and BrickStore files. */
 const ACCEPT = '.csv,.xml,.bsx,.txt,text/csv,text/xml,application/xml';
-
-/** A random id; crypto.getRandomValues also works where randomUUID does not (plain http). */
-function newListId(): string {
-  return [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 async function readFile(file: File): Promise<PartsListFile | string> {
   if (file.size > MAX_LIST_BYTES) return 'That file is too large to be a parts list.';
@@ -50,7 +46,7 @@ export async function addPartsListFile(file: File): Promise<void> {
   const library = await partLibrary.load();
   const ready = library.status === 'ready';
   const numbers = partNumbersOf(PARTS, ready ? library.entries : [], library.aliases);
-  const { list, cut } = ownedListFrom(read, nameFromFile(file.name), numbers, newListId());
+  const { list, cut } = ownedListFrom(read, nameFromFile(file.name), numbers, randomId());
   const { usable, unusable } = listSize(list);
   if (usable === 0) {
     toast(

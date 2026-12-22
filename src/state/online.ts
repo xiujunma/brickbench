@@ -13,10 +13,10 @@ import { desktopApi } from '../desktop/protocol';
 import { checkAccount, currentUser, setUser } from './account';
 import { CloudError, cloudApi, type ModerationAction } from './cloudApi';
 import { parseModelText, showDocument } from './commands';
-import { confirmReplace } from './confirmReplace';
 import { editorStore } from './editorStore';
+import { leaveOpenModel } from './leaveModel';
 import { partLibrary } from './library';
-import { onlineCopy, setOnlineCopy } from './onlineCopy';
+import { onlineCopy, setOnlineCopy, settleOpenModel } from './openModel';
 import { bricksOf } from './selectors';
 import type { ToastTone } from './types';
 
@@ -86,7 +86,7 @@ export async function deleteAccount(): Promise<void> {
 async function picture(bricks: readonly Brick[], settings: SceneSettings): Promise<string | null> {
   try {
     const { renderModelThumbnail } = await import('../engine/modelThumbnail');
-    const thumbnail = thumbnailFromDataUrl(await renderModelThumbnail(bricks, settings, getPart, partLibrary.meshes));
+    const thumbnail = thumbnailFromDataUrl((await renderModelThumbnail(bricks, settings, getPart, partLibrary.meshes)).url);
     return thumbnail !== null && thumbnail.length <= MAX_THUMBNAIL ? thumbnail : null;
   } catch {
     return null;
@@ -165,12 +165,14 @@ export async function openOnline(id: string): Promise<boolean> {
     toast(`“${model.name}” could not be opened: ${parsed.error}`, 'error');
     return false;
   }
-  if (!confirmReplace(`Open “${model.name}”?`)) return false;
+  if (!(await leaveOpenModel(`Open “${model.name}”?`))) return false;
   const user = currentUser();
   const mine = user !== null && model.owner.id === user.id;
   showDocument(parsed.value, mine ? `Opened “${model.name}”.` : `Opened “${model.name}” by ${model.owner.name}. Saving it online keeps a copy of your own.`);
   // only a model back whole may save over its copy online
   setOnlineCopy(mine && parsed.value.skippedBricks === 0 ? { id: model.id, revision: model.revision, owner: model.owner.id } : null);
+  // it stays online, so having a look at it adds nothing to the saved models: changing it does
+  settleOpenModel(editorStore);
   return true;
 }
 

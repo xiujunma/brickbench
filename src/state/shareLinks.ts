@@ -6,8 +6,8 @@ import { serializeDocument } from '../core/io/modelFile';
 import { MAX_LINK_LENGTH, readShareFragment, shareFragment } from '../core/io/shareLink';
 import { desktopApi } from '../desktop/protocol';
 import { parseModelText, showDocument } from './commands';
-import { confirmReplace } from './confirmReplace';
 import { editorStore } from './editorStore';
+import { leaveOpenModel } from './leaveModel';
 
 /** Where share links point: this page, on the web. The desktop app has no address anyone else can open. */
 export function shareBase(): string | null {
@@ -55,7 +55,7 @@ export async function openSharedModel(): Promise<void> {
     toast(`The shared model could not be opened: ${result.error}`, 'error');
     return;
   }
-  if (!confirmReplace(`Open the shared model “${result.value.doc.name}”?`)) return;
+  if (!(await leaveOpenModel(`Open the shared model “${result.value.doc.name}”?`))) return;
   showDocument(result.value, `Opened the shared model “${result.value.doc.name}”.`);
 }
 

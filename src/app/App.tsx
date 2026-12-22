@@ -11,6 +11,7 @@ import { InstructionsDialog } from '../ui/dialogs/InstructionsDialog';
 import { MyPartsDialog } from '../ui/dialogs/MyPartsDialog';
 import { PartsListDialog } from '../ui/dialogs/PartsListDialog';
 import { TimelapseDialog } from '../ui/dialogs/TimelapseDialog';
+import { YourModelsDialog } from '../ui/dialogs/YourModelsDialog';
 import { AgentPanel } from '../ui/panels/agent/AgentPanel';
 import { InspectorPanel } from '../ui/panels/InspectorPanel';
 import { StepsPanel } from '../ui/panels/StepsPanel';
@@ -66,6 +67,7 @@ export function App() {
       <MyPartsDialog />
       <TimelapseDialog />
       <ImportReportDialog />
+      <YourModelsDialog />
       <AccountDialog />
       <OnlineModelsDialog />
       <GalleryDialog />

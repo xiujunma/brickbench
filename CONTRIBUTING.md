@@ -40,7 +40,7 @@ src/
   core/          pure logic, no three.js: grid, colours, parts, model, files
   engine/        three.js: geometry, meshes, the viewport, export
   editor/        pointer, keyboard, drag and drop
-  state/         the store, autosave, file commands, accounts
+  state/         the store, autosave and saved models, file commands, accounts
   ui/            React panels, dialogs and toasts
   agent/         the tools an agent calls, and the chat
   instructions/  building-instruction PDFs

@@ -20,6 +20,7 @@ export type DialogId =
   | 'photo'
   | 'import-report'
   | 'account'
+  | 'your-models'
   | 'online-models'
   | 'gallery';
 export type ToastTone = 'info' | 'success' | 'error';

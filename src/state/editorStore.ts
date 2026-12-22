@@ -2,6 +2,7 @@ import { useStore } from 'zustand';
 import { createIdFactory } from '../core/model/ids';
 import { getPart } from '../core/parts/catalog';
 import { partLibrary, usesLibraryParts } from './library';
+import { modelStorage } from './modelStorage';
 import { restoreSession, type Restored } from './session';
 import { createEditorStore } from './store';
 import type { EditorState } from './types';
@@ -12,7 +13,7 @@ export const nextId = createIdFactory();
 /** The app-wide editor store. */
 export const editorStore = createEditorStore({ lookup: getPart, nextId });
 
-/** Reopens this browser's autosave, loading the LDraw library first when the model needs it. */
+/** Reopens the model last open in this browser, loading the LDraw library first when the model needs it. */
 export function restoreLastSession(): Promise<Restored> {
   return restoreSession({
     store: editorStore,
@@ -20,6 +21,7 @@ export function restoreLastSession(): Promise<Restored> {
     nextId,
     loadLibrary: () => partLibrary.load(),
     usesLibrary: usesLibraryParts,
+    storage: modelStorage,
   });
 }
 

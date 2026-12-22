@@ -126,6 +126,13 @@
 }
 
 /* lists of models */
+.models-lead {
+  max-width: 68ch;
+  margin-bottom: 16px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
 .cloud-empty {
   display: grid;
   justify-items: center;

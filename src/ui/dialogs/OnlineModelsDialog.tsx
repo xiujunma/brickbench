@@ -4,11 +4,11 @@ import { useAccount } from '../../state/account';
 import { CloudError, cloudApi } from '../../state/cloudApi';
 import { useEditor } from '../../state/editorStore';
 import { copyGalleryLink, deleteOnline, openOnline, saveOnline, setPublished } from '../../state/online';
-import { onlineCopyStore } from '../../state/onlineCopy';
+import { openModelStore } from '../../state/openModel';
 import { useStore } from 'zustand';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
-import { bricksText, dateText, ModelCard } from './ModelCard';
+import { bricksText, dateText, ModelCard, OnlinePicture } from './ModelCard';
 
 type Listing = { readonly state: 'loading' } | { readonly state: 'failed'; readonly message: string } | { readonly state: 'ready'; readonly models: readonly ModelInfo[] };
 
@@ -30,7 +30,7 @@ export function OnlineModelsDialog() {
   const close = useEditor((s) => s.closeDialog);
   const openDialog = useEditor((s) => s.openDialog);
   const user = useAccount((s) => s.user);
-  const openCopy = useStore(onlineCopyStore, (s) => s.copy?.id ?? null);
+  const openCopy = useStore(openModelStore, (s) => s.online?.id ?? null);
   const [listing, setListing] = useState<Listing>({ state: 'loading' });
   const [busy, setBusy] = useState(false);
 
@@ -104,7 +104,8 @@ export function OnlineModelsDialog() {
           {listing.models.map((model) => (
             <ModelCard
               key={model.id}
-              model={model}
+              name={model.name}
+              picture={<OnlinePicture model={model} />}
               details={
                 <>
                   {bricksText(model.bricks)} · saved {dateText(model.updatedAt)}

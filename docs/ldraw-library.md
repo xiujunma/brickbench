@@ -66,7 +66,7 @@ In the app, library parts are ordinary parts with ids like `ldraw:3001`.
 
 - A part drawn in several colours takes the colour you choose wherever LDraw draws it in the part's own colour; the colours it fixes are drawn as the palette's version of that colour when there is one, and as LDraw defines them otherwise.
 - While a mesh loads, a plain box of the right size stands in; parts that fail to load are retried when the connection comes back.
-- Opening a model or restoring the autosave loads the library index first. If bricks still cannot be restored, say because the library is unreachable or a rebuilt library gave a part a different size, the whole session is kept and **File › Recover earlier session** opens it later.
+- Opening a model, or BrickBench itself with your last one, loads the library index first. If bricks still cannot be restored, say because the library is unreachable or a rebuilt library gave a part a different size, the whole model stays in **File › Your models**, to open again later. Where the browser keeps no saved models, **File › Recover earlier session** opens it instead.
 
 ## Checking the conversion
 

@@ -13,6 +13,7 @@ import { instructionsSchema, planFromRecord, planToRecord } from './planFile';
 export const FILE_FORMAT = 'brickbench.model';
 export const FILE_VERSION = 1;
 export const MAX_BRICKS = 50_000;
+export const MAX_NAME_LENGTH = 120;
 /** Most grid cells a model may fill, which keeps collision bookkeeping well inside browser limits. */
 export const MAX_CELLS = 2_000_000;
 export const BASEPLATE_SIZES = [0, 16, 32, 48, 64] as const;
@@ -73,7 +74,7 @@ const settingsSchema = z.object({
 const fileSchema = z.object({
   format: z.literal(FILE_FORMAT),
   version: z.literal(FILE_VERSION),
-  name: z.string().max(120),
+  name: z.string().max(MAX_NAME_LENGTH),
   settings: settingsSchema.optional(),
   bricks: z.array(brickSchema).max(MAX_BRICKS),
   /** Building instructions as arranged by hand; read on their own, so a damaged plan costs only itself. */
