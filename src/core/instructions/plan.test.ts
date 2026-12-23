@@ -5,7 +5,7 @@ import { getPart } from '../parts/catalog';
 import { STEEPEST_VIEW } from './camera';
 import { bricksAddedBy, clampRef, leftOutCount, resolvePlan, stepsOf, type InstructionPlan, type PlanContext } from './plan';
 import { dissolveAssembly, freshAssemblyName, makeAssembly, mergeWithNext, moveToStep, newStepAfter, renameAssembly, setStepView } from './planEdits';
-import { bookletPlan, bookletStepCount, bookletSteps, splitByKinds, stepView } from './planView';
+import { booklet, bookletPlan, bookletStepCount, bookletSteps, splitByKinds, stepView } from './planView';
 
 /** Six bricks in two layers: a, b, c on the ground, d, e, f on top. */
 const BRICKS: readonly Brick[] = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => makeBrick({ id, x: (i % 3) * 4, y: i < 3 ? 0 : 3 }));
@@ -199,6 +199,33 @@ describe('looking at a plan', () => {
     expect(show(pages[1]?.frame ?? [])).toEqual(['d', 'e', 'f']);
     expect(pages[3]?.frame).toHaveLength(6);
     expect(bookletStepCount(plan, context().bricks)).toBe(pages.length);
+
+    // or one page at a time, in any order
+    const { count, at } = booklet(plan, context().bricks);
+    expect(count).toBe(4);
+    expect([3, 0, 2, 1].map((i) => at(i))).toEqual([3, 0, 2, 1].map((i) => pages[i]));
+    expect([at(-1), at(4)]).toEqual([undefined, undefined]);
+  });
+
+  it('builds each of two sub-assemblies up on its own, one after the other', () => {
+    const two: InstructionPlan = {
+      steps: [{ bricks: [], assembly: 'left' }, { bricks: [], assembly: 'right' }, { bricks: ['f'] }],
+      assemblies: [
+        { id: 'left', name: 'Left', steps: [{ bricks: ['a'] }, { bricks: ['b'] }] },
+        { id: 'right', name: 'Right', steps: [{ bricks: ['c'] }, { bricks: ['d'] }, { bricks: ['e'] }] },
+      ],
+    };
+    const show = (bricks: readonly Brick[]) => bricks.map((b) => b.id);
+    expect(bookletSteps(two, context().bricks).map((p) => [show(p.built), show(p.added), show(p.parts)])).toEqual([
+      [[], ['a'], ['a']],
+      [['a'], ['b'], ['b']],
+      [[], ['a', 'b'], []],
+      [[], ['c'], ['c']],
+      [['c'], ['d'], ['d']],
+      [['c', 'd'], ['e'], ['e']],
+      [['a', 'b'], ['c', 'd', 'e'], []],
+      [['a', 'b', 'c', 'd', 'e'], ['f'], ['f']],
+    ]);
   });
 
   it('spreads a step over pages when its parts box would list more kinds of part than fit', () => {
@@ -230,6 +257,8 @@ describe('looking at a plan', () => {
     ]);
     expect(bookletStepCount(plan, bricks, 2)).toBe(3);
     expect(bookletStepCount(plan, bricks)).toBe(2);
+    expect([booklet(plan, bricks, 2).mostKinds, booklet(plan, bricks).mostKinds]).toEqual([2, 3]);
+    expect(booklet({ steps: [], assemblies: [] }, new Map())).toMatchObject({ count: 0, mostKinds: 0 });
   });
 
   it('makes the booklet from the user’s steps, or plans its steps automatically', () => {

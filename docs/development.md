@@ -102,6 +102,7 @@ src/
   ui/         React panels, dialogs and toasts
   agent/      the build tools agents call, the link to the agent bridge, and the chat
   instructions/  building-instruction booklets: rendering steps and writing the PDF
+  buildAlong/ the page a build-along link opens: the steps in 3D, without the editor
   desktop/    what the desktop app and the page say to each other
   samples/    the sample cottage
 scripts/ldraw/  the LDraw library converter (run straight from TypeScript by Bun)
@@ -148,6 +149,15 @@ A model with instruction steps of its own (arranged by hand, or from an opened L
 ```
 
 Bricks it leaves out are planned bottom up after its steps. If it cannot be read, the model still opens, with a warning, and its steps are planned afresh.
+
+### Links
+
+A link carries the model's file, deflated and written in base64url, after the address's `#` (`src/core/io/shareLink.ts`, `buildLink.ts`):
+
+- `#model=1.<model>` opens a copy in the editor.
+- `#build=1.<model>.<heading>.<tilt>.<parts per step><order>` opens the build-along page, for example `#build=1.7Vd….218.36.6b`. The model is seen along `heading`, in degrees from +z round towards +x, and `tilt`, in degrees downward. The order is `b` (bottom up), `a` (as built) or `c` (the model's own steps).
+
+`src/main.tsx` chooses between the editor and the build-along page before either loads, so a phone downloads only the page it needs. The `1` is the format: links already sent cannot be changed, so a new format gets a new number and the old ones still have to open (`buildLink.test.ts` keeps a few to check).
 
 ## Checking LDraw mappings
 

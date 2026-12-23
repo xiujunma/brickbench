@@ -47,7 +47,10 @@ export class Viewport {
   /** True when WebGL runs on the CPU; shadows and high pixel ratios are skipped there. */
   readonly softwareRendering: boolean;
 
-  constructor(private readonly container: HTMLElement) {
+  constructor(
+    private readonly container: HTMLElement,
+    private readonly shadowMapSize = SHADOW_MAP_SIZE,
+  ) {
     this.renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, stencil: true });
     this.softwareRendering = isSoftwareRenderer(this.renderer);
     this.renderer.setPixelRatio(this.softwareRendering ? 1 : Math.min(window.devicePixelRatio, 2));
@@ -79,7 +82,7 @@ export class Viewport {
     const light = this.keyLight;
     light.position.set(22, 40, 16);
     light.castShadow = true;
-    light.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+    light.shadow.mapSize.set(this.shadowMapSize, this.shadowMapSize);
     light.shadow.bias = -0.0002;
     light.shadow.normalBias = 0.025;
     light.shadow.radius = 3;
@@ -208,7 +211,9 @@ export class Viewport {
       2,
       new Vector3(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y, bounds.max.z - bounds.min.z).length() / 2,
     );
-    const distance = radius / Math.sin(((FOV / 2) * Math.PI) / 180) * 1.1;
+    // a screen held upright sees less across than up
+    const up = Math.tan(((FOV / 2) * Math.PI) / 180);
+    const distance = (radius / Math.sin(Math.atan(up * Math.min(1, this.camera.aspect)))) * 1.1;
     const offset = new Vector3().subVectors(this.camera.position, this.controls.target).setLength(distance);
     this.controls.target.copy(centre);
     this.camera.position.copy(centre).add(offset);

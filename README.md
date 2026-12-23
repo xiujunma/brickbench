@@ -18,7 +18,7 @@ Open [the app](https://app.brickbench.app) and choose **File › Open sample cot
 - **Bricks that snap like bricks.** Point at a top to stack, a side to build beside, or underneath to hang below. The preview turns red when a part will not fit. Build sideways and upside down, and plug in Technic, hinges, minifigures, bars and clips. [How building works](docs/features.md)
 - **17,000+ parts in 68 colours.** 87 basic parts generated in code, and the LDraw library on top (nearly 10,000 of them printed or stickered). Search by size, nickname, part number or [part pattern](docs/part-patterns.md).
 - **Studio and LDraw files.** Open `.io`, `.ldr` and `.mpd`, in the model's own order, with a report of anything left out. Save `.brickbench.json`, LDraw, glTF, a PNG or a parts list. [Opening files](docs/opening-files.md)
-- **Instructions and a time-lapse.** A printable PDF booklet, and a video of the model going together while the camera circles. [Instructions](docs/instructions.md) · [Time-lapse](docs/timelapse.md)
+- **Instructions and a time-lapse.** A printable PDF booklet, a link that shows the steps in 3D on a phone, and a video of the model going together while the camera circles. [Instructions](docs/instructions.md) · [Time-lapse](docs/timelapse.md)
 - **The parts you own.** Add a Rebrickable or BrickLink list and BrickBench counts how many of each part you have left. [Your parts](docs/owned-parts.md)
 - **A desktop app, and an AI agent.** macOS, Windows and Linux, with the parts library inside. An MCP server lets Claude Code, GPT, Grok or a model on your own computer build with you. [Desktop app](docs/desktop.md)
 
@@ -46,7 +46,7 @@ A short, checked comparison. A † marks something this table does not take from
 | Parts | 17,000+ LDraw parts | BrickLink's catalogue | LDraw library | Its own library |
 | Open LDraw | Yes | Yes | Yes | Yes † |
 | Open Studio `.io` | Yes | Yes (its own format) | Not documented † | Yes † |
-| Instructions | PDF booklet | Instruction Maker | Steps in the editor † | No instruction maker † |
+| Instructions | PDF booklet, and a link that shows the steps in 3D | Instruction Maker | Steps in the editor † | No instruction maker † |
 | Build time-lapse | Yes | Render videos; a brick-by-brick time-lapse is not described | Not documented † | Not documented † |
 | AI agent | Yes, in the desktop app | Not in the feature list | Not in the feature list | Not described † |
 | Path-traced stills | Yes, in the app | Photorealistic renderer | Not documented † | Blender-based workshop † |
@@ -77,7 +77,7 @@ Requires [Bun](https://bun.sh) 1.4 or later and a browser with WebGL 2. Bun runs
 - [Features](docs/features.md): building, parts, colours, files and export, in full.
 - [Controls](docs/controls.md): mouse and keyboard.
 - [Connections](docs/connections.md): what plugs into what, which way a part goes on, and how parts turn and swing.
-- [Building instructions](docs/instructions.md): the PDF booklet, and arranging steps by hand.
+- [Building instructions](docs/instructions.md): the PDF booklet, links to build along with, and arranging steps by hand.
 - [Time-lapse video](docs/timelapse.md): length, shape, camera and encoding.
 - [Opening LDraw and Studio files](docs/opening-files.md): what comes in, what stays out, and why.
 - [Building with the parts you own](docs/owned-parts.md): Rebrickable and BrickLink lists, and how they are matched.
@@ -105,7 +105,7 @@ Requires [Bun](https://bun.sh) 1.4 or later and a browser with WebGL 2. Bun runs
 - **Signing in is up to you.** With an account, the site keeps the models you save online, private to you until you put one in the gallery, the name and account number GitHub or Google gives it, and a cookie that keeps you signed in; it never sees your password or email address, and deleting your account deletes them all (if a moderator has stopped the account, the account number stays, so it stays stopped). To limit sign-in attempts, the site counts them for a while by a hash of your internet address, never the address itself.
 - **No tracking or adverts.** BrickBench downloads only its own files, such as the LDraw parts you use, from wherever it is hosted.
 - **AI agents.** If you connect an AI agent, what you ask it and the model it works on go to whoever runs it, under your own account or API key: Anthropic for Claude Code; OpenAI for Codex and GPT; Google for Gemini CLI; xAI for Grok Build and Grok; Mistral for Mistral Vibe; OpenRouter, which passes them on to the model's provider; and for OpenCode, the provider you set it up with. With Ollama or LM Studio they go only to where the model runs, usually your own computer.
-- **Share links** carry the model after its `#`, which browsers never send to the site.
+- **Share links and build-along links** carry the model after their `#`, which browsers never send to the site. The step you have reached in a build stays in your browser.
 
 **About & privacy**, at the foot of the parts panel, says the same in the app, with the credits and trademark notices.
 

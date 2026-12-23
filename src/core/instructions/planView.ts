@@ -68,6 +68,7 @@ export function bookletPlan(
 }
 
 const kindOf = (brick: Brick): string => `${brick.partId}|${brick.colorId}`;
+const kindsIn = (bricks: readonly Brick[]): number => new Set(bricks.map(kindOf)).size;
 
 /**
  * A step's bricks over as many pages as their parts boxes need, each page
@@ -76,7 +77,7 @@ const kindOf = (brick: Brick): string => `${brick.partId}|${brick.colorId}`;
  */
 export function splitByKinds(bricks: readonly Brick[], capacity: number): Brick[][] {
   const most = Math.max(1, Math.floor(capacity));
-  if (new Set(bricks.map(kindOf)).size <= most) return [[...bricks]];
+  if (kindsIn(bricks) <= most) return [[...bricks]];
   const chunks: Brick[][] = [];
   let chunk: Brick[] = [];
   let kinds = new Set<string>();
@@ -129,24 +130,49 @@ function pageSpecs(plan: InstructionPlan, bricks: ReadonlyMap<string, Brick>, ca
   return specs;
 }
 
+/** What stands before a page: the model so far or, for a sub-assembly's page, what its own pages just before it built. */
+function builtBefore(specs: readonly PageSpec[], index: number): Brick[] {
+  const scope = specs[index]?.scope ?? null;
+  let first = 0;
+  if (scope !== null) for (first = index; specs[first - 1]?.scope === scope; ) first -= 1;
+  return specs.slice(first, index).flatMap((spec) => (spec.scope === scope ? spec.added : []));
+}
+
+/**
+ * A booklet's pages, drawn up one at a time: each holds the model as it
+ * stood before it, so all of them at once hold it many times over.
+ */
+export interface Booklet {
+  readonly count: number;
+  /** The most kinds of part (part and colour) any page lists. */
+  readonly mostKinds: number;
+  /** The page at `index`, from 0; undefined where there is none. */
+  at(index: number): BookletStep | undefined;
+}
+
 /**
  * Pages in order: each sub-assembly's steps come just before the step of
  * the model that adds it, and a step adding more kinds of part than a parts
  * box shows (`capacity`) takes several pages (see splitByKinds).
  */
+export function booklet(plan: InstructionPlan, bricks: ReadonlyMap<string, Brick>, capacity = Infinity): Booklet {
+  const specs = pageSpecs(plan, bricks, capacity);
+  return {
+    count: specs.length,
+    mostKinds: specs.reduce((most, { parts }) => Math.max(most, kindsIn(parts)), 0),
+    at: (index) => {
+      const spec = specs[index];
+      if (!spec) return undefined;
+      const { scope: _scope, ...page } = spec;
+      return { ...page, number: index + 1, built: builtBefore(specs, index) };
+    },
+  };
+}
+
+/** Every page of a booklet (see booklet), to draw them all. */
 export function bookletSteps(plan: InstructionPlan, bricks: ReadonlyMap<string, Brick>, capacity = Infinity): BookletStep[] {
-  const pages: BookletStep[] = [];
-  let model: Brick[] = [];
-  let sub: Brick[] = [];
-  let scope: string | null = null;
-  for (const { scope: of, ...spec } of pageSpecs(plan, bricks, capacity)) {
-    if (of !== null && of !== scope) sub = [];
-    pages.push({ ...spec, number: pages.length + 1, built: of === null ? model : sub });
-    if (of === null) model = [...model, ...spec.added];
-    else sub = [...sub, ...spec.added];
-    scope = of;
-  }
-  return pages;
+  const { count, at } = booklet(plan, bricks, capacity);
+  return Array.from({ length: count }, (_, index) => at(index) as BookletStep);
 }
 
 /** How many step pages the booklet has (see bookletSteps), without drawing up each one. */

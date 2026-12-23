@@ -1,0 +1,508 @@
+/*
+ * The build-along page: a model to build with real bricks, a step at a
+ * time. Made for a phone or tablet beside the bricks: large type, large
+ * buttons, and a 3D view that keeps its size from step to step, so that
+ * nothing jumps between one step and the next.
+ */
+.build-along {
+  display: grid;
+  grid-template: 'head' auto 'stage' minmax(0, 1fr) 'panel' auto 'nav' auto / minmax(0, 1fr);
+  height: 100%;
+  height: 100dvh;
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.build-panel h1 {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.build-panel h1:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.build-along h2 {
+  margin-top: 22px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.build-along .lede {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: inherit;
+  text-wrap: pretty;
+}
+
+/* The top: whose model, which step, and how far along. */
+.build-head {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 56px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+
+.build-head .brand {
+  align-self: flex-start;
+}
+
+.build-head .wordmark {
+  display: inline;
+}
+
+.build-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.build-title .icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -6px;
+}
+
+.build-title > div {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.build-title strong {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.build-name {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-scrub {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent);
+  touch-action: manipulation;
+}
+
+/* The model. */
+.build-stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(#f6f3ee, #d9d3c8);
+}
+
+.build-stage .viewport-canvas {
+  cursor: grab;
+}
+
+.build-stage .viewport-canvas:active {
+  cursor: grabbing;
+}
+
+.stage-reset {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-m);
+  background: rgb(251 250 247 / 0.8);
+}
+
+.stage-notice {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-m);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-2);
+  font-size: 13px;
+}
+
+.stage-notice .btn {
+  height: 40px;
+}
+
+/* The parts of the step, or what the cover and the end have to say. */
+.build-panel {
+  --pad: 8px 12px;
+  grid-area: panel;
+  position: relative;
+  min-height: 0;
+  /* on a phone, three rows of parts */
+  max-height: clamp(150px, 32dvh, 320px);
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+/* a step's parts lie over the room kept for the longest list, and scroll within it */
+.step-parts {
+  position: absolute;
+  inset: 0;
+  padding: var(--pad);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.part-cards-room {
+  visibility: hidden;
+}
+
+.build-along[data-screen='step'] .build-panel {
+  overflow: hidden;
+}
+
+.build-along:not([data-screen='step']) {
+  grid-template-rows: auto minmax(0, 5fr) minmax(0, 6fr) auto;
+}
+
+.build-along:not([data-screen='step']) .build-panel {
+  max-height: none;
+  padding: 18px 16px;
+}
+
+.build-size {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.build-warning {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-s);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.build-made {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.build-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.build-actions .btn {
+  height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius-m);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.build-actions a {
+  color: inherit;
+}
+
+.part-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-cards.part-cards-room {
+  padding: var(--pad);
+}
+
+h2 + .part-cards {
+  margin-top: 10px;
+}
+
+.part-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 4px 6px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-raised);
+}
+
+.part-card-picture {
+  flex: none;
+  width: 50px;
+  height: 50px;
+}
+
+.part-card-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.part-card-text {
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.part-card-text strong {
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.part-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 560;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.part-card-colour {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.part-card-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
+/* Back and next, for thumbs. */
+.build-nav {
+  grid-area: nav;
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  user-select: none;
+}
+
+.build-nav .btn {
+  flex: 1 1 0;
+  height: 56px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 650;
+  /* taps in quick succession are steps, not a double tap to zoom */
+  touch-action: manipulation;
+}
+
+.build-nav .btn-primary {
+  flex-grow: 2;
+}
+
+/* Back stays where it was at the steps, so a tap too many on Finish lands on nothing */
+[data-screen='finished'] .build-nav .btn {
+  flex: none;
+  width: calc((100% - 10px) / 3);
+}
+
+/* a tap leaves a button hovered on a touch screen, long after the finger is gone */
+@media (hover: none) {
+  .build-along .btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+  }
+
+  .build-along .btn-outline:hover:not(:disabled) {
+    background: var(--surface-raised);
+  }
+
+  .build-along .btn:active:not(:disabled) {
+    filter: brightness(0.92);
+  }
+}
+
+/* Wider than tall: the model on the left, everything else beside it. */
+@media (orientation: landscape) {
+  .build-along,
+  .build-along:not([data-screen='step']) {
+    grid-template: 'stage head' auto 'stage panel' minmax(0, 1fr) 'stage nav' auto / minmax(0, 1fr) clamp(280px, 36vw, 420px);
+  }
+
+  .build-stage {
+    border-right: 1px solid var(--line);
+  }
+
+  .build-panel {
+    max-height: none;
+    border-top: 0;
+  }
+
+  /* the whole column is theirs */
+  .part-cards-room {
+    display: none;
+  }
+}
+
+/* A phone on its side has little height to give. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .build-head {
+    min-height: 0;
+    padding-block: 2px;
+  }
+
+  .build-nav {
+    padding-top: 8px;
+  }
+
+  .build-nav .btn {
+    height: 48px;
+  }
+}
+
+/* Tablets and larger: seen from further off. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .build-along {
+    font-size: 17px;
+  }
+
+  .build-panel h1 {
+    font-size: 32px;
+  }
+
+  .build-head {
+    padding: 10px 16px;
+  }
+
+  .build-title strong {
+    font-size: 22px;
+  }
+
+  .build-name {
+    font-size: 15px;
+  }
+
+  .build-panel {
+    --pad: 16px;
+  }
+
+  .build-along:not([data-screen='step']) .build-panel {
+    padding: 20px 16px;
+  }
+
+  .part-cards {
+    grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+    gap: 8px;
+  }
+
+  .part-card {
+    min-height: 82px;
+  }
+
+  .part-card-picture {
+    width: 72px;
+    height: 72px;
+  }
+
+  .part-card-text {
+    font-size: 14px;
+  }
+
+  .part-card-text strong {
+    font-size: 20px;
+  }
+
+  .part-card-colour {
+    font-size: 13px;
+  }
+
+  .build-nav {
+    padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .build-nav .btn {
+    height: 64px;
+    font-size: 19px;
+  }
+}
+
+/* When there is nothing to build. */
+.build-problem {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 100%;
+  height: 100dvh;
+  padding: 24px;
+  text-align: center;
+}
+
+.build-problem .brand-mark {
+  width: 48px;
+  height: 48px;
+}
+
+.build-problem h1 {
+  margin-top: 14px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.build-problem .lede {
+  max-width: 44ch;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.build-problem .build-actions {
+  justify-content: center;
+}

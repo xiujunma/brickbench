@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../testing/helpers';
 import { fromBase64Url, readShareFragment, SHARE_FRAGMENT, shareFragment, toBase64Url } from './shareLink';
 
 const MODEL = JSON.stringify({
@@ -7,6 +8,8 @@ const MODEL = JSON.stringify({
   name: 'Tower “one” ✓',
   bricks: Array.from({ length: 400 }, (_, i) => ({ part: 'brick-2x4', color: 4, x: (i % 10) * 4, y: Math.floor(i / 10) * 3, z: 0, r: 0 })),
 });
+
+afterEach(unstubAllGlobals);
 
 describe('share links', () => {
   it('carry a model in a compact fragment, and give it back as it was', async () => {
@@ -35,6 +38,12 @@ describe('share links', () => {
   it('refuse a model that unpacks to more than a tab should hold', async () => {
     const fragment = await shareFragment('x'.repeat(100_000));
     expect(await readShareFragment(fragment, 10_000)).toEqual({ ok: false, error: 'The model in this share link is too big to open.' });
+  });
+
+  it('are not called broken where the browser is too old to unpack them', async () => {
+    const fragment = await shareFragment(MODEL);
+    stubGlobal('DecompressionStream', undefined);
+    expect(await readShareFragment(fragment)).toEqual({ ok: false, error: expect.stringContaining('This browser is too old') as string });
   });
 });
 

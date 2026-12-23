@@ -53,7 +53,10 @@ export function AboutDialog() {
               <li>There are no accounts. Your models, your favourite and recent parts, and the parts lists you add are kept {KEPT_WHERE}, not on a server.</li>
             )}
             <li>BrickBench downloads only its own files, such as the LDraw parts you use, from wherever it is hosted. There is no tracking and there are no adverts.</li>
-            <li>A share link carries the model itself, after the “#”, which browsers never send to the site: only whoever opens the link sees it.</li>
+            <li>
+              Share links and build-along links carry the model itself, after the “#”, which browsers never send to the site: only whoever opens the link sees it. The
+              step you have reached in a build stays in your browser.
+            </li>
             <li>If you connect an AI agent, what you ask it and the model it works on go to whoever runs it, under your own account or API key: {AGENT_DESTINATIONS}</li>
             <li>{KEEPING}</li>
           </ul>

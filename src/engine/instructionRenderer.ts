@@ -7,12 +7,9 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
-import { isOpaqueColor } from '../core/colors';
 import type { Vec3 } from '../core/grid';
 import { frameView } from '../core/instructions/camera';
 import type { SceneSettings } from '../core/io/modelFile';
-import { buildSpatialIndex } from '../core/model/spatial';
-import { visibleStuds } from '../core/model/studs';
 import type { Brick } from '../core/model/types';
 import type { PartLookup } from '../core/parts/types';
 import { worldBounds } from '../state/selectors';
@@ -22,6 +19,7 @@ import { Ground } from './ground';
 import { MaterialLibrary } from './materials';
 import type { MeshSource } from './meshStore';
 import { studioEnvironment } from './environment';
+import { updateStepBatches } from './stepBatches';
 
 const JPEG_QUALITY = 0.9;
 const PAPER = '#ffffff';
@@ -153,12 +151,7 @@ export class InstructionRenderer {
     // size outlines for this picture before the batches build their outline meshes
     const unitsPerPixel = this.aim(width, height);
     if (unitsPerPixel > 0) this.added.setOutlineWidth(OUTLINE_PIXELS * unitsPerPixel);
-    const all = [...earlier, ...added];
-    const index = buildSpatialIndex(all, this.lookup);
-    const colors = new Map(all.map((b) => [b.id, b.colorId]));
-    const isOpaque = (id: string): boolean => isOpaqueColor(colors.get(id) ?? -1);
-    this.earlier.update(earlier, visibleStuds(earlier, index, this.lookup, isOpaque));
-    this.added.update(added, visibleStuds(added, index, this.lookup, isOpaque));
+    updateStepBatches({ built: this.earlier, added: this.added }, earlier, added, this.lookup);
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement.toDataURL('image/jpeg', JPEG_QUALITY);
   }

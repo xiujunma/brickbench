@@ -43,11 +43,21 @@ class ThumbnailService {
   private readonly latest = new Map<string, string>();
   private readonly queue: Job[] = [];
   private readonly pending = new Set<string>();
+  /** Pictures of library parts whose shape did not come: boxes, to be drawn again once shapes may be tried again. */
+  private readonly boxes = new Set<string>();
   /** How many mounted tiles show each part and colour. */
   private readonly watchers = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
   private scheduled = false;
   private version = 0;
+
+  constructor() {
+    partLibrary.meshes.onRetry(() => {
+      for (const key of this.boxes) this.cache.delete(key);
+      this.boxes.clear();
+      this.announce();
+    });
+  }
 
   get(partId: string, colorId: number): string | undefined {
     const key = `${partId}|${colorId}`;
@@ -77,6 +87,11 @@ class ThumbnailService {
 
   snapshot = (): number => this.version;
 
+  private announce(): void {
+    this.version += 1;
+    for (const listener of this.listeners) listener();
+  }
+
   private push(job: Job): void {
     this.queue.push(job);
     this.kick();
@@ -89,6 +104,7 @@ class ThumbnailService {
   }
 
   private ensureRenderer(): ThumbnailRenderer | null {
+    if (this.renderer?.lost) this.dropRenderer();
     if (this.renderer || this.unavailable) return this.renderer;
     const geometries = new GeometryCache(getPart, partLibrary.meshes);
     try {
@@ -104,6 +120,13 @@ class ThumbnailService {
     return this.renderer;
   }
 
+  private dropRenderer(): void {
+    this.geometries?.dispose();
+    this.renderer?.dispose();
+    this.geometries = null;
+    this.renderer = null;
+  }
+
   /** A library part whose mesh is not here yet: fetch it, then queue the job again. Returns whether it had to wait. */
   private waitForMesh(job: Job): boolean {
     const meshes = partLibrary.meshes;
@@ -115,11 +138,17 @@ class ThumbnailService {
 
   private draw(renderer: ThumbnailRenderer, job: Job): void {
     const url = renderer.render(job.partId, job.colorId);
+    if (renderer.lost) {
+      // a blank: the next batch starts with a new renderer
+      this.push(job);
+      return;
+    }
     if (isLDrawPartId(job.partId)) {
-      const dropped = this.geometries?.isPlaceholder(job.partId) && !partLibrary.meshes.failure(job.partId);
+      const box = this.geometries?.isPlaceholder(job.partId) ?? false;
       this.geometries?.release(job.partId);
       // the mesh left memory before its turn came: fetch it again rather than keep a box
-      if (dropped && this.waitForMesh(job)) return;
+      if (box && !partLibrary.meshes.failure(job.partId) && this.waitForMesh(job)) return;
+      if (box) this.boxes.add(job.key);
     }
     this.cache.set(job.key, url);
     this.latest.set(job.partId, url);
@@ -140,8 +169,7 @@ class ThumbnailService {
     }
     trim(this.cache, MAX_CACHED);
     trim(this.latest, MAX_CACHED);
-    this.version += 1;
-    for (const listener of this.listeners) listener();
+    this.announce();
     if (this.queue.length > 0) this.kick();
   }
 }

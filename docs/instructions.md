@@ -1,6 +1,6 @@
 # Building instructions
 
-A printable PDF booklet of the model. The [README](../README.md) links here.
+A printable PDF booklet of the model, or a [link to build along with](#a-link-to-build-along-with) on a phone or tablet. The [README](../README.md) links here.
 
 Choose **File › Building instructions (.pdf)…**, or **Instructions** in the Model panel, once your model is built.
 
@@ -16,3 +16,16 @@ Choose **File › Building instructions (.pdf)…**, or **Instructions** in the 
 - **Pictures use your current view.** Turn the model to show its best side before you start. Every page uses the same view and scale, so the model grows in place from page to page. New parts get an outline that stays the same width in every picture: blue on red, orange, yellow and tan bricks, orange on the rest.
 
 The PDF is made entirely in your browser: each step is drawn offscreen with three.js and laid out with [jsPDF](https://github.com/parallax/jsPDF), which loads only when you make a booklet.
+
+## A link to build along with
+
+**File › Copy build-along link** copies a link that shows your model being built in 3D, one step at a time. Whoever opens it follows the steps next to their own bricks, on a phone, a tablet or a computer, with nothing to install and no account.
+
+- **What they see:** the finished model and every part it takes, then step by step the parts to find and where they go, outlined. They can turn the model and zoom in. **Back**, **Next** and the slider go from step to step; on a keyboard, so do the arrow keys and `[` and `]`.
+- **Which steps:** your own if you arranged them, otherwise "Bottom up" with 6 parts a step. For others, choose the order and the parts per step under **File › Building instructions (.pdf)…** and copy the link there.
+- **It opens from your current view,** so turn the model to its best side before you copy the link. Steps you gave a view of their own keep it.
+- **It keeps their place.** The screen stays on while they build, where the browser allows it. If they open the link again in the same browser, it offers to go on from the step they had reached.
+- **Make your own version** opens a copy of the model in the editor. The model they had open there is kept under **File › Your models**.
+- **The model is in the link itself,** so no server keeps it, and the link goes on showing the model as it was when you copied it: after a change, send a new one. A big model gets too long for a link; send its PDF instead.
+
+The desktop app has no address to link to: open the model in the browser app to copy a link.

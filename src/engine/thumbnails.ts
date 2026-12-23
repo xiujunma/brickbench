@@ -25,6 +25,7 @@ export class ThumbnailRenderer {
   private readonly mesh = new Mesh();
   /** The colours a library part fixes, drawn over its body. */
   private readonly layers = new Group();
+  private wasLost = false;
 
   constructor(
     private readonly geometries: GeometryCache,
@@ -47,6 +48,14 @@ export class ThumbnailRenderer {
     const key = new DirectionalLight('#fff4e8', 2.2);
     key.position.set(3, 6, 4);
     this.scene.add(new HemisphereLight('#f5f1ea', '#6d6458', 0.7), key, this.mesh, this.layers);
+    this.renderer.domElement.addEventListener('webglcontextlost', () => {
+      this.wasLost = true;
+    });
+  }
+
+  /** Whether the browser took its graphics memory away, as phones do with pages out of sight: from then on, its pictures come out blank. */
+  get lost(): boolean {
+    return this.wasLost || this.renderer.getContext().isContextLost();
   }
 
   /**

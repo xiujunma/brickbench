@@ -11,7 +11,7 @@ import {
   recoverEarlierSession,
   saveModelFile,
 } from '../../state/commands';
-import { copyShareLink, shareBase } from '../../state/shareLinks';
+import { copyBuildLink, copyShareLink, shareBase } from '../../state/shareLinks';
 import { getEngine } from '../../editor/engineRegistry';
 import { useViewPreferences, viewPreferences } from '../../state/viewPreferences';
 import { useEditor } from '../../state/editorStore';
@@ -52,6 +52,7 @@ function FileMenu() {
             {online && <MenuItem icon="cloud" label="Your models online…" onSelect={run(() => openDialog('online-models'))} />}
             {online && <MenuItem icon="globe" label="Gallery…" onSelect={run(() => openDialog('gallery'))} />}
             {SHAREABLE && <MenuItem icon="copy" label="Copy share link" onSelect={run(copyShareLink)} />}
+            {SHAREABLE && <MenuItem icon="link" label="Copy build-along link" onSelect={run(() => copyBuildLink())} />}
             <MenuItem icon="brick" label="Open sample cottage" onSelect={run(openSample)} />
             <MenuItem icon="grid" label="Your parts…" onSelect={run(() => openDialog('my-parts'))} />
             {canRecover && <MenuItem icon="rotate" label="Recover earlier session" onSelect={run(recoverEarlierSession)} />}

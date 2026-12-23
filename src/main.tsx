@@ -1,5 +1,3 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
@@ -12,49 +10,20 @@ import './app/styles/stage.css';
 import './app/styles/dialogs.css';
 import './app/styles/agent.css';
 import './app/styles/online.css';
-import { agentStorage, startAgent } from './agent/connection';
-import { agentLink } from './app/agent';
-import { App } from './app/App';
-import { startDesktop } from './app/desktop';
-import { editorStore, restoreLastSession } from './state/editorStore';
-import { startInventoryMatching } from './state/inventory';
-import { partLibrary } from './state/library';
-import { retryWhenOnline, watchLibraryFailures } from './state/libraryNotices';
-import { startPartPicks } from './state/partPicks';
-import { startOnline } from './state/online';
-import { modelStorage } from './state/modelStorage';
-import { startAutosave } from './state/persistence';
-import { startShareLinks } from './state/shareLinks';
+import { isBuildLink } from './core/io/buildLink';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('BrickBench needs a #root element to mount into.');
 const container = root;
 
-async function boot(): Promise<void> {
-  // the last model may need the parts library, so restore it before anything can autosave over it
-  try {
-    await restoreLastSession();
-  } catch {
-    editorStore.getState().toast('Your last session could not be restored, so a fresh model was started.', 'error');
-  }
-  startAutosave(editorStore, { storage: modelStorage });
-  watchLibraryFailures(editorStore);
-  retryWhenOnline();
-  startPartPicks(editorStore);
-  startInventoryMatching(partLibrary.store);
-  // only the desktop app has an agent
-  if (agentLink) startAgent({ link: agentLink, storage: agentStorage(), target: window });
-  createRoot(container).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
-  // in the desktop app: its menu, and files opened from the desktop (those waiting come now)
-  startDesktop();
-  // a model in a share link opens once the editor is up, in place of the one just restored
-  startShareLinks(window);
-  // who is signed in, how a sign-in went, and a gallery link the page was opened with
-  void startOnline(window);
+function cannotLoad(error: unknown): never {
+  const note = document.createElement('p');
+  note.className = 'boot-note';
+  note.textContent = 'BrickBench could not be loaded. Check your connection, then reload the page.';
+  container.replaceChildren(note);
+  throw error;
 }
 
-void boot();
+// a model to build along with has a page of its own, which leaves the editor, and the visitor's own models, alone
+if (isBuildLink(window.location.hash)) void import('./buildAlong/start').then(({ startBuildAlong }) => startBuildAlong(container), cannotLoad);
+else void import('./app/start').then(({ startEditor }) => startEditor(container), cannotLoad);

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_VIEW_DIRECTION } from '../../core/instructions/camera';
 import { MAX_PAGES, exceedsPageLimit, pageCount, pageGeometry, partsBoxCapacity, type PageSize } from '../../core/instructions/layout';
 import { leftOutCount, type InstructionPlan } from '../../core/instructions/plan';
@@ -19,6 +19,8 @@ import { editorStore, useEditor } from '../../state/editorStore';
 import { saveBlob } from '../../state/files';
 import { partLibrary } from '../../state/library';
 import { bricksOf, distinctPieces } from '../../state/selectors';
+import { copyBuildLink, shareBase } from '../../state/shareLinks';
+import type { ToastTone } from '../../state/types';
 import { Choice } from '../components/Choice';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
@@ -41,6 +43,9 @@ interface Choices extends InstructionOptions {
   readonly autoOrder: StepOrder;
 }
 
+/** Build-along links need a web address; the desktop app has none to give. */
+const LINKABLE = shareBase() !== null;
+
 const INITIAL_CHOICES: Choices = { ...DEFAULT_INSTRUCTION_OPTIONS, order: 'custom', autoOrder: DEFAULT_STEP_OPTIONS.order };
 
 /** Whether any step of a plan is drawn from a view of its own. */
@@ -56,6 +61,8 @@ export function InstructionsDialog() {
   const model = useEditor((s) => s.history.present);
   const [choices, setChoices] = useState<Choices>(INITIAL_CHOICES);
   const [progress, setProgress] = useState<InstructionProgress | null>(null);
+  /** How copying the link went: said here, as the dialog lies over the toasts. */
+  const [copying, setCopying] = useState<{ readonly message: string; readonly tone: ToastTone } | null>(null);
   const running = useRef<AbortController | null>(null);
 
   const bricks = bricksOf(model);
@@ -85,6 +92,8 @@ export function InstructionsDialog() {
     : tooLong
       ? `Over ${MAX_PAGES} pages: ${advice}.`
       : `${stepCount} step${stepCount === 1 ? '' : 's'} · ${pages} pages`;
+  // it was about a link with the steps chosen then
+  useEffect(() => setCopying(null), [isOpen, order, partsPerStep]);
   const update = (patch: Partial<Choices>) => setChoices((current) => ({ ...current, ...patch }));
   const chooseOrder = (next: BookletOrder) => update(next === 'custom' ? { order: next } : { order: next, autoOrder: next });
 
@@ -149,15 +158,27 @@ export function InstructionsDialog() {
       <span data-testid="instructions-summary" className={tooLong ? 'is-warning' : undefined}>
         {summary}
       </span>
-      <button
-        key="make"
-        type="button"
-        className="btn btn-primary"
-        onClick={() => void handleMake()}
-        disabled={bricks.length === 0 || tooLong}
-      >
-        <Icon name="book" size={16} /> Make PDF
-      </button>
+      <span className="dialog-actions">
+        {LINKABLE && (
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => void copyBuildLink({ order, partsPerStep }, (message, tone) => setCopying({ message, tone }))}
+            disabled={bricks.length === 0}
+          >
+            <Icon name="link" size={16} /> Copy build-along link
+          </button>
+        )}
+        <button
+          key="make"
+          type="button"
+          className="btn btn-primary"
+          onClick={() => void handleMake()}
+          disabled={bricks.length === 0 || tooLong}
+        >
+          <Icon name="book" size={16} /> Make PDF
+        </button>
+      </span>
     </>
   );
 
@@ -170,6 +191,7 @@ export function InstructionsDialog() {
           <p className="lede">
             A printable booklet: a cover, the parts list, then one page per step showing the parts to add and where
             they go.
+            {LINKABLE && ' Or copy a link that shows the same steps in 3D, one at a time, on any phone or tablet.'}
           </p>
           <fieldset className="field-group" disabled={busy}>
             <div className="order-row">
@@ -196,10 +218,10 @@ export function InstructionsDialog() {
               Outline the new parts in each step
             </label>
           </fieldset>
-          <p className="note">
-            <Icon name="rotate" size={16} />
-            Pictures are drawn from your current view, so turn the model to show its best side first.
-            {custom && hasOwnViews(model.plan) && ' Steps you gave a view of their own keep it.'}
+          <p className={copying ? `note is-${copying.tone}` : 'note'} role="status">
+            <Icon name={copying ? (copying.tone === 'success' ? 'check' : 'help') : 'rotate'} size={16} />
+            {copying?.message ?? 'Pictures are drawn from your current view, so turn the model to show its best side first.'}
+            {!copying && custom && hasOwnViews(model.plan) && ' Steps you gave a view of their own keep it.'}
           </p>
         </div>
       )}

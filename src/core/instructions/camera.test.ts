@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Vec3 } from '../grid';
-import { DEFAULT_VIEW_DIRECTION, STEEPEST_VIEW, drawableDirection, frameView } from './camera';
+import { DEFAULT_VIEW_DIRECTION, STEEPEST_VIEW, drawableDirection, frameView, viewingDistance } from './camera';
 
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -64,5 +64,38 @@ describe('frameView', () => {
       expect(Number.isFinite(frame.right.x + frame.up.y + frame.forward.z)).toBe(true);
       expect(Math.abs(frame.forward.y)).toBeLessThan(0.99);
     }
+  });
+});
+
+describe('viewingDistance', () => {
+  const FOV = (35 * Math.PI) / 180;
+  const long = { min: { x: -20, y: 0, z: -2 }, max: { x: 20, y: 6, z: 2 } };
+
+  /** How far the corner nearest the picture's edge is towards it, seen from `distance`: 1 is on the edge. */
+  function reach(bounds: { min: Vec3; max: Vec3 }, direction: Vec3, aspect: number, distance: number): number {
+    const { forward, right, up } = frameView(bounds, direction, aspect);
+    const centre = { x: (bounds.min.x + bounds.max.x) / 2, y: (bounds.min.y + bounds.max.y) / 2, z: (bounds.min.z + bounds.max.z) / 2 };
+    const eye = sub(centre, { x: forward.x * distance, y: forward.y * distance, z: forward.z * distance });
+    const tall = Math.tan(FOV / 2);
+    const reaches = corners(bounds.min, bounds.max).map((corner) => {
+      const from = sub(corner, eye);
+      const depth = dot(from, forward);
+      return depth <= 0 ? Infinity : Math.max(Math.abs(dot(from, up)) / (depth * tall), Math.abs(dot(from, right)) / (depth * tall * aspect));
+    });
+    return Math.max(...reaches);
+  }
+
+  it('sees all of a box, and fills the picture with it, in tall pictures as in wide ones', () => {
+    for (const aspect of [0.45, 1, 2.2]) {
+      for (const direction of [DEFAULT_VIEW_DIRECTION, { x: 1, y: -0.3, z: 0.2 }, { x: 0, y: -1, z: 0.01 }, { x: 0.3, y: 0.5, z: -1 }]) {
+        expect(reach(long, direction, aspect, viewingDistance(long, direction, { fov: FOV, aspect }, 0))).toBeCloseTo(1);
+        expect(reach(long, direction, aspect, viewingDistance(long, direction, { fov: FOV, aspect }))).toBeCloseTo(0.92);
+      }
+    }
+  });
+
+  it('stands further off for a narrower picture', () => {
+    const from = (aspect: number) => viewingDistance(long, DEFAULT_VIEW_DIRECTION, { fov: FOV, aspect });
+    expect(from(0.5)).toBeGreaterThan(from(1) * 1.8);
   });
 });

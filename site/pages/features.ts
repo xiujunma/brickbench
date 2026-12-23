@@ -132,6 +132,7 @@ ${sectionNav('On this page', [
         <li><strong>Planned for you.</strong> “Bottom up” builds layer by layer so every step can be built; “As you built it” follows your order.</li>
         <li><strong>Or arranged by hand.</strong> Move bricks between steps, make sub-assemblies with pages of their own, and give a step its own view.</li>
         <li><strong>Your view, every page.</strong> Turn the model to its best side first: the model grows in place from page to page.</li>
+        <li><strong>Or on a phone.</strong> File › Copy build-along link shows the same steps in 3D, one at a time, to whoever opens the link beside their bricks.</li>
         <li>3 to 40 parts a step, A4 or US Letter, up to 400 pages: enough for about 15,000 bricks.</li>
       </ul>
     </div>

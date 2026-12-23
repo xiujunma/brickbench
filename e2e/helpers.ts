@@ -1,13 +1,13 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Startup draws the scene once; on machines without a GPU that can take a while. */
-const STARTUP_MS = 45_000;
+export const STARTUP_MS = 45_000;
 
 /**
  * Waits for the 3D view to start. If it cannot (no WebGL), fail at once with
  * the reason the page shows instead of waiting out the test.
  */
-async function editorStarted(page: Page): Promise<void> {
+export async function editorStarted(page: Page): Promise<void> {
   const failure = page.locator('.viewport-error');
   await expect(page.locator('canvas.viewport-canvas').or(failure)).toBeVisible({ timeout: STARTUP_MS });
   if (await failure.isVisible()) throw new Error(`The 3D view did not start: ${(await failure.textContent()) ?? ''}`);

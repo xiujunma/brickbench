@@ -140,6 +140,22 @@
   color: var(--accent);
 }
 
+.note.is-success {
+  background: var(--success-soft);
+}
+
+.note.is-success svg {
+  color: var(--success);
+}
+
+.note.is-error {
+  background: var(--danger-soft);
+}
+
+.note.is-error svg {
+  color: var(--danger);
+}
+
 .dialog-foot .is-warning {
   color: var(--danger);
 }

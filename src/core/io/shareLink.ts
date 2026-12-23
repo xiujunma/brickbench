@@ -52,26 +52,54 @@ export async function inflate(bytes: Uint8Array, limit: number): Promise<string 
   return new TextDecoder().decode(await new Blob(chunks as Uint8Array<ArrayBuffer>[]).arrayBuffer());
 }
 
+/** What a link's packed text holds, or why it cannot be read. */
+export type Unpacked = { readonly ok: true; readonly value: string } | { readonly ok: false; readonly reason: 'broken' | 'too big' | 'old browser' };
+
+/** Text as links carry it. */
+export async function packText(text: string): Promise<string> {
+  return toBase64Url(await deflate(text));
+}
+
+/** The text packed in a link, unless it is broken (most often cut short on the way) or unpacks to more than `limit` bytes. */
+export async function unpackText(packed: string, limit: number): Promise<Unpacked> {
+  if (!canInflate()) return { ok: false, reason: 'old browser' };
+  const bytes = fromBase64Url(packed);
+  if (bytes === null || bytes.length === 0) return { ok: false, reason: 'broken' };
+  try {
+    const text = await inflate(bytes, limit);
+    return text === null ? { ok: false, reason: 'too big' } : { ok: true, value: text };
+  } catch {
+    // the compressed data ends early or is not deflate data
+    return { ok: false, reason: 'broken' };
+  }
+}
+
+/** Whether this browser can unpack links at all: those from before 2023 cannot, and it is not the link that is broken. */
+function canInflate(): boolean {
+  try {
+    return new DecompressionStream(FORMAT) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 /** The fragment that carries a saved model (its file text). */
 export async function shareFragment(modelText: string): Promise<string> {
-  return `${SHARE_FRAGMENT}${toBase64Url(await deflate(modelText))}`;
+  return `${SHARE_FRAGMENT}${await packText(modelText)}`;
 }
+
+const PROBLEMS: Readonly<Record<Exclude<Unpacked, { readonly ok: true }>['reason'], string>> = {
+  broken: 'This share link is broken, most likely cut short on the way. Ask for the model’s file instead.',
+  'too big': 'The model in this share link is too big to open.',
+  'old browser': 'This browser is too old to open share links. Update it, or open the link in another one.',
+};
 
 /**
  * The model text a fragment carries; null when the fragment is not a share
- * link at all, and an error when it is one that cannot be read, most often
- * because it was cut short on the way.
+ * link at all, and an error when it is one that cannot be read.
  */
 export async function readShareFragment(fragment: string, limit = MAX_SHARED_BYTES): Promise<Result<string> | null> {
   if (!fragment.startsWith(SHARE_FRAGMENT)) return null;
-  const broken: Result<string> = { ok: false, error: 'This share link is broken, most likely cut short on the way. Ask for the model’s file instead.' };
-  const bytes = fromBase64Url(fragment.slice(SHARE_FRAGMENT.length));
-  if (bytes === null || bytes.length === 0) return broken;
-  try {
-    const text = await inflate(bytes, limit);
-    return text === null ? { ok: false, error: 'The model in this share link is too big to open.' } : { ok: true, value: text };
-  } catch {
-    // the compressed data ends early or is not deflate data
-    return broken;
-  }
+  const unpacked = await unpackText(fragment.slice(SHARE_FRAGMENT.length), limit);
+  return unpacked.ok ? unpacked : { ok: false, error: PROBLEMS[unpacked.reason] };
 }

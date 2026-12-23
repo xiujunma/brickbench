@@ -3,6 +3,11 @@ import type { Vec3 } from '../grid';
 /** Front-right, looking down at about 35°: the editor's home view. */
 export const DEFAULT_VIEW_DIRECTION: Vec3 = { x: -0.5, y: -0.58, z: -0.64 };
 
+interface Bounds {
+  readonly min: Vec3;
+  readonly max: Vec3;
+}
+
 export interface ViewFrame {
   /** Point at the centre of the picture. */
   readonly target: Vec3;
@@ -60,32 +65,68 @@ function usableDirection(direction: Vec3): Vec3 {
   return drawableDirection(direction) ?? normalize(DEFAULT_VIEW_DIRECTION) ?? DEFAULT_VIEW_DIRECTION;
 }
 
+interface Axes {
+  readonly forward: Vec3;
+  readonly right: Vec3;
+  readonly up: Vec3;
+}
+
+/** A picture's axes, looking along `direction` with the world's up direction upright. */
+function axesOf(direction: Vec3): Axes {
+  const forward = usableDirection(direction);
+  const right = normalize(cross(forward, UP)) ?? { x: 1, y: 0, z: 0 };
+  return { forward, right, up: cross(right, forward) };
+}
+
+function cornersOf(bounds: Bounds): Vec3[] {
+  const { min, max } = bounds;
+  return [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => ({ x, y, z }))));
+}
+
+export interface Lens {
+  /** Field of view from the top of the picture to the bottom, in radians. */
+  readonly fov: number;
+  /** The picture's width over its height. */
+  readonly aspect: number;
+}
+
+/**
+ * How far from the middle of a box a perspective camera looking along
+ * `direction` has to stand to see all of it, whatever the picture's shape,
+ * with some room around it (`margin`, as a fraction of the picture).
+ */
+export function viewingDistance(bounds: Bounds, direction: Vec3, { fov, aspect }: Lens, margin = DEFAULTS.margin): number {
+  const { forward, right, up } = axesOf(direction);
+  const tall = Math.tan(fov / 2) * (1 - margin);
+  const wide = tall * aspect;
+  const centre = scale(add(bounds.min, bounds.max), 0.5);
+  const needed = cornersOf(bounds).map((corner) => {
+    const from = add(corner, scale(centre, -1));
+    return Math.max(Math.abs(dot(from, right)) / wide, Math.abs(dot(from, up)) / tall) - dot(from, forward);
+  });
+  return Math.max(...needed);
+}
+
 /**
  * Fits a box into an orthographic view along `direction` with the given
  * picture aspect (width / height), keeping the world's up direction upright.
  */
 export function frameView(
-  bounds: { readonly min: Vec3; readonly max: Vec3 },
+  bounds: Bounds,
   direction: Vec3,
   aspect: number,
   options: FrameOptions = DEFAULTS,
 ): ViewFrame {
-  const forward = usableDirection(direction);
-  const right = normalize(cross(forward, UP)) ?? { x: 1, y: 0, z: 0 };
-  const up = cross(right, forward);
+  const { forward, right, up } = axesOf(direction);
 
   let minR = Infinity, maxR = -Infinity, minU = Infinity, maxU = -Infinity;
-  for (const x of [bounds.min.x, bounds.max.x]) {
-    for (const y of [bounds.min.y, bounds.max.y]) {
-      for (const z of [bounds.min.z, bounds.max.z]) {
-        const r = dot({ x, y, z }, right);
-        const u = dot({ x, y, z }, up);
-        minR = Math.min(minR, r);
-        maxR = Math.max(maxR, r);
-        minU = Math.min(minU, u);
-        maxU = Math.max(maxU, u);
-      }
-    }
+  for (const corner of cornersOf(bounds)) {
+    const r = dot(corner, right);
+    const u = dot(corner, up);
+    minR = Math.min(minR, r);
+    maxR = Math.max(maxR, r);
+    minU = Math.min(minU, u);
+    maxU = Math.max(maxU, u);
   }
 
   const centre = scale(add(bounds.min, bounds.max), 0.5);

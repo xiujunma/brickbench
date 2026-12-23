@@ -46,7 +46,7 @@ const FAQ: readonly (readonly [string, Html])[] = [
   ],
   [
     'Can BrickBench make building instructions?',
-    html`Yes. <strong>File › Building instructions</strong> makes a printable PDF booklet: a cover, the parts list, then one page per step with the new parts outlined. Steps hold 3 to 40 parts, on A4 or US Letter, up to 400 pages. <a href="/features/#instructions">How instructions work</a>`,
+    html`Yes. <strong>File › Building instructions</strong> makes a printable PDF booklet: a cover, the parts list, then one page per step with the new parts outlined. Steps hold 3 to 40 parts, on A4 or US Letter, up to 400 pages. <strong>File › Copy build-along link</strong> shows the same steps in 3D on a phone or tablet. <a href="/features/#instructions">How instructions work</a>`,
   ],
   [
     'Which AI agents can build in BrickBench?',
@@ -124,6 +124,7 @@ function body(context: SiteContext): Html {
         <li>A cover and a parts list, then a page for every step</li>
         <li>Steps of 3 to 40 parts, or arranged by hand, with sub-assemblies on pages of their own</li>
         <li>A4 or US Letter, made in your browser</li>
+        <li>Or a link that shows each step in 3D, on a phone or tablet beside the bricks</li>
       </ul>
       <p><a class="text-link" href="/features/#instructions">More about building instructions</a></p>
     </div>
@@ -281,6 +282,7 @@ function softwareNode(context: SiteContext): JsonLd {
       `Build from over ${thousands(FACTS.allParts)} LDraw parts in ${FACTS.colours} colours`,
       'Snap parts sideways, upside down, and with Technic pins and hinges',
       'Make PDF building instructions',
+      'Share building steps as a link that shows them in 3D on a phone',
       'Make time-lapse videos',
       'Open BrickLink Studio .io and LDraw files',
       'Desktop app for macOS, Windows and Linux that works offline',
