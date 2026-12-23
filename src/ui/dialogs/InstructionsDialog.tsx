@@ -61,7 +61,7 @@ export function InstructionsDialog() {
   const model = useEditor((s) => s.history.present);
   const [choices, setChoices] = useState<Choices>(INITIAL_CHOICES);
   const [progress, setProgress] = useState<InstructionProgress | null>(null);
-  /** How copying the link went: said here, as the dialog lies over the toasts. */
+  /** How copying the link went: the note above the button says it, until something else is chosen. */
   const [copying, setCopying] = useState<{ readonly message: string; readonly tone: ToastTone } | null>(null);
   const running = useRef<AbortController | null>(null);
 

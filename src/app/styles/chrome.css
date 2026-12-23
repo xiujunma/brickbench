@@ -363,6 +363,18 @@
   }
 }
 
+/* unseen while the dialog slides in (dialog-in): until it stands still, they would be in its corner, not the window's */
+.dialog .toasts {
+  animation: toasts-wait var(--dur);
+}
+
+@keyframes toasts-wait {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 860px) {
   .wordmark,
   .save-status,
@@ -383,6 +395,11 @@
     right: 12px;
     left: 12px;
     align-items: stretch;
+  }
+
+  /* a dialog covers the top bar too: up there, its title and close button stay in reach */
+  .dialog .toasts {
+    top: 8px;
   }
 
   .menubar {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { Toasts } from './Toasts';
 
 type Props = {
   readonly id: string;
@@ -45,6 +46,7 @@ export function Dialog({ id, title, open, onClose, children, footer, wide = fals
           {footer && <footer className="dialog-foot">{footer}</footer>}
         </div>
       )}
+      {open && <Toasts inDialog />}
     </dialog>
   );
 }

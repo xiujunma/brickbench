@@ -128,12 +128,13 @@ test.describe('models online', () => {
     await mine.getByRole('button', { name: 'Publish' }).click();
     await expect(mine).toContainText('In the gallery');
     await mine.getByRole('button', { name: `Copy a link to ${title}` }).click();
+    await expect(yourModels(page).getByText(`Link to “${title}” copied.`)).toBeVisible();
     const link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link).toMatch(/\/#gallery=[0-9a-z]{16}$/);
     await page.keyboard.press('Escape');
 
     // someone else, signed in, finds it in the gallery, opens a copy and reports it
-    const elsewhere = await browser.newContext();
+    const elsewhere = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
     try {
       const other = await elsewhere.newPage();
       other.on('dialog', (dialog) => void dialog.accept());
@@ -143,6 +144,13 @@ test.describe('models online', () => {
       const found = gallery(other).getByRole('listitem', { name: title });
       await expect(found).toContainText('by Ada');
       await expect(gallery(other).getByRole('listitem')).toHaveCount(1);
+      // the gallery covers the page, so messages show in it: they can be read, and clicked away without closing it
+      await found.getByRole('button', { name: `Copy a link to ${title}` }).click();
+      const copied = gallery(other).getByRole('status').filter({ hasText: `Link to “${title}” copied.` });
+      await copied.getByRole('button', { name: 'Dismiss' }).click();
+      await expect(copied).toHaveCount(0);
+      await expect(gallery(other)).toBeVisible();
+      expect(await other.evaluate(() => navigator.clipboard.readText())).toBe(link);
       await found.getByRole('button', { name: `Report ${title}` }).click();
       const report = found.getByRole('form', { name: `Report ${title}` });
       await report.getByRole('radio', { name: 'Spam or advertising' }).check();

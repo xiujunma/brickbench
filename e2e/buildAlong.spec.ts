@@ -44,14 +44,14 @@ test.describe('build-along links', () => {
     await expect(page.getByText('Build-along link copied.')).toBeVisible();
     expect(await copied(page)).toMatch(/\/#build=1\.[A-Za-z0-9_-]+\.\d+\.\d+\.6b$/);
 
-    // from the instructions, with the steps chosen there; the dialog lies over the toasts, so it says so itself
+    // from the instructions, with the steps chosen there; the note above the button says so
     await page.getByRole('button', { name: 'Instructions' }).click();
     const dialog = page.getByRole('dialog', { name: 'Building instructions' });
     await dialog.getByRole('button', { name: 'As you built it' }).click();
     await dialog.getByRole('button', { name: '10', exact: true }).click();
     const planned = Number(/^(\d+) steps/.exec((await page.getByTestId('instructions-summary').textContent()) ?? '')?.[1]);
     await dialog.getByRole('button', { name: 'Copy build-along link' }).click();
-    await expect(dialog.getByRole('status')).toContainText('Build-along link copied.');
+    await expect(dialog.locator('.note')).toContainText('Build-along link copied.');
     const link = await copied(page);
     expect(link).toMatch(/\.10a$/);
     // one 3D view at a time: they share a graphics card, or a processor on CI

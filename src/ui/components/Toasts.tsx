@@ -4,6 +4,7 @@ import type { Toast } from '../../state/types';
 import { afterVisibleTime } from '../visibleTimer';
 
 const DURATION_MS = { info: 3500, success: 3000, error: 6500 } as const;
+const NONE: readonly Toast[] = [];
 
 type ItemProps = {
   readonly toast: Toast;
@@ -25,8 +26,13 @@ function ToastItem({ toast, onDone }: ItemProps) {
   );
 }
 
-export function Toasts() {
-  const toasts = useEditor((s) => s.toasts);
+/**
+ * What just happened, in a corner of the window for a few seconds. An open
+ * dialog covers the page, and nothing behind it can be clicked: it shows the
+ * toasts itself, and the page holds them back meanwhile.
+ */
+export function Toasts({ inDialog = false }: { readonly inDialog?: boolean }) {
+  const toasts = useEditor((s) => (inDialog || s.dialog === null ? s.toasts : NONE));
   const dismiss = useEditor((s) => s.dismissToast);
   return (
     <div className="toasts" aria-live="polite">
