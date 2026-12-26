@@ -12,6 +12,7 @@
 import { $ } from 'bun';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { desktopPackage } from './desktopPackage.ts';
 
 const ROOT = join(import.meta.dir, '..');
 const APP_DIR = join(ROOT, '.desktop');
@@ -35,8 +36,7 @@ async function buildDesktop(): Promise<void> {
   const own = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { readonly version: string; readonly description: string; readonly license: string };
   // a name of its own: electron-builder looks the app's dependencies up by name, and must not take
   // the web project's (bundled already) for them
-  const app = { name: 'brickbench-desktop', productName: 'BrickBench', version: own.version, description: own.description, license: own.license, author: 'BrickBench', main: 'main.cjs' };
-  writeFileSync(join(APP_DIR, 'package.json'), `${JSON.stringify(app, null, 2)}\n`);
+  writeFileSync(join(APP_DIR, 'package.json'), `${JSON.stringify(desktopPackage(own), null, 2)}\n`);
 }
 
 async function start(skipWeb: boolean): Promise<number> {

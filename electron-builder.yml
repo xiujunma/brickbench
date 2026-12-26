@@ -31,6 +31,12 @@ files:
 # no dependencies to install, rebuild or collect: see the hook
 beforeBuild: scripts/desktopBeforeBuild.cjs
 
+# the window icon on Linux and Windows: an AppImage is not installed, so the
+# running window cannot borrow an icon from a desktop entry
+extraResources:
+  - from: build/icons/512x512.png
+    to: icon.png
+
 # open LDraw and Studio files with BrickBench, without taking them over from other apps
 fileAssociations:
   - ext: ldr
@@ -73,3 +79,5 @@ linux:
   icon: build/icons
   target: AppImage
   category: Graphics
+  # name the .desktop file after desktopName, so it matches Electron's app id
+  syncDesktopName: true

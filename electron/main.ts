@@ -21,6 +21,7 @@ import {
   type WebContents,
 } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -34,6 +35,7 @@ import { checkForUpdate } from './updateCheck';
 import { createUpdateChecker } from './updates';
 import { resolveAppFile } from './webRoot';
 import { windowFrame } from './windowFrame';
+import { windowIconPath } from './windowIcon';
 
 /** A Vite dev server to show instead of the built app: `BRICKBENCH_DEV_URL=http://localhost:5173`. */
 const DEV_URL = process.env['BRICKBENCH_DEV_URL'] ?? null;
@@ -125,6 +127,13 @@ function message(options: MessageBoxOptions): Promise<MessageBoxReturnValue> {
 }
 
 function createWindow(): void {
+  const icon = windowIconPath({
+    platform: process.platform,
+    packaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    appPath: app.getAppPath(),
+    exists: existsSync,
+  });
   const created = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -133,6 +142,7 @@ function createWindow(): void {
     title: 'BrickBench',
     backgroundColor: '#f1ede5',
     show: false,
+    ...(icon ? { icon } : {}),
     ...windowFrame(process.platform),
     webPreferences: { preload: join(app.getAppPath(), 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
