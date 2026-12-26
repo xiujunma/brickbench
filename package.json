@@ -1,7 +1,7 @@
 {
   "name": "brickbench",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "BrickBench (brickbench.app) is a free, open-source 3D brick builder for the browser and desktop.",
   "license": "MIT",
   "type": "module",
