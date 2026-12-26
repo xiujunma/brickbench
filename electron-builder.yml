@@ -31,8 +31,7 @@ files:
 # no dependencies to install, rebuild or collect: see the hook
 beforeBuild: scripts/desktopBeforeBuild.cjs
 
-# the window icon on Linux and Windows: an AppImage is not installed, so the
-# running window cannot borrow an icon from a desktop entry
+# The window icon on Linux and Windows, also copied out of the AppImage for the Linux launcher.
 extraResources:
   - from: build/icons/512x512.png
     to: icon.png

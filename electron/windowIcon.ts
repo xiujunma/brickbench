@@ -1,9 +1,8 @@
 import { join } from 'node:path';
 
 /**
- * The icon a window should show. A Mac uses the app bundle’s icon. Linux and
- * Windows need the picture on the window itself: an AppImage is not installed,
- * so the desktop has no other icon to give the running window.
+ * A Mac uses the app bundle’s icon. Windows and Linux also take an icon
+ * on the window itself, which works even without a desktop launcher.
  */
 export function windowIconPath(input: {
   readonly platform: NodeJS.Platform;

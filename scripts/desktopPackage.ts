@@ -1,3 +1,5 @@
+import { LINUX_DESKTOP_NAME } from '../electron/appImageLauncher';
+
 /**
  * The desktop app’s own package.json. electron-builder reads this, not the
  * repository’s: the name stays off the web project’s dependencies, and
@@ -21,6 +23,6 @@ export function desktopPackage(own: { readonly version: string; readonly descrip
     license: own.license,
     author: 'BrickBench',
     main: 'main.cjs',
-    desktopName: 'app.brickbench.desktop',
+    desktopName: LINUX_DESKTOP_NAME,
   };
 }

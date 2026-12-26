@@ -15,7 +15,7 @@ describe('desktopPackage', () => {
 });
 
 describe('Linux packaging', () => {
-  it('installs the desktop file under that same name, and copies the window icon into the app', () => {
+  it('bundles the desktop file under that same name, and copies the window icon into the app', () => {
     const config = readFileSync(join(root, 'electron-builder.yml'), 'utf8');
     expect(config).toMatch(/linux:[\s\S]*syncDesktopName:\s*true/);
     expect(config).toMatch(/extraResources:[\s\S]*from:\s*build\/icons\/512x512\.png[\s\S]*to:\s*icon\.png/);

@@ -28,6 +28,7 @@ import { pathToFileURL } from 'node:url';
 import { OPENABLE_EXTENSIONS } from '../src/core/io/openable';
 import { APP_ORIGIN, APP_SCHEME, CHANNELS, MAX_OPEN_BYTES, type MenuCommand, type OpenFilePayload, type SavedPayload } from '../src/desktop/protocol';
 import { createAgentHost, MCP_SCRIPT, startDesktopBridge } from './agentHost';
+import { ensureAppImageLauncher } from './appImageLauncher';
 import { filesToOpen } from './launchFiles';
 import { menuTemplate } from './menu';
 import { updateTarget } from './updateAssets';
@@ -134,6 +135,14 @@ function createWindow(): void {
     appPath: app.getAppPath(),
     exists: existsSync,
   });
+  if (icon) {
+    // Give the desktop the launcher before it sees the first window.
+    try {
+      ensureAppImageLauncher({ platform: process.platform, packaged: app.isPackaged, env: process.env, home: app.getPath('home'), icon });
+    } catch (error) {
+      console.warn('BrickBench could not add its AppImage launcher', error);
+    }
+  }
   const created = new BrowserWindow({
     width: 1440,
     height: 900,

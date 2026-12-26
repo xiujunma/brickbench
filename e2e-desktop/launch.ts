@@ -43,7 +43,8 @@ export async function launchApp(settings: Readonly<Record<string, string>>): Pro
   const profile = `--user-data-dir=${join(folder, 'profile')}`;
   // this process's environment without its unset variables, as Electron takes it
   const inherited = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
-  const env = { ...inherited, ...NO_CHAT_SETTINGS, ...NO_UPDATE_CHECK, ...settings };
+  // A packaged AppImage registers its launcher here. Keep it out of the real applications menu.
+  const env = { ...inherited, ...NO_CHAT_SETTINGS, ...NO_UPDATE_CHECK, ...settings, XDG_DATA_HOME: join(folder, 'data') };
   const app = await electron.launch(PACKAGED ? { executablePath: PACKAGED, args: [profile], env } : { args: ['.desktop', profile], env: { ...env, BRICKBENCH_WEB_ROOT: 'dist' } });
   const page = await app.firstWindow();
   await expect(page.locator('canvas.viewport-canvas')).toBeVisible({ timeout: 60_000 });

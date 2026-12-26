@@ -50,6 +50,27 @@ test('keeps the window named BrickBench, not after the page’s longer title for
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle())).toBe('BrickBench');
 });
 
+test('registers a Linux launcher for the AppImage only, using the running window’s desktop name', async () => {
+  if (process.platform !== 'linux') return;
+  const data = join(folder, 'data');
+  const launcher = join(data, 'applications', 'app.brickbench.desktop');
+  const { desktop, image } = await app.evaluate(({ app }) => ({
+    desktop: process.env['CHROME_DESKTOP'],
+    image: app.isPackaged ? process.env['APPIMAGE'] : undefined,
+  }));
+  expect(desktop).toBe('app.brickbench.desktop');
+  if (!image) {
+    await expect(readFile(launcher)).rejects.toMatchObject({ code: 'ENOENT' });
+    return;
+  }
+  const entry = await readFile(launcher, 'utf8');
+  const icon = join(data, 'icons', 'hicolor', '512x512', 'apps', 'app.brickbench.png');
+  expect(entry).toContain('StartupWMClass=app.brickbench\n');
+  expect(entry).toContain(`Icon=${icon}\n`);
+  expect(entry).toContain(`TryExec=${image.replaceAll('\\', '\\\\')}\n`);
+  expect(await readFile(icon)).toEqual(await readFile('build/icons/512x512.png'));
+});
+
 test('makes the top bar the title bar on a Mac, with room for the window’s buttons, and keeps the system’s elsewhere', async () => {
   const topBar = page.locator('.topbar');
   if (process.platform !== 'darwin') {

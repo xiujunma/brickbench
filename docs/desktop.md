@@ -9,7 +9,9 @@ BrickBench also runs as a desktop app, built with [Electron](https://www.electro
 >
 > - **Mac:** choose **Open Anyway** in System Settings › Privacy & Security (on macOS 14 and earlier, right-click the app and choose Open).
 > - **Windows:** choose **More info**, then **Run anyway**.
-> - **Linux:** make the AppImage executable, and install FUSE 2 (`libfuse2`) if it doesn't start.
+> - **Linux:** keep the AppImage where you want it, make it executable and run it. If it doesn't start, install FUSE 2 (`libfuse2t64` on Ubuntu 24.04 and later, `libfuse2` on older versions).
+
+**Pin BrickBench on Ubuntu.** Open the AppImage once and give Ubuntu a few seconds to add BrickBench to the applications menu. Right-click the brick icon in the dock and choose **Pin to Dock**. If you move or rename the AppImage, quit BrickBench and open it from the new location once to update the launcher. To run without creating or updating a launcher, start the AppImage with `BRICKBENCH_NO_DESKTOP_ENTRY=1`.
 
 - **Open models from your desktop:** choose BrickBench in a file's **Open With** menu for LDraw (`.ldr`, `.mpd`) and Studio (`.io`) files (it offers to open them without taking them over from other apps), drop a file on the window or on the Dock icon, or use **File › Open…**.
 - **A native menu** with File, Edit and View. The keys work as in the browser: ⌘Z undoes in the scene, and undoes your typing in a text box.
