@@ -19,6 +19,13 @@ updates:
       # move to WebGPU. three-mesh-bvh is there only for the path tracer.
       - dependency-name: three-gpu-pathtracer
       - dependency-name: three-mesh-bvh
+      # three.js 0.188 removed GTAOPass, the WebGL pass that draws the soft shadows
+      # between bricks (only a WebGPU one is left), so it and its types stay at
+      # 0.187 until the 3D view moves to WebGPU.
+      - dependency-name: three
+        versions: ['>=0.188.0']
+      - dependency-name: '@types/three'
+        versions: ['>=0.188.0']
       # TypeScript is here only so the editor's language server has a tsserver.js
       # (bun check does the type checking), and TypeScript 7 doesn't ship one.
       - dependency-name: typescript
