@@ -88,8 +88,11 @@ Requires [Bun](https://bun.sh) 1.4 or later and a browser with WebGL 2. Bun runs
 - [Developing BrickBench](docs/development.md): scripts and tests, continuous integration, the desktop app from source, the accounts API, how the code is laid out, the file format and adding a part.
 - [Hosting](docs/hosting.md): putting the app, its accounts and gallery, and the website online.
 - [The LDraw parts library](docs/ldraw-library.md): what `bun run ldraw` makes, and how library parts sit on the grid and connect.
+- [Roadmap](docs/roadmap.md): what comes next, in what order, and why.
 
 ## Not done yet
+
+The gaps in what's there now. The [roadmap](docs/roadmap.md) says what comes next.
 
 - Telling apart ways that look the same where the axis of a joint or a pin keeps two connections apart (a plain torso on hips, turned half round).
 - Tipping over a pasted group (`T` tips the part you build; a pasted group turns with `R` only, and leans with `T` and `Y` only on a ball joint).
