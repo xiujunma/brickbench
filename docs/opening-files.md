@@ -6,6 +6,8 @@
 - Parts come in in the model's own order, so a time-lapse of an opened model follows its building steps.
 - Its steps (`0 STEP`) and submodels become the steps of its instructions too: each use of a submodel is a sub-assembly, built on pages of its own and added at the step that uses it.
 
+On an iPhone or iPad you can pick any file, because iOS greys out kinds it doesn't know, such as `.io`. If it isn't a model, BrickBench says so.
+
 BrickBench builds parts where the model puts them:
 
 - **Upright parts** go on whole plates and on whole studs, or half a stud over as on a jumper plate.

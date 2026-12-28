@@ -1,3 +1,4 @@
+import { pickerFilter } from '../core/io/pickerFilter';
 import { desktopApi } from '../desktop/protocol';
 import type { ToastTone } from './types';
 
@@ -36,7 +37,7 @@ export function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = accept;
+    input.accept = pickerFilter(accept, navigator);
     input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true });
     input.addEventListener('cancel', () => resolve(null), { once: true });
     input.click();
