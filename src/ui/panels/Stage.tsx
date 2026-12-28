@@ -4,10 +4,12 @@ import { EditorController } from '../../editor/EditorController';
 import { getEngine, setEngine } from '../../editor/engineRegistry';
 import { editorStore, useEditor } from '../../state/editorStore';
 import { partLibrary } from '../../state/library';
+import { closeStartScreen, useStartScreen } from '../../state/startScreen';
 import { viewPreferences } from '../../state/viewPreferences';
 import type { Tool } from '../../state/types';
 import { Icon, type IconName } from '../components/Icon';
 import { BUILD_AREA_ID } from '../focusTargets';
+import { StartScreen } from './StartScreen';
 
 interface ToolInfo {
   readonly id: Tool;
@@ -46,7 +48,11 @@ function ToolDock() {
           aria-label={info.label}
           aria-pressed={tool === info.id}
           data-tip={`${info.label} (${info.key})`}
-          onClick={() => setTool(info.id)}
+          onClick={() => {
+            setTool(info.id);
+            // the tool chosen already changes nothing, but asking for it is a start too
+            closeStartScreen();
+          }}
         >
           <Icon name={info.icon} />
           <span className="dock-key" aria-hidden="true">
@@ -70,10 +76,13 @@ function ToolDock() {
 
 function EmptyHint() {
   const isEmpty = useEditor((s) => s.history.present.bricks.size === 0);
+  const isAsking = useStartScreen((s) => s.open);
   const partName = useEditor((s) => getPart(s.activePartId)?.name ?? 'a part');
   const tool = useEditor((s) => s.tool);
-  if (!isEmpty) return null;
-  const message = tool === 'build' ? `Click the baseplate to place a ${partName}.` : 'Press B or pick a part to start building.';
+  if (!isEmpty || isAsking) return null;
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const toBuild = touch ? 'Pick a part to start building.' : 'Press B or pick a part to start building.';
+  const message = tool === 'build' ? `${touch ? 'Tap' : 'Click'} the baseplate to place a ${partName}.` : toBuild;
   return (
     <div className="empty-hint" role="note">
       <span className="step">
@@ -81,7 +90,11 @@ function EmptyHint() {
       </span>
       <div>
         <strong>{message}</strong>
-        <p>Pick parts on the left and colours on the right. Right-drag to look around.</p>
+        <p>
+          <span className="with-panels">Pick parts on the left and colours on the right.</span>
+          <span className="with-drawers">Pick parts and colours from the buttons at the top.</span> {touch ? 'Drag' : 'Right-drag'} to look
+          around.
+        </p>
       </div>
     </div>
   );
@@ -97,9 +110,14 @@ function PasteBanner() {
   );
 }
 
-function ViewportHost() {
+type ViewportProps = {
+  /** Why the 3D view could not start, if it could not. */
+  readonly failure: string | null;
+  readonly onFailure: (reason: string) => void;
+};
+
+function ViewportHost({ failure, onFailure }: ViewportProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [failure, setFailure] = useState<string | null>(null);
   const tool = useEditor((s) => s.tool);
 
   useEffect(() => {
@@ -109,7 +127,7 @@ function ViewportHost() {
     try {
       controller = new EditorController(container, editorStore, getPart, partLibrary.meshes, viewPreferences.store);
     } catch (error: unknown) {
-      setFailure(error instanceof Error ? error.message : 'Unknown error');
+      onFailure(error instanceof Error ? error.message : 'Unknown error');
       return;
     }
     setEngine(controller);
@@ -117,7 +135,7 @@ function ViewportHost() {
       setEngine(null);
       controller.dispose();
     };
-  }, []);
+  }, [onFailure]);
 
   return (
     <div ref={ref} className="viewport" data-tool={tool} data-testid="viewport">
@@ -132,10 +150,17 @@ function ViewportHost() {
 }
 
 export function Stage() {
+  const [failure, setFailure] = useState<string | null>(null);
   return (
     <main id={BUILD_AREA_ID} className="stage" aria-label="Build area" tabIndex={-1}>
-      <ViewportHost />
-      <EmptyHint />
+      <ViewportHost failure={failure} onFailure={setFailure} />
+      {/* with no 3D view there is nothing to begin, only to read why */}
+      {failure === null && (
+        <>
+          <EmptyHint />
+          <StartScreen />
+        </>
+      )}
       <PasteBanner />
       <ToolDock />
     </main>

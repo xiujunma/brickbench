@@ -16,6 +16,7 @@ import { AgentPanel } from '../ui/panels/agent/AgentPanel';
 import { InspectorPanel } from '../ui/panels/InspectorPanel';
 import { StepsPanel } from '../ui/panels/StepsPanel';
 import { useEditor } from '../state/editorStore';
+import { closeStartScreen } from '../state/startScreen';
 import { PartsPanel } from '../ui/panels/PartsPanel';
 import { Stage } from '../ui/panels/Stage';
 import { StatusBar } from '../ui/panels/StatusBar';
@@ -32,6 +33,12 @@ export function App() {
   useAppShortcuts();
   useFileDrop();
 
+  const handlePicked = (): void => {
+    // the part chosen already changes nothing, but picking it is a start too
+    closeStartScreen();
+    setDrawer((current) => (current === 'parts' ? null : current));
+  };
+
   return (
     <div className="app" data-drawer={drawer ?? undefined} data-agent={agentOpen ? 'open' : undefined}>
       <TopBar
@@ -41,7 +48,7 @@ export function App() {
         onToggleAgent={() => setAgentOpen((open) => !open)}
       />
       <div className="workspace">
-        <PartsPanel onPicked={() => setDrawer((current) => (current === 'parts' ? null : current))} />
+        <PartsPanel onPicked={handlePicked} />
         <Stage />
         {stepsOpen ? (
           <StepsPanel />

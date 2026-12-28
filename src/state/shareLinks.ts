@@ -122,8 +122,8 @@ async function leaveForBuildAlong(): Promise<void> {
   else window.history.replaceState(null, '', `${location.pathname}${location.search}`);
 }
 
-/** Opens a share link the page starts with, and any link pasted into the address bar later. */
-export function startShareLinks(target: Pick<Window, 'addEventListener'>): void {
-  void openSharedModel();
+/** Opens a share link the page starts with, done once it has been tried, and any link pasted into the address bar later. */
+export function startShareLinks(target: Pick<Window, 'addEventListener'>): Promise<void> {
   target.addEventListener('hashchange', () => void (isBuildLink(location.hash) ? leaveForBuildAlong() : openSharedModel()));
+  return openSharedModel();
 }

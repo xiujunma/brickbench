@@ -7,6 +7,7 @@ import './app/styles/layout.css';
 import './app/styles/chrome.css';
 import './app/styles/panels.css';
 import './app/styles/stage.css';
+import './app/styles/start.css';
 import './app/styles/dialogs.css';
 import './app/styles/agent.css';
 import './app/styles/online.css';

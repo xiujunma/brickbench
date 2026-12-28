@@ -99,7 +99,8 @@
 }
 
 /* Small screens: side panels slide over the stage. */
-.drawer-toggles {
+.drawer-toggles,
+.with-drawers {
   display: none;
 }
 
@@ -141,5 +142,14 @@
   .drawer-toggles {
     display: flex;
     gap: 4px;
+  }
+
+  /* words about the panels, as they are at this size */
+  .with-panels {
+    display: none;
+  }
+
+  .with-drawers {
+    display: inline;
   }
 }

@@ -15,6 +15,7 @@ import { partLibrary, usesLibraryParts } from './library';
 import { settleOpenModel } from './openModel';
 import { bricksOf } from './selectors';
 import { discardBackup, readBackup } from './sessionBackup';
+import { whileOpening } from './startScreen';
 
 /** Largest model file we will read. */
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -61,29 +62,33 @@ export async function openModelFile(): Promise<void> {
 
 /** Opens a model file: one picked, dropped on the window, or handed over by the desktop app. */
 export async function openGivenFile(file: File): Promise<void> {
-  const { toast } = state();
   try {
-    const kind = openableKind(file.name, new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer()));
-    if (kind !== 'brickbench') {
-      // the importer and zip.js load only when an LDraw or Studio file is opened
-      const { openLDrawModel } = await import('./ldrawOpen');
-      await openLDrawModel(file, kind, { editor: editorStore, library: partLibrary, confirm: leaveOpenModel });
-      return;
-    }
-    if (file.size > MAX_FILE_BYTES) {
-      toast('That file is too large to be a BrickBench model.', 'error');
-      return;
-    }
-    const result = await parseModelText(await file.text());
-    if (!result.ok) {
-      toast(result.error, 'error');
-      return;
-    }
-    if (!(await leaveOpenModel(`Open “${result.value.doc.name}”?`))) return;
-    showDocument(result.value, `Opened “${result.value.doc.name}”.`);
+    await whileOpening(file.name, () => readModelFile(file));
   } catch (error: unknown) {
-    toast(`Could not read the file: ${errorMessage(error)}`, 'error');
+    state().toast(`Could not read the file: ${errorMessage(error)}`, 'error');
   }
+}
+
+async function readModelFile(file: File): Promise<void> {
+  const { toast } = state();
+  const kind = openableKind(file.name, new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer()));
+  if (kind !== 'brickbench') {
+    // the importer and zip.js load only when an LDraw or Studio file is opened
+    const { openLDrawModel } = await import('./ldrawOpen');
+    await openLDrawModel(file, kind, { editor: editorStore, library: partLibrary, confirm: leaveOpenModel });
+    return;
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    toast('That file is too large to be a BrickBench model.', 'error');
+    return;
+  }
+  const result = await parseModelText(await file.text());
+  if (!result.ok) {
+    toast(result.error, 'error');
+    return;
+  }
+  if (!(await leaveOpenModel(`Open “${result.value.doc.name}”?`))) return;
+  showDocument(result.value, `Opened “${result.value.doc.name}”.`);
 }
 
 /** Opens the copy kept when the last session could not be restored in full. */

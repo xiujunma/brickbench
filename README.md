@@ -11,7 +11,7 @@ BrickBench (brickbench.app) is a free, open-source 3D brick builder. Choose from
 
 [![The BrickBench editor with the finished garden cottage, parts on the left and colours on the right, as the camera circles the model](docs/demo.gif)](https://brickbench.app)
 
-Open [the app](https://app.brickbench.app) and choose **File › Open sample cottage**. That is the garden in the picture, 78 bricks. Orbit with the right mouse button, press `/` to search for a part, and click the baseplate to place one.
+Open [the app](https://app.brickbench.app) and choose **Look round the sample** (or, once you have a model of your own there, **File › Open sample cottage**). That is the garden in the picture, 78 bricks. Orbit with the right mouse button, press `/` to search for a part, and click the baseplate to place one.
 
 ## Highlights
 

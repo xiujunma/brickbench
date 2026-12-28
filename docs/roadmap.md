@@ -16,7 +16,7 @@ There are no dates. BrickBench has one maintainer, so the order is the plan: a v
 
 Version 0.1 covers the building itself: over 17,000 parts, sideways building, Technic and minifigures, Studio and LDraw files, instructions, video and an AI agent. [Features](features.md) has the full list. Three things decide what comes next:
 
-- **Getting started is harder than building.** The installers set off security warnings, the first hint on a phone says to right-drag, and accounts and the gallery are finished but not switched on.
+- **Getting started is harder than building.** The installers set off security warnings, a phone has no buttons for what needs a key, and accounts and the gallery are finished but not switched on.
 - **Speed is not what holds big models back.** In a browser on an M2 Pro Mac, 5,000 bricks made of 300 different parts turn at 60 frames a second, and 15,000 at 30 (December 2026). What's missing is ways to handle them: there are no groups, and nothing can be hidden or mirrored.
 - **New graphics can wait.** three.js, which draws the bricks, is putting its new work into WebGPU. [Its manual](https://threejs.org/manual/pages/webgpurenderer.html) still calls that renderer experimental, and recommends the one BrickBench uses for WebGL 2 apps.
 
@@ -26,13 +26,14 @@ Someone who has never seen BrickBench builds something, or opens their own file,
 
 - **Signed installers** for the Mac and Windows ([#13](https://github.com/xiujunma/brickbench/issues/13)). Once signed, the Mac app can update itself too, as the Windows and Linux ones do. On Windows the warning fades instead of stopping at once: [Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) shows it until enough people have installed the app.
 - **Tested where people use it.** The browser tests run only in Chromium, and the desktop tests only on Linux. Add the engines of Safari and Firefox, and Windows and macOS ([#12](https://github.com/xiujunma/brickbench/issues/12)).
-- **A start screen** that asks what you came for: open a file, start building, or look round the sample model. Today you get an empty baseplate and one hint.
 - **Words and buttons for fingers.** On a touch screen, hints that don't mention the mouse, and buttons for what needs a key today: tipping a part over, choosing another connection, pushing an axle further in.
 - **Just look at a model.** Open a Studio or LDraw file on a phone and turn it round, without the editor in the way.
 - **Choose any AI model in the app.** Coding agents such as Codex are in a list already, but a model that needs an API key, or one on your own computer, has to be set up from a terminal. On Windows, agents installed with npm aren't found yet.
 - **Report a problem** from Help, with the version and system filled in for you to check before you send it.
 - **A clear message about newer files.** A copy of the app that is older than a file calls it "Not a BrickBench model". It should say to update, and has to learn that before 0.4 changes the format.
 - **A website and an app that keep up with releases.** Updating them is a separate step today, so they can fall behind.
+
+Done so far: **a start screen** that asks what you came for, whether to open a file, start building or look round the sample model.
 
 **Done when** five people new to BrickBench have each built something on their first visit, without help.
 

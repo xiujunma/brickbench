@@ -1,0 +1,280 @@
+/* The start screen: what someone came for, as three bricks seen from the side, one resting across two. */
+.start-layer {
+  position: absolute;
+  /* clear of the tool dock */
+  inset: 0 0 74px;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  /* the stage is narrow beside its panels too, so sizes go by the stage, not the window */
+  container-type: size;
+  /* beside the panel, the baseplate can still be built on */
+  pointer-events: none;
+}
+
+.start-screen {
+  /* from one stud to the next: every size of a brick follows from it, as real ones do */
+  --pitch: 60px;
+  --stud: calc(var(--pitch) * 0.2125);
+  /* how many studs long the bricks are */
+  --studs: 4;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 22px 28px 18px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: var(--radius-l);
+  background: rgb(251 250 247 / 0.96);
+  box-shadow: var(--shadow-float);
+  text-align: center;
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.start-screen:focus-visible {
+  box-shadow: var(--shadow-float);
+}
+
+.start-screen h2 {
+  font-size: var(--text-xl);
+  font-weight: 680;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+
+.start-wall {
+  display: grid;
+  grid-template-columns: repeat(8, var(--pitch));
+  grid-auto-rows: calc(var(--pitch) * 1.2);
+  justify-content: center;
+  margin-top: calc(var(--stud) + 18px);
+  isolation: isolate;
+}
+
+.start-brick {
+  --off: 6px;
+  position: relative;
+  display: grid;
+  grid-column: span 4;
+  align-content: center;
+  gap: 1px;
+  /* the hair's breadth between two real bricks */
+  margin: 0 calc(var(--pitch) * 0.0125);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(rgb(255 255 255 / 0.22), transparent 3px calc(100% - 4px), rgb(0 0 0 / 0.24)) var(--brick);
+  color: var(--print);
+  transition: transform var(--dur) var(--ease-out);
+  animation: start-drop 260ms cubic-bezier(0.5, 0, 0.9, 0.7) backwards;
+}
+
+/* its studs: those with a brick on them show only while the two are apart */
+.start-brick::before {
+  position: absolute;
+  bottom: 100%;
+  inset-inline: calc(var(--pitch) * -0.0125);
+  height: var(--stud);
+  background: linear-gradient(
+      90deg,
+      transparent 20%,
+      color-mix(in oklab, var(--brick), black 18%) 20%,
+      color-mix(in oklab, var(--brick), white 20%) 38%,
+      var(--brick) 60%,
+      color-mix(in oklab, var(--brick), black 22%) 80%,
+      transparent 80%
+    )
+    0 0 / var(--pitch) 100%;
+  content: '';
+}
+
+.start-brick strong {
+  font-size: var(--text-lg);
+  font-weight: 680;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+}
+
+.start-brick span {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-brick-open {
+  --brick: #c4470a;
+  --print: #fff;
+  --off: -8px;
+  /* across the two below, and on their studs */
+  grid-column: 3 / span 4;
+  z-index: 2;
+  animation-delay: 300ms;
+}
+
+.start-brick-build {
+  --brick: #1e5aa8;
+  --print: #fff;
+  animation-delay: 60ms;
+}
+
+.start-brick-sample {
+  --brick: #fac80a;
+  --print: var(--ink);
+  animation-delay: 170ms;
+}
+
+/* chosen, a brick comes off the others, which shows the studs between them */
+.start-brick:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 5px var(--ink);
+  transform: translateY(var(--off));
+}
+
+/* its ring goes over the brick beside it, and stays under the one on top */
+.start-brick:not(.start-brick-open):focus-visible {
+  z-index: 1;
+}
+
+/* a finger leaves nothing pointed at, so there it would stay off after a tap */
+@media (hover: hover) {
+  .start-brick:hover {
+    transform: translateY(var(--off));
+  }
+
+  /* the gap it leaves still belongs to it, or it would drop back under the pointer: above its studs, or under the top brick */
+  .start-brick:hover::after {
+    position: absolute;
+    inset: calc(var(--stud) * -1 - var(--off)) 0 0;
+    content: '';
+  }
+
+  .start-brick-open:hover::after {
+    inset: 0 0 var(--off);
+  }
+}
+
+/* it stays where it is while pressed, or the click would miss it */
+.start-brick:active {
+  filter: brightness(0.93);
+}
+
+/* there is nothing to choose while a file opens */
+.start-brick[aria-disabled='true'] {
+  cursor: progress;
+  filter: none;
+  transform: none;
+}
+
+.start-brick[aria-disabled='true']:not(.start-brick-open) {
+  opacity: 0.45;
+}
+
+/* meanwhile a light goes along the studs, one at a time */
+.start-brick-open[aria-disabled='true']::after {
+  position: absolute;
+  inset: auto auto 100% calc(var(--pitch) * 0.1875);
+  width: calc(var(--pitch) * 0.6);
+  height: var(--stud);
+  background: rgb(255 255 255 / 0.62);
+  animation: start-wait calc(var(--studs) * 240ms) steps(var(--studs), jump-none) infinite;
+  content: '';
+}
+
+.start-note {
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  text-wrap: balance;
+}
+
+@keyframes start-wait {
+  to {
+    transform: translateX(calc(var(--pitch) * (var(--studs) - 1)));
+  }
+}
+
+@keyframes start-drop {
+  from {
+    opacity: 0;
+    /* no further, or the top one would fall across the heading */
+    transform: translateY(-17px);
+  }
+
+  45% {
+    opacity: 1;
+  }
+}
+
+/* a narrow stage: longer bricks, one on another */
+@container (max-width: 559px) {
+  .start-screen {
+    --pitch: min(56px, (100cqw - 42px) / 6);
+    --studs: 6;
+    padding: 18px 20px 16px;
+  }
+
+  .start-screen h2 {
+    font-size: 19px;
+  }
+
+  .start-wall {
+    grid-template-columns: repeat(6, var(--pitch));
+  }
+
+  .start-brick {
+    grid-column: 1 / -1;
+  }
+
+  .start-brick-open {
+    z-index: 3;
+  }
+
+  .start-brick-build {
+    z-index: 2;
+  }
+
+  /* its studs are under the brick above, which would show them once faded */
+  .start-brick-sample[aria-disabled='true']::before {
+    content: none;
+  }
+}
+
+/* a phone on its side */
+@container (max-height: 260px) {
+  .start-screen {
+    --pitch: min(50px, (100cqw - 42px) / 6);
+    padding: 12px 20px 14px;
+  }
+
+  .start-screen h2 {
+    font-size: var(--text-lg);
+  }
+
+  .start-wall {
+    margin-top: calc(var(--stud) + 8px);
+  }
+
+  .start-brick strong {
+    font-size: 15px;
+  }
+
+  .start-brick span {
+    font-size: var(--text-xs);
+  }
+
+  .start-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-brick {
+    animation: none;
+  }
+
+  .start-brick-open[aria-disabled='true']::after {
+    display: none;
+  }
+}

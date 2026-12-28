@@ -13,10 +13,17 @@ export async function editorStarted(page: Page): Promise<void> {
   if (await failure.isVisible()) throw new Error(`The 3D view did not start: ${(await failure.textContent()) ?? ''}`);
 }
 
-/** Opens the editor. Every test runs in a new browser context, so storage starts empty. */
+/** Goes past the start screen, which covers the middle of the baseplate while there is no model to come back to. */
+async function startBuilding(page: Page): Promise<void> {
+  const start = page.getByRole('main').getByRole('button', { name: 'Start building' });
+  if (await start.isVisible()) await start.click();
+}
+
+/** Opens the editor, ready to build. Every test runs in a new browser context, so storage starts empty. */
 export async function freshEditor(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
   await editorStarted(page);
+  await startBuilding(page);
 }
 
 /**
@@ -26,6 +33,7 @@ export async function freshEditor(page: Page, path = '/'): Promise<void> {
 export async function reloadEditor(page: Page): Promise<void> {
   await page.reload();
   await editorStarted(page);
+  await startBuilding(page);
 }
 
 export async function viewportCentre(page: Page): Promise<{ x: number; y: number }> {

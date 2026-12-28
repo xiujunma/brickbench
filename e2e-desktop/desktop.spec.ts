@@ -86,7 +86,7 @@ test('makes the top bar the title bar on a Mac, with room for the window’s but
   expect((await page.locator('.brand').boundingBox())?.x).toBeGreaterThanOrEqual(room);
   // dragging the bar moves the window, but its controls still take clicks
   await expect(topBar).toHaveCSS('app-region', 'drag');
-  await expect(page.getByRole('button', { name: 'File' })).toHaveCSS('app-region', 'no-drag');
+  await expect(page.getByRole('button', { name: 'File', exact: true })).toHaveCSS('app-region', 'no-drag');
   await expect(page.getByRole('textbox', { name: 'Model name' })).toHaveCSS('app-region', 'no-drag');
 
   // zoomed in, the bar stays as tall on screen as the overlay (52, give or take the overlay's rounding to

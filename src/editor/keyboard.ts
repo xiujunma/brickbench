@@ -150,7 +150,7 @@ function plain(controller: EditorController, event: KeyboardEvent, key: string):
 }
 
 /** True while a menu (popover) is open: menus own the keyboard then, including Escape. */
-function menuIsOpen(): boolean {
+export function menuIsOpen(): boolean {
   try {
     return document.querySelector(':popover-open') !== null;
   } catch {

@@ -1,6 +1,6 @@
 # Opening LDraw and Studio files
 
-**File › Open…** also opens models made elsewhere: LDraw files (`.ldr`, `.mpd`) from LeoCAD, MLCad or the [LDraw model repository](https://library.ldraw.org/omr) of official sets, and BrickLink Studio files (`.io`), old and new.
+**File › Open…**, or **Open a file** when BrickBench asks where you'd like to start, also opens models made elsewhere: LDraw files (`.ldr`, `.mpd`) from LeoCAD, MLCad or the [LDraw model repository](https://library.ldraw.org/omr) of official sets, and BrickLink Studio files (`.io`), old and new.
 
 - Submodels are built where the model puts them, in their colours.
 - Parts come in in the model's own order, so a time-lapse of an opened model follows its building steps.
