@@ -143,6 +143,16 @@ describe('the built site', () => {
     }
   });
 
+  it('says what BrickBench is in the opening of every page people arrive at, before and after the first release', async () => {
+    // the privacy page opens with what it is for: what is kept, and where models go
+    for (const page of PAGES.filter((page) => !page.hidden && page.path !== '/privacy/')) {
+      for (const out of [before, after]) {
+        const markup = await readFile(join(out, page.file), 'utf8');
+        expect(/<p class="lede">(.*?)<\/p>/s.exec(markup)?.[1], page.path).toStartWith(DEFINITION);
+      }
+    }
+  });
+
   it('links only to pages, sections and files it has', async () => {
     for (const out of [before, after]) {
       for (const page of PAGES) {
@@ -412,7 +422,7 @@ describe('opening Studio and LDraw files', () => {
     const markup = await readFile(join(before, 'open-files/index.html'), 'utf8');
     expect(markup).toContain('<h1 class="display">Open BrickLink Studio and LDraw files in your browser.</h1>');
     expect(markup).toContain(
-      'BrickBench opens BrickLink Studio .io files and LDraw (.ldr, .mpd) files in your browser, lets you edit the model, and saves LDraw or glTF. Files stay on your computer.',
+      `${DEFINITION} that opens BrickLink Studio .io and LDraw (.ldr, .mpd) files in your browser. Edit the model and save LDraw or glTF; files stay on your computer.`,
     );
     expect(markup).toContain('doesn’t open LEGO Digital Designer’s .lxf files directly');
     expect(markup).toContain('File › Open…');

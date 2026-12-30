@@ -1,5 +1,5 @@
 import { button, codeBlock, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
-import { doc } from '../lib/config';
+import { DEFINITION, doc } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
 import { AGENT_DESTINATIONS } from './shared';
@@ -63,7 +63,7 @@ function body(context: SiteContext): Html {
   <div class="wrap feature-grid">
     <div class="feature-text">
       <h1 class="display">Build with an AI agent.</h1>
-      <p class="lede">In BrickBench’s desktop app, a coding agent or a language model builds in your model while you watch, with the tools of BrickBench’s own MCP server. Ask for a house, a fence or a new colour for the roof, and it places, paints and moves the bricks itself.</p>
+      <p class="lede">${DEFINITION} with its own MCP server. In the desktop app, a coding agent or a language model builds in your model while you watch. Ask for a house, a fence or a new colour for the roof, and it places, paints and moves the bricks itself.</p>
       <div class="actions">${button('#setup', 'Set up an agent', 'primary')}${downloadButton(context)}</div>
     </div>
     <figure class="shot">

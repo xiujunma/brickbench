@@ -1,5 +1,5 @@
 import { button, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
-import { doc } from '../lib/config';
+import { DEFINITION, doc } from '../lib/config';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
 
@@ -59,9 +59,9 @@ function body(context: SiteContext): Html {
   <div class="wrap feature-grid">
     <div class="feature-text">
       <h1 class="display">Open BrickLink Studio and LDraw files in your browser.</h1>
-      <p class="lede">BrickBench opens BrickLink Studio .io files and LDraw (.ldr, .mpd) files in your browser, lets you edit the model, and saves LDraw or glTF. Files stay on your computer.</p>
+      <p class="lede">${DEFINITION} that opens BrickLink Studio .io and LDraw (.ldr, .mpd) files in your browser. Edit the model and save LDraw or glTF; files stay on your computer.</p>
       <div class="actions">${button(context.appUrl, 'Open BrickBench', 'primary', 'browser')}${downloadButton(context)}</div>
-      <p class="fine">Then choose <strong>File › Open…</strong>, or drop the file on the window.</p>
+      <p class="fine">Then choose <strong>File › Open…</strong>, or drop the file on the window. No account needed.</p>
     </div>
     <figure class="shot">
       ${picture(context, {

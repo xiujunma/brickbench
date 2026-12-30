@@ -1,5 +1,5 @@
 import { buildButton, downloadButton, FIGURE_SIZES, picture, sectionNav, type SiteContext } from '../lib/components';
-import { APP_HAS_ACCOUNTS, doc, INSTALLERS_SIGNED, PATTERNS_URL, readme, SIGNING_ISSUE_URL } from '../lib/config';
+import { APP_HAS_ACCOUNTS, DEFINITION, doc, INSTALLERS_SIGNED, PATTERNS_URL, readme, SIGNING_ISSUE_URL } from '../lib/config';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
@@ -21,7 +21,7 @@ function body(context: SiteContext): Html {
 <section class="page-hero">
   <div class="wrap">
     <h1 class="display">Everything in the workshop.</h1>
-    <p class="lede">Find parts, build with them the way real bricks go together, and turn the model into instructions, videos and files. Here is what BrickBench does, part by part.</p>
+    <p class="lede">${DEFINITION}. Find parts, build with them the way real bricks go together, and turn the model into instructions, videos and files.</p>
     <div class="actions">${buildButton(context)}${downloadButton(context)}</div>
   </div>
 </section>

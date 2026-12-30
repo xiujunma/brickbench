@@ -8,10 +8,10 @@ export const SITE_URL = 'https://brickbench.app';
 export const DEFAULT_APP_URL = 'https://app.brickbench.app';
 
 /**
- * What BrickBench is, said the same way at the top of the home page, in every
- * footer and in the structured data. Other projects share the name (an AI
- * benchmark, a map editor for LEGO video games), so search engines and AI
- * answers need one plain description to tell this one apart.
+ * What BrickBench is, said the same way at the top of every page people arrive
+ * at, in every footer and in the structured data. Other projects share the
+ * name (an AI benchmark, a map editor for LEGO video games), so search engines
+ * and AI answers need one plain description to tell this one apart.
  */
 export const DEFINITION = 'BrickBench is a free, open-source 3D brick builder';
 

@@ -1,5 +1,5 @@
 import { buildButton, button, codeBlock, downloadButton, icon, type SiteContext } from '../lib/components';
-import { doc, INSTALLERS_SIGNED, RELEASES_URL, REPO_URL, SIGNING_ISSUE_URL } from '../lib/config';
+import { DEFINITION, doc, INSTALLERS_SIGNED, RELEASES_URL, REPO_URL, SIGNING_ISSUE_URL } from '../lib/config';
 import { FACTS, thousands } from '../lib/facts';
 import { html, type Html } from '../lib/html';
 import type { Page } from '../lib/layout';
@@ -104,13 +104,16 @@ function requirements(): Html {
     </div>`;
 }
 
+/** What the page opens with, before the first release and after it. */
+const OPENING = html`${DEFINITION}. Its desktop app has the parts library inside, so it works offline. It opens LDraw and Studio files from your desktop, and it is where AI agents build.`;
+
 function withRelease(context: SiteContext, downloads: Downloads): Html {
   const published = downloads.published ? html`, out ${longDate(downloads.published)}` : '';
   return html`
 <section class="page-hero">
   <div class="wrap">
     <h1 class="display">Download BrickBench.</h1>
-    <p class="lede">The desktop app is the same BrickBench with the parts library inside, so it works offline. It opens LDraw and Studio files from your desktop, and it is where AI agents build.</p>
+    <p class="lede">${OPENING}</p>
     <div class="actions">${downloadButton(context, 'primary')}${buildButton(context, 'secondary')}</div>
     <p class="fine">BrickBench ${downloads.version}${published}. <a href="${downloads.notesUrl}">Release notes</a></p>
   </div>
@@ -132,7 +135,7 @@ function beforeRelease(context: SiteContext): Html {
 <section class="page-hero">
   <div class="wrap">
     <h1 class="display">Download BrickBench.</h1>
-    <p class="lede">The desktop app is the same BrickBench with the parts library inside, so it works offline. It opens LDraw and Studio files from your desktop, and it is where AI agents build.</p>
+    <p class="lede">${OPENING}</p>
   </div>
 </section>
 <section class="feature" id="installers" aria-labelledby="installers-heading">
