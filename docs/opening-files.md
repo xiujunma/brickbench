@@ -4,7 +4,8 @@
 
 - Submodels are built where the model puts them, in their colours.
 - Parts come in in the model's own order, so a time-lapse of an opened model follows its building steps.
-- Its steps (`0 STEP`) and submodels become the steps of its instructions too: each use of a submodel is a sub-assembly, built on pages of its own and added at the step that uses it.
+- Its steps (`0 STEP`) and submodels become the steps of its instructions too: each use of a submodel with two or more parts is a sub-assembly, built on pages of its own and added at the step that uses it. A submodel inside another is built as part of it, without its own steps.
+- An LDraw file you save has no steps or submodels yet: it is one flat list of parts. BrickBench's own files (`.brickbench.json`) keep the instructions.
 
 On an iPhone or iPad you can pick any file, because iOS greys out kinds it doesn't know, such as `.io`. If it isn't a model, BrickBench says so.
 

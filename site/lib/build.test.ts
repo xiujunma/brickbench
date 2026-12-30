@@ -5,6 +5,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseHeaders } from '../../scripts/siteHeaders';
+import { partNumbersOf } from '../../src/core/inventory/match';
+import { toLDraw } from '../../src/core/io/ldraw';
+import { importLDraw } from '../../src/core/io/ldrawImport/importLDraw';
+import { parseDocument, serializeDocument } from '../../src/core/io/modelFile';
+import { createIdFactory } from '../../src/core/model/ids';
+import { getPart, PARTS } from '../../src/core/parts/catalog';
 import { PAGES } from '../pages';
 import { WINDOWS_JSON_PATHS } from '../pages/agents';
 import { checksumCommand } from '../pages/download';
@@ -382,6 +388,25 @@ describe('the built site', () => {
   });
 });
 
+/** A wall, a roof and a chimney of two bricks each, each built in two steps; the roof is a submodel, and the chimney one inside it. */
+const HOUSE = [
+  '0 FILE house.ldr',
+  '1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  '0 STEP',
+  '1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  '0 STEP',
+  '1 16 0 -48 0 1 0 0 0 1 0 0 0 1 roof.ldr',
+  '0 FILE roof.ldr',
+  '1 1 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  '0 STEP',
+  '1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  '1 16 0 -48 0 1 0 0 0 1 0 0 0 1 chimney.ldr',
+  '0 FILE chimney.ldr',
+  '1 0 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat',
+  '0 STEP',
+  '1 0 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat',
+].join('\r\n');
+
 describe('opening Studio and LDraw files', () => {
   it('has a page for it, with the app’s own menu names', async () => {
     const markup = await readFile(join(before, 'open-files/index.html'), 'utf8');
@@ -395,6 +420,34 @@ describe('opening Studio and LDraw files', () => {
     expect(markup).toContain('What came in');
     expect(markup).toContain('href="https://library.ldraw.org/omr"');
     expect(sitemap(PAGES)).toContain(`<loc>${SITE_URL}/open-files/</loc>`);
+  });
+
+  it('says what becomes of steps and submodels, as the app does it', async () => {
+    const opened = importLDraw(HOUSE, 'house.mpd', { lookup: getPart, numbers: partNumbersOf(PARTS, [], new Map()), nextId: createIdFactory('t') });
+    if (!opened.ok) throw new Error(opened.error);
+    const { doc } = opened.value;
+    const reopened = parseDocument(serializeDocument(doc), getPart, createIdFactory('u'));
+    if (!reopened.ok) throw new Error(reopened.error);
+    // the wall's two steps and the roof, whose second step has the whole chimney: opened, and kept by BrickBench's own file
+    for (const { model } of [doc, reopened.value.doc]) {
+      expect(model.plan?.steps).toHaveLength(3);
+      expect(model.plan?.assemblies.map((roof) => roof.steps.map((step) => step.bricks.length))).toEqual([[1, 3]]);
+    }
+    // the LDraw file it saves has none of that
+    const saved = toLDraw(doc.name, doc.model, getPart).text;
+    expect(saved.match(/^1 /gm)).toHaveLength(6);
+    expect(saved).not.toMatch(/^0 (STEP|FILE)\b/m);
+
+    // when any of this changes, the page and the guide need new words
+    const page = await readFile(join(before, 'open-files/index.html'), 'utf8');
+    const guide = await readFile(resolve(SITE_DIR, '..', 'docs', 'opening-files.md'), 'utf8');
+    expect(page).toContain('<li><strong>Steps and submodels:</strong>');
+    expect(page).not.toContain('<p>Yes. Lines that mark steps');
+    expect(page.match(/one flat list of parts/g)).toHaveLength(2);
+    expect(page.match(/<strong>File › Save to file<\/strong> keeps the instructions/g)).toHaveLength(2);
+    expect(page.match(/a submodel inside another is built as part of it/gi)).toHaveLength(2);
+    expect(guide).toContain('one flat list of parts');
+    expect(guide).toContain('A submodel inside another is built as part of it');
   });
 
   it('answers the questions people ask on the home page, in plain text', async () => {

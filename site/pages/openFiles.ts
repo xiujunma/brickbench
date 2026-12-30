@@ -23,7 +23,7 @@ const QUESTIONS: readonly (readonly [string, Html])[] = [
   ],
   [
     'Does BrickBench keep the model’s steps and submodels?',
-    html`Yes. Lines that mark steps (<code>0 STEP</code>) become instruction steps, and each use of a submodel becomes a sub-assembly with pages of its own. See <a href="/features/#instructions">building instructions</a>.`,
+    html`In BrickBench, mostly. Lines that mark steps (<code>0 STEP</code>) become <a href="/features/#instructions">instruction steps</a>, and each use of a submodel with two or more parts becomes a sub-assembly on pages of its own. A submodel inside another is built as part of it, without its own steps. An LDraw file saved from BrickBench has no steps or submodels yet: it is one flat list of parts. <strong>File › Save to file</strong> keeps the instructions, in a BrickBench file (<code>.brickbench.json</code>).`,
   ],
   [
     'What happens to parts that can’t come in?',
@@ -107,7 +107,7 @@ ${sectionNav('On this page', [
     </div>
     <ul class="ticks">
       <li><strong>.ldr and .mpd.</strong> .ldr is one model; .mpd is a multi-part model. Submodels come in where the model puts them, in their colours.</li>
-      <li><strong>Steps stay steps.</strong> Lines that mark steps (<code>0 STEP</code>) become instruction steps; each use of a submodel becomes a sub-assembly on pages of its own.</li>
+      <li><strong>Steps stay steps.</strong> Lines that mark steps (<code>0 STEP</code>) become instruction steps, and submodels become sub-assemblies on pages of their own. A submodel inside another is built as part of it.</li>
       <li><strong>Prints and colours.</strong> Printed and stickered parts keep their prints, and colours outside BrickBench’s palette come in as the nearest it has.</li>
       <li><strong>A model to try.</strong> The <a href="https://library.ldraw.org/omr">LDraw model repository</a> has official sets as LDraw files.</li>
     </ul>
@@ -126,6 +126,7 @@ ${sectionNav('On this page', [
       <li><strong>Nearest colours:</strong> colours BrickBench doesn’t have are built in the nearest it does.</li>
       <li><strong>Loose parts:</strong> parts at an angle, and parts that reach into their neighbours (a tyre on its wheel, glass in its frame, a pin in its hole), keep their exact place and angle but don’t collide.</li>
       <li><strong>Lined up:</strong> submodels built a little off the rest are moved up to a quarter stud or half a plate to line up, and submodels standing at an angle for show are turned square.</li>
+      <li><strong>Steps and submodels:</strong> BrickBench makes its instructions from them, but the .ldr it saves is one flat list of parts. <strong>File › Save to file</strong> keeps the instructions, in a BrickBench file (<code>.brickbench.json</code>).</li>
       <li><strong>Everything else</strong> keeps its part, colour, place and angle.</li>
     </ul>
     <p><a class="text-link" href="${doc('opening-files.md')}">Every detail of opening a file</a></p>
